@@ -1,5 +1,24 @@
-import { Download, Smartphone, Upload, Wifi, WifiOff } from 'lucide-react'
+import type { User } from 'firebase/auth'
+import {
+  Cloud,
+  CloudOff,
+  Download,
+  LogOut,
+  RefreshCw,
+  Smartphone,
+  Upload,
+  Wifi,
+  WifiOff,
+} from 'lucide-react'
 import { useRef, useState } from 'react'
+import {
+  formatFirebaseAuthError,
+  signInWithEmail,
+  signInWithGoogle,
+  signOutCloud,
+  signUpWithEmail,
+  type SyncState,
+} from '../firebase/cloudSync'
 import {
   parseAndValidateBackup,
   type ValidatedBackup,
@@ -9,6 +28,9 @@ import { BottomSheet } from './BottomSheet'
 interface SettingsModalProps {
   open: boolean
   isOffline: boolean
+  cloudUser: User | null
+  syncState: SyncState
+  syncError: string | null
   counts: {
     plants: number
     events: number
@@ -17,6 +39,7 @@ interface SettingsModalProps {
     repottings: number
   }
   onClose: () => void
+  onSyncNow: () => Promise<void>
   onExport: () => Promise<void>
   onConfirmImport: (backup: ValidatedBackup) => Promise<void>
 }
@@ -24,8 +47,12 @@ interface SettingsModalProps {
 export function SettingsModal({
   open,
   isOffline,
+  cloudUser,
+  syncState,
+  syncError,
   counts,
   onClose,
+  onSyncNow,
   onExport,
   onConfirmImport,
 }: SettingsModalProps) {
@@ -36,6 +63,69 @@ export function SettingsModal({
   const [pendingBackup, setPendingBackup] = useState<ValidatedBackup | null>(
     null,
   )
+
+  // Cloud auth UI state
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [syncingNow, setSyncingNow] = useState(false)
+
+  const handleGoogleSignIn = async () => {
+    setAuthError(null)
+    setAuthBusy(true)
+    try {
+      await signInWithGoogle()
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err))
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!email.trim() || password.length < 6) {
+      setAuthError('Saisissez votre e-mail et un mot de passe (6 caractères min.).')
+      return
+    }
+    setAuthError(null)
+    setAuthBusy(true)
+    try {
+      if (authMode === 'signup') {
+        await signUpWithEmail(email, password)
+      } else {
+        await signInWithEmail(email, password)
+      }
+      setPassword('')
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err))
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  const handleSignOut = async () => {
+    setAuthError(null)
+    setAuthBusy(true)
+    try {
+      await signOutCloud()
+    } catch (err) {
+      setAuthError(formatFirebaseAuthError(err))
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  const handleSyncNowClick = async () => {
+    setSyncingNow(true)
+    try {
+      await onSyncNow()
+    } finally {
+      setSyncingNow(false)
+    }
+  }
 
   const handleExportClick = async () => {
     setExporting(true)
@@ -82,16 +172,28 @@ export function SettingsModal({
     }
   }
 
+  const syncChipLabel = !cloudUser
+    ? 'Local uniquement'
+    : isOffline
+      ? 'Hors ligne (en attente)'
+      : syncState === 'syncing'
+        ? 'Synchronisation…'
+        : syncState === 'error'
+          ? 'Erreur synchro'
+          : 'Synchronisé'
+
   return (
     <BottomSheet
       open={open}
-      title="Sauvegarde & iPhone"
+      title="Synchro, sauvegarde & iPhone"
       onClose={() => {
         setPendingBackup(null)
         setImportError(null)
+        setAuthError(null)
         onClose()
       }}
     >
+      {/* Cloud Sync Card */}
       <div className="card">
         <div
           style={{
@@ -102,7 +204,164 @@ export function SettingsModal({
             marginBottom: 8,
           }}
         >
-          <strong style={{ fontSize: 15 }}>Stockage local (IndexedDB)</strong>
+          <strong style={{ fontSize: 15 }}>Synchro cloud (PC ↔ iPhone)</strong>
+          <span
+            className={`chip ${
+              !cloudUser
+                ? ''
+                : syncState === 'error' || isOffline
+                  ? 'chip-due'
+                  : 'chip-green'
+            }`}
+          >
+            {cloudUser ? <Cloud size={12} /> : <CloudOff size={12} />}
+            {syncChipLabel}
+          </span>
+        </div>
+
+        {cloudUser ? (
+          <div className="form-stack" style={{ gap: 10 }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 13.5,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Connecté en tant que{' '}
+              <strong>{cloudUser.email || cloudUser.displayName || 'Votre compte'}</strong>.
+              Vos plantes, historiques, pots, rempotages et photos sont
+              synchronisés automatiquement entre votre PC et votre iPhone tout
+              en restant disponibles hors ligne.
+            </p>
+            {syncError ? <div className="alert-error">{syncError}</div> : null}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ flex: 1 }}
+                disabled={syncingNow || isOffline}
+                onClick={() => void handleSyncNowClick()}
+              >
+                <RefreshCw size={15} />
+                {syncingNow ? 'Envoi…' : 'Forcer l’envoi'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                disabled={authBusy}
+                onClick={() => void handleSignOut()}
+              >
+                <LogOut size={15} />
+                Déconnexion
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="form-stack" style={{ gap: 10 }}>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 13.5,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              Connectez votre compte personnel Firebase pour synchroniser
+              automatiquement vos plantes et photos entre votre PC et votre
+              iPhone. Vos données locales existantes sont conservées.
+            </p>
+
+            {authError ? <div className="alert-error">{authError}</div> : null}
+
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              disabled={authBusy || isOffline}
+              onClick={() => void handleGoogleSignIn()}
+            >
+              <Cloud size={16} />
+              {authBusy ? 'Connexion…' : 'Continuer avec Google'}
+            </button>
+
+            <div
+              style={{
+                textAlign: 'center',
+                fontSize: 12,
+                color: 'var(--text-muted)',
+              }}
+            >
+              ou par e-mail et mot de passe (idéal en mode icône iPhone)
+            </div>
+
+            <div className="segmented">
+              <button
+                type="button"
+                className={`segmented-btn ${authMode === 'login' ? 'active' : ''}`}
+                onClick={() => setAuthMode('login')}
+              >
+                Se connecter
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${authMode === 'signup' ? 'active' : ''}`}
+                onClick={() => setAuthMode('signup')}
+              >
+                Créer mon compte
+              </button>
+            </div>
+
+            <form
+              className="form-stack"
+              style={{ gap: 8 }}
+              onSubmit={(e) => void handleEmailAuth(e)}
+            >
+              <input
+                type="email"
+                className="input"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Adresse e-mail"
+                autoComplete="email"
+                required
+              />
+              <input
+                type="password"
+                className="input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mot de passe (6 caractères min.)"
+                autoComplete={
+                  authMode === 'signup' ? 'new-password' : 'current-password'
+                }
+                minLength={6}
+                required
+              />
+              <button
+                type="submit"
+                className="btn btn-secondary btn-block"
+                disabled={authBusy || isOffline}
+              >
+                {authMode === 'signup'
+                  ? 'Créer et activer la synchro'
+                  : 'Se connecter et synchroniser'}
+              </button>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {/* Local Backup & Restore Card */}
+      <div className="card">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            marginBottom: 8,
+          }}
+        >
+          <strong style={{ fontSize: 15 }}>Stockage local & sauvegarde</strong>
           <span className={`chip ${isOffline ? 'chip-due' : 'chip-green'}`}>
             {isOffline ? <WifiOff size={12} /> : <Wifi size={12} />}
             {isOffline ? 'Hors ligne' : 'Prêt hors ligne'}
@@ -115,8 +374,8 @@ export function SettingsModal({
             color: 'var(--text-secondary)',
           }}
         >
-          Vos données et photos restent uniquement sur votre appareil ({counts.plants}{' '}
-          plante{counts.plants > 1 ? 's' : ''}, {counts.events} événement
+          Copie locale hors ligne sur cet appareil ({counts.plants} plante
+          {counts.plants > 1 ? 's' : ''}, {counts.events} événement
           {counts.events > 1 ? 's' : ''}, {counts.photos} photo
           {counts.photos > 1 ? 's' : ''}, {counts.potItems} article
           {counts.potItems > 1 ? 's' : ''}, {counts.repottings} rempotage
@@ -126,7 +385,7 @@ export function SettingsModal({
         <div className="form-stack" style={{ gap: 10 }}>
           <button
             type="button"
-            className="btn btn-primary btn-block"
+            className="btn btn-secondary btn-block"
             disabled={exporting}
             onClick={() => void handleExportClick()}
           >
@@ -171,7 +430,8 @@ export function SettingsModal({
               <strong>{pendingBackup.repottings.length}</strong> rempotages.
               <br />
               <strong>Attention :</strong> cette action remplacera toutes les
-              données actuellement enregistrées sur cet appareil.
+              données actuellement enregistrées
+              {cloudUser ? ' (sur cet appareil et dans le cloud)' : ''}.
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
               <button
@@ -195,6 +455,7 @@ export function SettingsModal({
         ) : null}
       </div>
 
+      {/* iPhone Safari Install Guide */}
       <div className="card">
         <div
           style={{

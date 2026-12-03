@@ -1,0 +1,23 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "location": "eur3"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Mes plantes",
+        "supportEmail": "m.paul.samuelson@gmail.com",
+        "authorizedRedirectUris": [
+          "https://la-vie-de-mes-plantes.firebaseapp.com/__/auth/handler",
+          "https://mes-plantes-tan.vercel.app",
+          "https://mes-plantes-paul-projet.vercel.app",
+          "http://localhost:5173",
+          "http://localhost:4173"
+        ]
+      }
+    }
+  }
+}

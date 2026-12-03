@@ -1,6 +1,7 @@
 /**
- * Compresses an uploaded image file to a mobile-friendly JPEG/PNG Blob
- * (max 960px on the longest side) so iPhone photos stay crisp and fast in IndexedDB.
+ * Compresses an uploaded image file to a mobile- and Firestore-friendly JPEG Blob
+ * (max 760px on the longest side, kept comfortably under ~350 KB) so iPhone photos
+ * stay crisp in IndexedDB and sync quickly across devices via Firestore.
  */
 export async function preparePhotoBlob(file: File): Promise<{
   blob: Blob
@@ -10,8 +11,7 @@ export async function preparePhotoBlob(file: File): Promise<{
     throw new Error('Le fichier sélectionné n’est pas une image.')
   }
 
-  // Fallback for SVGs or tiny images where canvas re-encoding isn't needed
-  if (file.type === 'image/svg+xml' || file.size < 120_000) {
+  if (file.type === 'image/svg+xml' || file.size < 90_000) {
     return { blob: file, mimeType: file.type || 'image/jpeg' }
   }
 
@@ -25,34 +25,35 @@ export async function preparePhotoBlob(file: File): Promise<{
         el.src = imgUrl
       })
 
-      const maxDim = 960
-      let { width, height } = img
-      if (width > maxDim || height > maxDim) {
-        if (width >= height) {
-          height = Math.round((height * maxDim) / width)
-          width = maxDim
-        } else {
-          width = Math.round((width * maxDim) / height)
-          height = maxDim
+      const encodeAt = async (maxDim: number, quality: number) => {
+        let { width, height } = img
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width)
+            width = maxDim
+          } else {
+            width = Math.round((width * maxDim) / height)
+            height = maxDim
+          }
         }
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, width)
+        canvas.height = Math.max(1, height)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return null
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        return new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/jpeg', quality),
+        )
       }
 
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, width)
-      canvas.height = Math.max(1, height)
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        return { blob: file, mimeType: file.type }
+      let compressed = await encodeAt(760, 0.8)
+      if (compressed && compressed.size > 480_000) {
+        compressed = await encodeAt(580, 0.7)
       }
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-
-      const targetType = 'image/jpeg'
-      const compressed = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, targetType, 0.84),
-      )
 
       if (compressed && compressed.size > 0) {
-        return { blob: compressed, mimeType: targetType }
+        return { blob: compressed, mimeType: 'image/jpeg' }
       }
       return { blob: file, mimeType: file.type }
     } finally {

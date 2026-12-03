@@ -1,5 +1,7 @@
+import type { User } from 'firebase/auth'
 import {
   CalendarCheck2,
+  Cloud,
   Leaf,
   Package,
   SlidersHorizontal,
@@ -26,6 +28,7 @@ import {
   initializeAndLoadAll,
   recomputePlantDatesFromEvents,
   replaceAllData,
+  replaceStoreItems,
   saveEvent,
   savePhoto,
   savePlant,
@@ -35,6 +38,26 @@ import {
   setMetaFlag,
   undoPlantAndEvent,
 } from './db/storage'
+import {
+  cloudCompleteRepotting,
+  cloudDeleteEvent,
+  cloudDeletePhoto,
+  cloudDeletePotItem,
+  cloudDeleteRepotting,
+  cloudSaveEvent,
+  cloudSavePhoto,
+  cloudSavePlant,
+  cloudSavePlantAndEvent,
+  cloudSavePotItem,
+  cloudSaveRepotting,
+  cloudUndoPlantAndEvent,
+  ensureCloudInitialized,
+  observeAuth,
+  replaceCloudData,
+  subscribeToCloudData,
+  uploadFullSnapshotToCloud,
+  type SyncState,
+} from './firebase/cloudSync'
 import type {
   ActiveTab,
   PhotoRecord,
@@ -78,6 +101,30 @@ export function App() {
   const [photos, setPhotos] = useState<PhotoRecord[]>([])
   const [starterBannerDismissed, setStarterBannerDismissed] = useState(false)
 
+  // Firebase Cloud Sync state
+  const [cloudUser, setCloudUser] = useState<User | null>(null)
+  const [syncState, setSyncState] = useState<SyncState>('local')
+  const [syncError, setSyncError] = useState<string | null>(null)
+
+  const latestLocalRef = useRef({
+    plants,
+    events,
+    potItems,
+    repottings,
+    photos,
+    starterBannerDismissed,
+  })
+  useEffect(() => {
+    latestLocalRef.current = {
+      plants,
+      events,
+      potItems,
+      repottings,
+      photos,
+      starterBannerDismissed,
+    }
+  }, [plants, events, potItems, repottings, photos, starterBannerDismissed])
+
   // Modals & sheets
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null)
   const [editingPlant, setEditingPlant] = useState<Plant | null>(null)
@@ -105,6 +152,7 @@ export function App() {
     }, undo ? 8000 : 3500)
   }
 
+  // Load IndexedDB on startup + observe online/offline and Firebase Auth
   useEffect(() => {
     let mounted = true
     initializeAndLoadAll()
@@ -128,6 +176,15 @@ export function App() {
         setLoading(false)
       })
 
+    const unsubAuth = observeAuth((user) => {
+      if (!mounted) return
+      setCloudUser(user)
+      if (!user) {
+        setSyncState('local')
+        setSyncError(null)
+      }
+    })
+
     const onOnline = () => setIsOffline(false)
     const onOffline = () => setIsOffline(true)
     window.addEventListener('online', onOnline)
@@ -135,11 +192,88 @@ export function App() {
 
     return () => {
       mounted = false
+      unsubAuth()
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current)
     }
   }, [])
+
+  // Subscribe to Firestore real-time updates once local DB is loaded and user is signed in
+  useEffect(() => {
+    if (loading || !cloudUser) return
+
+    let cancelled = false
+    let unsubCloud: (() => void) | null = null
+
+    const startSync = async () => {
+      setSyncState('syncing')
+      setSyncError(null)
+      try {
+        await ensureCloudInitialized(cloudUser.uid, latestLocalRef.current)
+        if (cancelled) return
+
+        unsubCloud = subscribeToCloudData(cloudUser.uid, {
+          onPlants: (cloudPlants) => {
+            if (cancelled) return
+            setPlants(cloudPlants)
+            setSyncState('synced')
+            void replaceStoreItems('plants', cloudPlants)
+          },
+          onEvents: (cloudEvents) => {
+            if (cancelled) return
+            setEvents(cloudEvents)
+            void replaceStoreItems('events', cloudEvents)
+          },
+          onPotItems: (cloudItems) => {
+            if (cancelled) return
+            setPotItems(cloudItems)
+            void replaceStoreItems('potItems', cloudItems)
+          },
+          onRepottings: (cloudPlans) => {
+            if (cancelled) return
+            setRepottings(cloudPlans)
+            void replaceStoreItems('repottings', cloudPlans)
+          },
+          onPhotos: (cloudPhotos) => {
+            if (cancelled) return
+            setPhotos(cloudPhotos)
+            void replaceStoreItems('photos', cloudPhotos)
+          },
+          onError: (err) => {
+            if (cancelled) return
+            setSyncState('error')
+            setSyncError(err.message)
+          },
+        })
+      } catch (err) {
+        if (cancelled) return
+        setSyncState('error')
+        setSyncError(
+          err instanceof Error
+            ? err.message
+            : 'Erreur lors de la synchronisation cloud.',
+        )
+      }
+    }
+
+    void startSync()
+
+    return () => {
+      cancelled = true
+      if (unsubCloud) unsubCloud()
+    }
+  }, [loading, cloudUser])
+
+  const mirrorCloud = (fn: (uid: string) => Promise<void>) => {
+    if (!cloudUser) return
+    void fn(cloudUser.uid).catch((err) => {
+      setSyncState('error')
+      setSyncError(
+        err instanceof Error ? err.message : 'Erreur de synchronisation.',
+      )
+    })
+  }
 
   // Build and clean up Object URLs for IndexedDB photo Blobs
   const photoUrls = useMemo(() => {
@@ -215,6 +349,7 @@ export function App() {
       prev.map((p) => (p.id === plant.id ? updatedPlant : p)),
     )
     setEvents((prev) => [newEvent, ...prev])
+    mirrorCloud((uid) => cloudSavePlantAndEvent(uid, updatedPlant, newEvent))
 
     const label =
       actionType === 'reservoir_filled'
@@ -286,6 +421,7 @@ export function App() {
     )
     setEvents((prev) => [newEvent, ...prev])
     setPostponePlant(null)
+    mirrorCloud((uid) => cloudSavePlantAndEvent(uid, updatedPlant, newEvent))
 
     const label = `Vérification reportée au ${formatShortDate(params.nextCheckDate)} pour ${plant.name}`
     showToast(label, {
@@ -303,6 +439,9 @@ export function App() {
       prev.map((p) => (p.id === plantBefore.id ? plantBefore : p)),
     )
     setEvents((prev) => prev.filter((e) => e.id !== addedEventId))
+    mirrorCloud((uid) =>
+      cloudUndoPlantAndEvent(uid, plantBefore, addedEventId),
+    )
     showToast('Action annulée.')
   }
 
@@ -315,6 +454,7 @@ export function App() {
       await deletePhotoById(nextPhotoId)
       const removedId = nextPhotoId
       setPhotos((prev) => prev.filter((p) => p.id !== removedId))
+      mirrorCloud((uid) => cloudDeletePhoto(uid, removedId))
       nextPhotoId = null
     } else if (values.photoChange.kind === 'replace') {
       const oldPhotoId = nextPhotoId
@@ -332,6 +472,10 @@ export function App() {
         ...prev.filter((p) => p.id !== oldPhotoId),
         newPhoto,
       ])
+      mirrorCloud(async (uid) => {
+        await cloudSavePhoto(uid, newPhoto)
+        if (oldPhotoId) await cloudDeletePhoto(uid, oldPhotoId)
+      })
       nextPhotoId = newPhoto.id
     }
 
@@ -352,6 +496,7 @@ export function App() {
       }
       await savePlant(updated)
       setPlants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+      mirrorCloud((uid) => cloudSavePlant(uid, updated))
       showToast(`Fiche « ${updated.name} » mise à jour.`)
     } else {
       const created: Plant = {
@@ -376,6 +521,7 @@ export function App() {
       }
       await savePlant(created)
       setPlants((prev) => [...prev, created])
+      mirrorCloud((uid) => cloudSavePlant(uid, created))
       showToast(`Plante « ${created.name} » ajoutée.`)
     }
   }
@@ -388,6 +534,7 @@ export function App() {
     }
     await savePlant(updated)
     setPlants((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+    mirrorCloud((uid) => cloudSavePlant(uid, updated))
     setSelectedPlantId(null)
     showToast(
       updated.archived
@@ -414,6 +561,9 @@ export function App() {
       setPlants((prev) =>
         prev.map((p) => (p.id === recomputed.id ? recomputed : p)),
       )
+      mirrorCloud((uid) => cloudSavePlantAndEvent(uid, recomputed, updatedEvent))
+    } else {
+      mirrorCloud((uid) => cloudSaveEvent(uid, updatedEvent))
     }
     setEditingEvent(null)
     showToast('Événement corrigé.')
@@ -436,6 +586,9 @@ export function App() {
       setPlants((prev) =>
         prev.map((p) => (p.id === recomputed.id ? recomputed : p)),
       )
+      mirrorCloud((uid) => cloudUndoPlantAndEvent(uid, recomputed, eventId))
+    } else {
+      mirrorCloud((uid) => cloudDeleteEvent(uid, eventId))
     }
     setEditingEvent(null)
     showToast('Événement supprimé.')
@@ -463,6 +616,7 @@ export function App() {
     setPlants((prev) =>
       prev.map((p) => (p.id === recomputed.id ? recomputed : p)),
     )
+    mirrorCloud((uid) => cloudSavePlantAndEvent(uid, recomputed, newEvent))
     showToast('Événement ajouté à l’historique.')
   }
 
@@ -491,6 +645,7 @@ export function App() {
       setPotItems((prev) =>
         prev.map((i) => (i.id === updated.id ? updated : i)),
       )
+      mirrorCloud((uid) => cloudSavePotItem(uid, updated))
       showToast('Article mis à jour.')
     } else {
       const created: PotItem = {
@@ -501,6 +656,7 @@ export function App() {
       }
       await savePotItem(created)
       setPotItems((prev) => [created, ...prev])
+      mirrorCloud((uid) => cloudSavePotItem(uid, created))
       showToast('Article ajouté à l’inventaire.')
     }
   }
@@ -508,6 +664,7 @@ export function App() {
   const handleDeletePotItem = async (id: string) => {
     await deletePotItemById(id)
     setPotItems((prev) => prev.filter((i) => i.id !== id))
+    mirrorCloud((uid) => cloudDeletePotItem(uid, id))
     showToast('Article supprimé.')
   }
 
@@ -519,6 +676,7 @@ export function App() {
     }
     await savePotItem(updated)
     setPotItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+    mirrorCloud((uid) => cloudSavePotItem(uid, updated))
     showToast('Article passé en disponible.')
   }
 
@@ -549,6 +707,7 @@ export function App() {
       setRepottings((prev) =>
         prev.map((r) => (r.id === updated.id ? updated : r)),
       )
+      mirrorCloud((uid) => cloudSaveRepotting(uid, updated))
       showToast('Rempotage mis à jour.')
     } else {
       const created: RepottingPlan = {
@@ -560,6 +719,7 @@ export function App() {
       }
       await saveRepotting(created)
       setRepottings((prev) => [created, ...prev])
+      mirrorCloud((uid) => cloudSaveRepotting(uid, created))
       showToast('Rempotage préparé.')
     }
   }
@@ -567,6 +727,7 @@ export function App() {
   const handleDeleteRepotting = async (id: string) => {
     await deleteRepottingById(id)
     setRepottings((prev) => prev.filter((r) => r.id !== id))
+    mirrorCloud((uid) => cloudDeleteRepotting(uid, id))
     showToast('Rempotage supprimé.')
   }
 
@@ -581,6 +742,7 @@ export function App() {
     }
     await saveRepotting(updated)
     setRepottings((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))
+    mirrorCloud((uid) => cloudSaveRepotting(uid, updated))
   }
 
   const handleCompleteRepotting = async (
@@ -619,7 +781,6 @@ export function App() {
       note: plan.notes || undefined,
     }
 
-    // Consume available items linked to this repotting or reserved for this plant
     const itemsToPut: PotItem[] = []
     let nextPotItems = [...potItems]
 
@@ -664,12 +825,14 @@ export function App() {
       }
     }
 
-    await completeRepottingTransaction({
+    const txPayload = {
       repotting: updatedPlan,
       plant: updatedPlant,
       repottingEvent,
       updatedPotItems: itemsToPut,
-    })
+    }
+
+    await completeRepottingTransaction(txPayload)
 
     setRepottings((prev) =>
       prev.map((r) => (r.id === updatedPlan.id ? updatedPlan : r)),
@@ -679,13 +842,30 @@ export function App() {
     )
     setEvents((prev) => [repottingEvent, ...prev])
     setPotItems(nextPotItems)
+    mirrorCloud((uid) => cloudCompleteRepotting(uid, txPayload))
 
     showToast(
       `Rempotage de ${plant.name} enregistré${params.targetDiameterCm ? ` (pot Ø ${params.targetDiameterCm} cm)` : ''}.`,
     )
   }
 
-  // Export & Import
+  // Manual full upload & Export / Import
+  const handleSyncNow = async () => {
+    if (!cloudUser) return
+    setSyncState('syncing')
+    setSyncError(null)
+    try {
+      await uploadFullSnapshotToCloud(cloudUser.uid, latestLocalRef.current)
+      setSyncState('synced')
+      showToast('Données envoyées dans le cloud Firebase.')
+    } catch (err) {
+      setSyncState('error')
+      setSyncError(
+        err instanceof Error ? err.message : 'Échec de l’envoi vers le cloud.',
+      )
+    }
+  }
+
   const handleExportBackup = async () => {
     const payload = await createBackupPayload({
       plants,
@@ -699,19 +879,23 @@ export function App() {
   }
 
   const handleConfirmImport = async (backup: ValidatedBackup) => {
-    await replaceAllData({
+    const data = {
       plants: backup.plants,
       events: backup.events,
       potItems: backup.potItems,
       repottings: backup.repottings,
       photos: backup.photos,
-    })
+    }
+    await replaceAllData(data)
     setPlants(backup.plants)
     setEvents(backup.events)
     setPotItems(backup.potItems)
     setRepottings(backup.repottings)
     setPhotos(backup.photos)
     setSelectedPlantId(null)
+    if (cloudUser) {
+      await replaceCloudData(cloudUser.uid, data)
+    }
     showToast('Sauvegarde restaurée avec succès.')
   }
 
@@ -748,12 +932,23 @@ export function App() {
                 <WifiOff size={13} />
                 Hors ligne
               </span>
+            ) : cloudUser ? (
+              <button
+                type="button"
+                className="chip chip-green"
+                style={{ cursor: 'pointer', minHeight: 34 }}
+                onClick={() => setShowSettings(true)}
+                title="Synchronisation cloud active"
+              >
+                <Cloud size={13} />
+                {syncState === 'syncing' ? 'Synchro…' : 'Cloud'}
+              </button>
             ) : null}
             <button
               type="button"
               className="icon-btn"
               onClick={() => setShowSettings(true)}
-              aria-label="Sauvegarde et aide iPhone"
+              aria-label="Synchro, sauvegarde et aide iPhone"
             >
               <SlidersHorizontal size={19} />
             </button>
@@ -949,6 +1144,9 @@ export function App() {
       <SettingsModal
         open={showSettings}
         isOffline={isOffline}
+        cloudUser={cloudUser}
+        syncState={syncState}
+        syncError={syncError}
         counts={{
           plants: plants.length,
           events: events.length,
@@ -957,6 +1155,7 @@ export function App() {
           repottings: repottings.length,
         }}
         onClose={() => setShowSettings(false)}
+        onSyncNow={handleSyncNow}
         onExport={handleExportBackup}
         onConfirmImport={handleConfirmImport}
       />

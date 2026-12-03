@@ -238,6 +238,18 @@ export async function replaceAllData(data: {
   await tx.done
 }
 
+export async function replaceStoreItems<
+  S extends 'plants' | 'events' | 'potItems' | 'repottings' | 'photos',
+>(storeName: S, items: Array<MesPlantesDB[S]['value']>): Promise<void> {
+  const db = await getDb()
+  const tx = db.transaction(storeName, 'readwrite')
+  await tx.objectStore(storeName).clear()
+  for (const item of items) {
+    await tx.objectStore(storeName).put(item)
+  }
+  await tx.done
+}
+
 /**
  * Recomputes lastWateredDate, lastReservoirFillDate, and lastCheckedDate
  * from the remaining events of a plant (after editing or deleting an event).

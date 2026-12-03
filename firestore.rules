@@ -1,0 +1,448 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// All application data for "Mes plantes" is strictly private per
+// authenticated user under /users/{userId}/...
+// The parent /users/{userId} document itself is not used and remains
+// denied by default.
+//
+// Subcollection: /users/{userId}/plants/{plantId}
+// Document ID: plantId (string, 1..120)
+// Fields:
+//   - id: string (required, 1..120, == plantId, immutable)
+//   - name: string (required, 1..120)
+//   - botanicalName: string (required, 0..160)
+//   - photoId: string | null (required, if string: 1..120)
+//   - location: string (required, 0..160)
+//   - lightNeeds: string (required, 0..300)
+//   - wateringCriteria: string (required, 0..500)
+//   - wateringMode: string (required, 'classic' | 'reservoir')
+//   - checkIntervalDays: int | null (required, if int: 1..365)
+//   - potDiameterCm: number | null (required, if number: > 0 && <= 200)
+//   - notes: string (required, 0..2000)
+//   - nextCheckDate: string | null (required, YYYY-MM-DD or null)
+//   - lastWateredDate: string | null (required, YYYY-MM-DD or null)
+//   - lastReservoirFillDate: string | null (required, YYYY-MM-DD or null)
+//   - lastCheckedDate: string | null (required, YYYY-MM-DD or null)
+//   - archived: bool (required)
+//   - isStarterGuide: bool (optional)
+//   - createdAt: string (required, 1..40, immutable)
+//   - updatedAt: string (required, 1..40)
+//
+// Subcollection: /users/{userId}/events/{eventId}
+// Document ID: eventId (string, 1..120)
+// Fields:
+//   - id: string (required, 1..120, == eventId, immutable)
+//   - plantId: string (required, 1..120)
+//   - type: string (required, 'watered' | 'soil_humid' | 'reservoir_filled' | 'repotted')
+//   - date: string (required, YYYY-MM-DD)
+//   - createdAt: string (required, 1..40, immutable)
+//   - postponedDays: int | null (optional, if int: 1..365)
+//   - nextCheckDateAfter: string | null (optional, YYYY-MM-DD or null)
+//   - note: string | null (optional, if string: 0..1000)
+//   - repottingPlanId: string | null (optional, if string: 1..120)
+//   - newPotDiameterCm: number | null (optional, if number: > 0 && <= 200)
+//
+// Subcollection: /users/{userId}/potItems/{itemId}
+// Document ID: itemId (string, 1..120)
+// Fields:
+//   - id: string (required, 1..120, == itemId, immutable)
+//   - category: string (required, 'grow_pot' | 'cache_pot' | 'saucer')
+//   - diameterCm: number | null (required, if number: > 0 && <= 200)
+//   - quantity: int (required, 1..999)
+//   - status: string (required, 'to_buy' | 'available' | 'used')
+//   - plantId: string | null (required, if string: 1..120)
+//   - notes: string (required, 0..1000)
+//   - usedByRepottingId: string | null (optional, if string: 1..120)
+//   - createdAt: string (required, 1..40, immutable)
+//   - updatedAt: string (required, 1..40)
+//
+// Subcollection: /users/{userId}/repottings/{repottingId}
+// Document ID: repottingId (string, 1..120)
+// Fields:
+//   - id: string (required, 1..120, == repottingId, immutable)
+//   - plantId: string (required, 1..120)
+//   - currentPotInfo: string (required, 0..120)
+//   - targetDiameterCm: number | null (required, if number: > 0 && <= 200)
+//   - neededItemsNote: string (required, 0..500)
+//   - linkedItemIds: list (required, size <= 50; item IDs are strings 1..120)
+//   - plannedDate: string | null (required, YYYY-MM-DD or null)
+//   - completedDate: string | null (required, YYYY-MM-DD or null)
+//   - status: string (required, 'to_prepare' | 'ready' | 'done')
+//   - notes: string (required, 0..2000)
+//   - createdAt: string (required, 1..40, immutable)
+//   - updatedAt: string (required, 1..40)
+//
+// Subcollection: /users/{userId}/photos/{photoId}
+// Document ID: photoId (string, 1..120)
+// Fields:
+//   - id: string (required, 1..120, == photoId, immutable)
+//   - mimeType: string (required, 6..60, starts with 'image/')
+//   - dataUrl: string (required, 11..850000, starts with 'data:image/')
+//   - updatedAt: string (required, 1..40)
+//
+// Subcollection: /users/{userId}/meta/{metaKey}
+// Document ID: metaKey (string, 1..60)
+// Fields:
+//   - key: string (required, 1..60, == metaKey, immutable)
+//   - value: bool | string | int (required; if string: 0..500)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isStringInRange(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNullableStringInRange(val, minLen, maxLen) {
+      return val == null || isStringInRange(val, minLen, maxLen);
+    }
+
+    function isYyyyMmDd(val) {
+      return val is string &&
+        val.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+    }
+
+    function isNullableYyyyMmDd(val) {
+      return val == null || isYyyyMmDd(val);
+    }
+
+    function isNullableDiameterCm(val) {
+      return val == null || (val is number && val > 0 && val <= 200);
+    }
+
+    function isNullableDaysInterval(val) {
+      return val == null || (val is int && val >= 1 && val <= 365);
+    }
+
+    // ===============================================================
+    // Domain Validators (used on both create and update)
+    // ===============================================================
+
+    function isValidPlant(data, plantId) {
+      return hasOnlyAllowedFields([
+          'id',
+          'name',
+          'botanicalName',
+          'photoId',
+          'location',
+          'lightNeeds',
+          'wateringCriteria',
+          'wateringMode',
+          'checkIntervalDays',
+          'potDiameterCm',
+          'notes',
+          'nextCheckDate',
+          'lastWateredDate',
+          'lastReservoirFillDate',
+          'lastCheckedDate',
+          'archived',
+          'isStarterGuide',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id',
+          'name',
+          'botanicalName',
+          'photoId',
+          'location',
+          'lightNeeds',
+          'wateringCriteria',
+          'wateringMode',
+          'checkIntervalDays',
+          'potDiameterCm',
+          'notes',
+          'nextCheckDate',
+          'lastWateredDate',
+          'lastReservoirFillDate',
+          'lastCheckedDate',
+          'archived',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isStringInRange(data.id, 1, 120) &&
+        data.id == plantId &&
+        isStringInRange(data.name, 1, 120) &&
+        isStringInRange(data.botanicalName, 0, 160) &&
+        isNullableStringInRange(data.photoId, 1, 120) &&
+        isStringInRange(data.location, 0, 160) &&
+        isStringInRange(data.lightNeeds, 0, 300) &&
+        isStringInRange(data.wateringCriteria, 0, 500) &&
+        data.wateringMode in ['classic', 'reservoir'] &&
+        isNullableDaysInterval(data.checkIntervalDays) &&
+        isNullableDiameterCm(data.potDiameterCm) &&
+        isStringInRange(data.notes, 0, 2000) &&
+        isNullableYyyyMmDd(data.nextCheckDate) &&
+        isNullableYyyyMmDd(data.lastWateredDate) &&
+        isNullableYyyyMmDd(data.lastReservoirFillDate) &&
+        isNullableYyyyMmDd(data.lastCheckedDate) &&
+        data.archived is bool &&
+        (!('isStarterGuide' in data) || data.isStarterGuide is bool) &&
+        isStringInRange(data.createdAt, 1, 40) &&
+        isStringInRange(data.updatedAt, 1, 40);
+    }
+
+    function isValidEvent(data, eventId) {
+      return hasOnlyAllowedFields([
+          'id',
+          'plantId',
+          'type',
+          'date',
+          'createdAt',
+          'postponedDays',
+          'nextCheckDateAfter',
+          'note',
+          'repottingPlanId',
+          'newPotDiameterCm'
+        ]) &&
+        hasRequiredFields([
+          'id',
+          'plantId',
+          'type',
+          'date',
+          'createdAt'
+        ]) &&
+        isStringInRange(data.id, 1, 120) &&
+        data.id == eventId &&
+        isStringInRange(data.plantId, 1, 120) &&
+        data.type in ['watered', 'soil_humid', 'reservoir_filled', 'repotted'] &&
+        isYyyyMmDd(data.date) &&
+        isStringInRange(data.createdAt, 1, 40) &&
+        (!('postponedDays' in data) || isNullableDaysInterval(data.postponedDays)) &&
+        (!('nextCheckDateAfter' in data) || isNullableYyyyMmDd(data.nextCheckDateAfter)) &&
+        (!('note' in data) || isNullableStringInRange(data.note, 0, 1000)) &&
+        (!('repottingPlanId' in data) || isNullableStringInRange(data.repottingPlanId, 1, 120)) &&
+        (!('newPotDiameterCm' in data) || isNullableDiameterCm(data.newPotDiameterCm));
+    }
+
+    function isValidPotItem(data, itemId) {
+      return hasOnlyAllowedFields([
+          'id',
+          'category',
+          'diameterCm',
+          'quantity',
+          'status',
+          'plantId',
+          'notes',
+          'usedByRepottingId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id',
+          'category',
+          'diameterCm',
+          'quantity',
+          'status',
+          'plantId',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isStringInRange(data.id, 1, 120) &&
+        data.id == itemId &&
+        data.category in ['grow_pot', 'cache_pot', 'saucer'] &&
+        isNullableDiameterCm(data.diameterCm) &&
+        data.quantity is int &&
+        data.quantity >= 1 &&
+        data.quantity <= 999 &&
+        data.status in ['to_buy', 'available', 'used'] &&
+        isNullableStringInRange(data.plantId, 1, 120) &&
+        isStringInRange(data.notes, 0, 1000) &&
+        (!('usedByRepottingId' in data) || isNullableStringInRange(data.usedByRepottingId, 1, 120)) &&
+        isStringInRange(data.createdAt, 1, 40) &&
+        isStringInRange(data.updatedAt, 1, 40);
+    }
+
+    function isValidRepotting(data, repottingId) {
+      return hasOnlyAllowedFields([
+          'id',
+          'plantId',
+          'currentPotInfo',
+          'targetDiameterCm',
+          'neededItemsNote',
+          'linkedItemIds',
+          'plannedDate',
+          'completedDate',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id',
+          'plantId',
+          'currentPotInfo',
+          'targetDiameterCm',
+          'neededItemsNote',
+          'linkedItemIds',
+          'plannedDate',
+          'completedDate',
+          'status',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isStringInRange(data.id, 1, 120) &&
+        data.id == repottingId &&
+        isStringInRange(data.plantId, 1, 120) &&
+        isStringInRange(data.currentPotInfo, 0, 120) &&
+        isNullableDiameterCm(data.targetDiameterCm) &&
+        isStringInRange(data.neededItemsNote, 0, 500) &&
+        data.linkedItemIds is list &&
+        data.linkedItemIds.size() <= 50 &&
+        (data.linkedItemIds.size() == 0 || isStringInRange(data.linkedItemIds[0], 1, 120)) &&
+        isNullableYyyyMmDd(data.plannedDate) &&
+        isNullableYyyyMmDd(data.completedDate) &&
+        data.status in ['to_prepare', 'ready', 'done'] &&
+        isStringInRange(data.notes, 0, 2000) &&
+        isStringInRange(data.createdAt, 1, 40) &&
+        isStringInRange(data.updatedAt, 1, 40);
+    }
+
+    function isValidPhoto(data, photoId) {
+      return hasOnlyAllowedFields([
+          'id',
+          'mimeType',
+          'dataUrl',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields([
+          'id',
+          'mimeType',
+          'dataUrl',
+          'updatedAt'
+        ]) &&
+        isStringInRange(data.id, 1, 120) &&
+        data.id == photoId &&
+        data.mimeType is string &&
+        data.mimeType.size() >= 6 &&
+        data.mimeType.size() <= 60 &&
+        data.mimeType[0:6] == 'image/' &&
+        data.dataUrl is string &&
+        data.dataUrl.size() >= 11 &&
+        data.dataUrl.size() <= 850000 &&
+        data.dataUrl[0:11] == 'data:image/' &&
+        isStringInRange(data.updatedAt, 1, 40);
+    }
+
+    function isValidMeta(data, metaKey) {
+      return hasOnlyAllowedFields([
+          'key',
+          'value'
+        ]) &&
+        hasRequiredFields([
+          'key',
+          'value'
+        ]) &&
+        isStringInRange(data.key, 1, 60) &&
+        data.key == metaKey &&
+        (
+          data.value is bool ||
+          data.value is int ||
+          (data.value is string && data.value.size() <= 500)
+        );
+    }
+
+    // ===============================================================
+    // User-Private Subcollections
+    // ===============================================================
+
+    match /users/{userId} {
+      // Parent user document is not used; explicitly deny access.
+      allow read, write: if false;
+
+      match /plants/{plantId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPlant(request.resource.data, plantId);
+        allow update: if isOwner(userId) &&
+          isValidPlant(request.resource.data, plantId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /events/{eventId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidEvent(request.resource.data, eventId);
+        allow update: if isOwner(userId) &&
+          isValidEvent(request.resource.data, eventId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /potItems/{itemId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPotItem(request.resource.data, itemId);
+        allow update: if isOwner(userId) &&
+          isValidPotItem(request.resource.data, itemId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /repottings/{repottingId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidRepotting(request.resource.data, repottingId);
+        allow update: if isOwner(userId) &&
+          isValidRepotting(request.resource.data, repottingId) &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /photos/{photoId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPhoto(request.resource.data, photoId);
+        allow update: if isOwner(userId) &&
+          isValidPhoto(request.resource.data, photoId) &&
+          areImmutableFieldsUnchanged(['id']);
+        allow delete: if isOwner(userId);
+      }
+
+      match /meta/{metaKey} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidMeta(request.resource.data, metaKey);
+        allow update: if isOwner(userId) &&
+          isValidMeta(request.resource.data, metaKey) &&
+          areImmutableFieldsUnchanged(['key']);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // ===============================================================
+    // Default Deny Everything Else
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
