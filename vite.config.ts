@@ -1,7 +1,39 @@
+import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
+
+function readGitMetadata(): { commitDate: string; commitSha: string } {
+  let commitDate = ''
+  let commitSha = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7)
+
+  try {
+    commitDate = execSync('git log -1 --format=%cI', {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim()
+  } catch {
+    // Fallback below if git is unavailable
+  }
+
+  if (!commitSha) {
+    try {
+      commitSha = execSync('git rev-parse --short HEAD', {
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim()
+    } catch {
+      // Optional
+    }
+  }
+
+  if (!commitDate) {
+    commitDate = new Date().toISOString()
+  }
+
+  return { commitDate, commitSha }
+}
 
 function mesPlantesPwaPlugin(): Plugin {
   return {
@@ -92,6 +124,12 @@ self.addEventListener('fetch', (event) => {
   }
 }
 
+const gitMeta = readGitMetadata()
+
 export default defineConfig({
   plugins: [react(), mesPlantesPwaPlugin()],
+  define: {
+    __APP_COMMIT_DATE__: JSON.stringify(gitMeta.commitDate),
+    __APP_COMMIT_SHA__: JSON.stringify(gitMeta.commitSha),
+  },
 })

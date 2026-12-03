@@ -77,6 +77,8 @@ import {
 import { createId } from './utils/clipboard'
 import {
   addDays,
+  formatCommitHourMinute,
+  formatCommitShortDateTime,
   formatHeaderDateParis,
   formatShortDate,
   getTodayParis,
@@ -906,12 +908,15 @@ export function App() {
         ? 'Mes plantes'
         : 'Pots et rempotages'
 
+  const commitTimeShort = formatCommitHourMinute(__APP_COMMIT_DATE__)
+  const commitDateTimeLabel = formatCommitShortDateTime(__APP_COMMIT_DATE__)
+
   const headerSubtitle =
     activeTab === 'today'
-      ? formatHeaderDateParis()
+      ? `${formatHeaderDateParis()}${commitTimeShort ? ` · MàJ ${commitTimeShort}` : ''}`
       : activeTab === 'plants'
-        ? `${plants.filter((p) => !p.archived).length} plantes actives`
-        : 'Inventaire, achats et rempotages'
+        ? `${plants.filter((p) => !p.archived).length} plantes actives${commitTimeShort ? ` · MàJ ${commitTimeShort}` : ''}`
+        : `Inventaire, achats et rempotages${commitTimeShort ? ` · MàJ ${commitTimeShort}` : ''}`
 
   const showStarterBanner =
     !starterBannerDismissed &&
@@ -1009,6 +1014,13 @@ export function App() {
                 }
                 onNotify={(msg) => showToast(msg)}
               />
+            ) : null}
+
+            {commitDateTimeLabel ? (
+              <footer className="commit-footer">
+                Dernier commit : {commitDateTimeLabel}
+                {__APP_COMMIT_SHA__ ? ` (${__APP_COMMIT_SHA__})` : ''}
+              </footer>
             ) : null}
           </>
         )}

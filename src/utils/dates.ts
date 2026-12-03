@@ -136,3 +136,36 @@ export function formatRecapNextCheck(
   if (delta === 1) return 'Demain'
   return formatShortDate(nextCheckDate)
 }
+
+const commitTimeFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: PARIS_TIMEZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+const commitShortDateTimeFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: PARIS_TIMEZONE,
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+export function formatCommitHourMinute(isoTimestamp: string): string {
+  const dt = new Date(isoTimestamp)
+  if (Number.isNaN(dt.getTime())) return ''
+  return commitTimeFormatter.format(dt).replace(':', 'h')
+}
+
+export function formatCommitShortDateTime(isoTimestamp: string): string {
+  const dt = new Date(isoTimestamp)
+  if (Number.isNaN(dt.getTime())) return ''
+  const parts = commitShortDateTimeFormatter.formatToParts(dt)
+  const day = parts.find((p) => p.type === 'day')?.value ?? ''
+  const month = parts.find((p) => p.type === 'month')?.value ?? ''
+  const hour = parts.find((p) => p.type === 'hour')?.value ?? ''
+  const minute = parts.find((p) => p.type === 'minute')?.value ?? ''
+  return `${day} ${month} à ${hour}h${minute}`
+}
