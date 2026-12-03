@@ -1,14 +1,27 @@
-import type {
-  BackupPayload,
-  ExportedPhoto,
-  PhotoRecord,
-  Plant,
-  PlantEvent,
-  PotItem,
-  RepottingPlan,
+import {
+  isArtworkKey,
+  type ArtworkKey,
+  type BackupPayload,
+  type ExportedPhoto,
+  type PhotoRecord,
+  type Plant,
+  type PlantEvent,
+  type PotItem,
+  type RepottingPlan,
 } from '../types/models'
 import { getTodayParis, isValidIsoDate } from './dates'
-import { blobToDataUrl, dataUrlToBlob } from './photos'
+import {
+  ALLOWED_RASTER_MIME_TYPES,
+  blobToDataUrl,
+  dataUrlToBlob,
+  normalizeMimeType,
+} from './photos'
+
+export const MAX_BACKUP_LINKED_ITEMS = 50
+export const MAX_BACKUP_PHOTO_DATA_URL_LENGTH = 840_000
+
+const CLOUD_SAFE_DATA_URL_REGEX =
+  /^data:image\/(jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=]+$/
 
 export async function createBackupPayload(params: {
   plants: Plant[]
@@ -20,9 +33,10 @@ export async function createBackupPayload(params: {
   const exportedPhotos: ExportedPhoto[] = []
   for (const photo of params.photos) {
     const dataUrl = await blobToDataUrl(photo.blob)
+    const rawMime = photo.mimeType || photo.blob.type || 'image/jpeg'
     exportedPhotos.push({
       id: photo.id,
-      mimeType: photo.mimeType || photo.blob.type || 'image/jpeg',
+      mimeType: normalizeMimeType(rawMime) || 'image/jpeg',
       dataUrl,
       updatedAt: photo.updatedAt,
     })
@@ -72,7 +86,100 @@ function isNullableIsoDate(val: unknown): val is string | null {
   return val === null || val === undefined || isValidIsoDate(val)
 }
 
+function requireStringInRange(
+  val: unknown,
+  minLen: number,
+  maxLen: number,
+  errorMessage: string,
+): string {
+  if (typeof val !== 'string' || val.length < minLen || val.length > maxLen) {
+    throw new Error(errorMessage)
+  }
+  return val
+}
+
+function optionalStringMax(
+  val: unknown,
+  maxLen: number,
+  errorMessage: string,
+): string {
+  if (val === undefined || val === null) return ''
+  if (typeof val !== 'string' || val.length > maxLen) {
+    throw new Error(errorMessage)
+  }
+  return val
+}
+
+function optionalNullableId(
+  val: unknown,
+  maxLen: number,
+  errorMessage: string,
+): string | null {
+  if (val === undefined || val === null) return null
+  if (typeof val !== 'string' || val.length === 0 || val.length > maxLen) {
+    throw new Error(errorMessage)
+  }
+  return val
+}
+
+function optionalBoundedInt(
+  val: unknown,
+  min: number,
+  max: number,
+  errorMessage: string,
+): number | null {
+  if (val === undefined || val === null) return null
+  if (
+    typeof val !== 'number' ||
+    !Number.isFinite(val) ||
+    !Number.isInteger(val) ||
+    val < min ||
+    val > max
+  ) {
+    throw new Error(errorMessage)
+  }
+  return val
+}
+
+function optionalBoundedNumber(
+  val: unknown,
+  min: number,
+  max: number,
+  errorMessage: string,
+): number | null {
+  if (val === undefined || val === null) return null
+  if (typeof val !== 'number' || !Number.isFinite(val) || val < min || val > max) {
+    throw new Error(errorMessage)
+  }
+  return val
+}
+
+function parseTimestampOrNow(val: unknown, fallbackNow: string): string {
+  if (typeof val === 'string' && val.trim().length >= 1 && val.length <= 40) {
+    return val
+  }
+  return fallbackNow
+}
+
+function parseIllustrationKey(
+  val: unknown,
+  plantName: string,
+): ArtworkKey | null | undefined {
+  if (val === undefined) return undefined
+  if (val === null) return null
+  if (typeof val !== 'string') {
+    throw new Error(`Clé d’illustration invalide pour la plante « ${plantName} ».`)
+  }
+  const trimmed = val.trim()
+  if (trimmed.length > 40) {
+    throw new Error(`Clé d’illustration trop longue pour la plante « ${plantName} ».`)
+  }
+  if (trimmed.length === 0) return null
+  return isArtworkKey(trimmed) ? trimmed : null
+}
+
 export function parseAndValidateBackup(rawText: string): ValidatedBackup {
+  const nowIso = new Date().toISOString()
   let parsed: unknown
   try {
     parsed = JSON.parse(rawText)
@@ -105,48 +212,151 @@ export function parseAndValidateBackup(rawText: string): ValidatedBackup {
     )
   }
 
+  // Parse photos first so we can clear orphan photoId references on plants
+  const photos: PhotoRecord[] = parsed.photos.map((item, idx) => {
+    if (
+      !isObject(item) ||
+      typeof item.id !== 'string' ||
+      typeof item.dataUrl !== 'string'
+    ) {
+      throw new Error(`Photo invalide dans la sauvegarde (index ${idx}).`)
+    }
+    const id = requireStringInRange(
+      item.id,
+      1,
+      120,
+      `Identifiant photo invalide (index ${idx}).`,
+    )
+    if (item.dataUrl.length > MAX_BACKUP_PHOTO_DATA_URL_LENGTH) {
+      throw new Error(`Photo « ${id} » trop volumineuse dans la sauvegarde.`)
+    }
+    let normalizedExplicitMime: string | null = null
+    if (item.mimeType !== undefined && item.mimeType !== null) {
+      if (typeof item.mimeType !== 'string' || item.mimeType.length > 60) {
+        throw new Error(`Type MIME invalide pour la photo « ${id} ».`)
+      }
+      const normalizedMime = normalizeMimeType(item.mimeType)
+      if (normalizedMime.includes('svg')) {
+        throw new Error(
+          `Type de photo non autorisé pour « ${id} » (SVG interdit).`,
+        )
+      }
+      if (!ALLOWED_RASTER_MIME_TYPES.has(normalizedMime)) {
+        throw new Error(
+          `Type de photo non autorisé pour « ${id} » (format non pris en charge).`,
+        )
+      }
+      normalizedExplicitMime = normalizedMime
+    }
+    const commaIdx = item.dataUrl.indexOf(',')
+    const normalizedDataUrl =
+      commaIdx > 0
+        ? `${item.dataUrl.slice(0, commaIdx).toLowerCase()}${item.dataUrl.slice(commaIdx)}`
+        : item.dataUrl
+    const { blob, mimeType } = dataUrlToBlob(normalizedDataUrl)
+    if (!CLOUD_SAFE_DATA_URL_REGEX.test(normalizedDataUrl)) {
+      throw new Error(`Format de photo encodée invalide pour « ${id} ».`)
+    }
+    return {
+      id,
+      blob,
+      mimeType: normalizedExplicitMime ?? mimeType,
+      updatedAt: parseTimestampOrNow(item.updatedAt, nowIso),
+    }
+  })
+
+  const validPhotoIds = new Set(photos.map((p) => p.id))
+
   const plants: Plant[] = parsed.plants.map((item, idx) => {
     if (!isObject(item) || typeof item.id !== 'string' || typeof item.name !== 'string') {
       throw new Error(`Fiche plante invalide à l’index ${idx}.`)
     }
-    if (!isNullableIsoDate(item.nextCheckDate) || !isNullableIsoDate(item.lastWateredDate)) {
-      throw new Error(`Date invalide pour la plante « ${item.name} ».`)
+    const id = requireStringInRange(
+      item.id,
+      1,
+      120,
+      `Identifiant plante invalide à l’index ${idx}.`,
+    )
+    const trimmedName = item.name.trim()
+    if (trimmedName.length < 1 || trimmedName.length > 120) {
+      throw new Error(
+        `Le nom de la plante à l’index ${idx} doit contenir entre 1 et 120 caractères.`,
+      )
     }
+
+    if (
+      !isNullableIsoDate(item.nextCheckDate) ||
+      !isNullableIsoDate(item.lastWateredDate) ||
+      !isNullableIsoDate(item.lastReservoirFillDate) ||
+      !isNullableIsoDate(item.lastCheckedDate)
+    ) {
+      throw new Error(`Date invalide pour la plante « ${trimmedName} ».`)
+    }
+
+    const rawPhotoId = optionalNullableId(
+      item.photoId,
+      120,
+      `Identifiant photo invalide pour la plante « ${trimmedName} ».`,
+    )
+    const photoId = rawPhotoId && validPhotoIds.has(rawPhotoId) ? rawPhotoId : null
+    const illustrationKey = parseIllustrationKey(item.illustrationKey, trimmedName)
+
     const mode = item.wateringMode === 'reservoir' ? 'reservoir' : 'classic'
-    return {
-      id: item.id,
-      name: item.name,
-      botanicalName: typeof item.botanicalName === 'string' ? item.botanicalName : '',
-      photoId: typeof item.photoId === 'string' ? item.photoId : null,
-      location: typeof item.location === 'string' ? item.location : '',
-      lightNeeds: typeof item.lightNeeds === 'string' ? item.lightNeeds : '',
-      wateringCriteria:
-        typeof item.wateringCriteria === 'string' ? item.wateringCriteria : '',
+    const plant: Plant = {
+      id,
+      name: trimmedName,
+      botanicalName: optionalStringMax(
+        item.botanicalName,
+        120,
+        `Nom botanique trop long pour « ${trimmedName} » (max 120).`,
+      ),
+      photoId,
+      location: optionalStringMax(
+        item.location,
+        120,
+        `Emplacement trop long pour « ${trimmedName} » (max 120).`,
+      ),
+      lightNeeds: optionalStringMax(
+        item.lightNeeds,
+        120,
+        `Besoin en lumière trop long pour « ${trimmedName} » (max 120).`,
+      ),
+      wateringCriteria: optionalStringMax(
+        item.wateringCriteria,
+        240,
+        `Critère d’arrosage trop long pour « ${trimmedName} » (max 240).`,
+      ),
       wateringMode: mode,
-      checkIntervalDays:
-        typeof item.checkIntervalDays === 'number' && item.checkIntervalDays > 0
-          ? Math.round(item.checkIntervalDays)
-          : null,
-      potDiameterCm:
-        typeof item.potDiameterCm === 'number' && item.potDiameterCm > 0
-          ? item.potDiameterCm
-          : null,
-      notes: typeof item.notes === 'string' ? item.notes : '',
+      checkIntervalDays: optionalBoundedInt(
+        item.checkIntervalDays,
+        1,
+        365,
+        `Fréquence invalide pour « ${trimmedName} » (1 à 365 jours).`,
+      ),
+      potDiameterCm: optionalBoundedNumber(
+        item.potDiameterCm,
+        1,
+        200,
+        `Diamètre de pot invalide pour « ${trimmedName} » (1 à 200 cm).`,
+      ),
+      notes: optionalStringMax(
+        item.notes,
+        2000,
+        `Notes trop longues pour « ${trimmedName} » (max 2000).`,
+      ),
       nextCheckDate: item.nextCheckDate ?? null,
       lastWateredDate: item.lastWateredDate ?? null,
-      lastReservoirFillDate: isValidIsoDate(item.lastReservoirFillDate)
-        ? item.lastReservoirFillDate
-        : null,
-      lastCheckedDate: isValidIsoDate(item.lastCheckedDate)
-        ? item.lastCheckedDate
-        : null,
+      lastReservoirFillDate: item.lastReservoirFillDate ?? null,
+      lastCheckedDate: item.lastCheckedDate ?? null,
       archived: Boolean(item.archived),
       isStarterGuide: Boolean(item.isStarterGuide),
-      createdAt:
-        typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-      updatedAt:
-        typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+      createdAt: parseTimestampOrNow(item.createdAt, nowIso),
+      updatedAt: parseTimestampOrNow(item.updatedAt, nowIso),
     }
+    if (illustrationKey !== undefined) {
+      plant.illustrationKey = illustrationKey
+    }
+    return plant
   })
 
   const validEventTypes = new Set([
@@ -166,23 +376,59 @@ export function parseAndValidateBackup(rawText: string): ValidatedBackup {
     ) {
       throw new Error(`Événement invalide à l’index ${idx}.`)
     }
+    const id = requireStringInRange(
+      item.id,
+      1,
+      120,
+      `Identifiant événement invalide à l’index ${idx}.`,
+    )
+    const plantId = requireStringInRange(
+      item.plantId,
+      1,
+      120,
+      `Identifiant plante invalide sur l’événement à l’index ${idx}.`,
+    )
+    if (!isNullableIsoDate(item.nextCheckDateAfter)) {
+      throw new Error(`Date suivante invalide sur l’événement à l’index ${idx}.`)
+    }
+    const postponedDays = optionalBoundedInt(
+      item.postponedDays,
+      1,
+      365,
+      `Report en jours invalide sur l’événement à l’index ${idx} (1 à 365).`,
+    )
+    const newPotDiameterCm = optionalBoundedNumber(
+      item.newPotDiameterCm,
+      1,
+      200,
+      `Diamètre de pot invalide sur l’événement à l’index ${idx} (1 à 200 cm).`,
+    )
+    const note =
+      item.note === undefined || item.note === null
+        ? undefined
+        : optionalStringMax(
+            item.note,
+            1000,
+            `Note d’événement trop longue à l’index ${idx} (max 1000).`,
+          )
+    const repottingPlanId =
+      optionalNullableId(
+        item.repottingPlanId,
+        120,
+        `Identifiant rempotage invalide sur l’événement à l’index ${idx}.`,
+      ) ?? undefined
+
     return {
-      id: item.id,
-      plantId: item.plantId,
+      id,
+      plantId,
       type: item.type as PlantEvent['type'],
       date: item.date,
-      createdAt:
-        typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-      postponedDays:
-        typeof item.postponedDays === 'number' ? item.postponedDays : undefined,
-      nextCheckDateAfter: isValidIsoDate(item.nextCheckDateAfter)
-        ? item.nextCheckDateAfter
-        : undefined,
-      note: typeof item.note === 'string' ? item.note : undefined,
-      repottingPlanId:
-        typeof item.repottingPlanId === 'string' ? item.repottingPlanId : undefined,
-      newPotDiameterCm:
-        typeof item.newPotDiameterCm === 'number' ? item.newPotDiameterCm : undefined,
+      createdAt: parseTimestampOrNow(item.createdAt, nowIso),
+      postponedDays: postponedDays ?? undefined,
+      nextCheckDateAfter: item.nextCheckDateAfter ?? undefined,
+      note,
+      repottingPlanId,
+      newPotDiameterCm: newPotDiameterCm ?? undefined,
     }
   })
 
@@ -199,26 +445,53 @@ export function parseAndValidateBackup(rawText: string): ValidatedBackup {
     ) {
       throw new Error(`Article d’inventaire invalide à l’index ${idx}.`)
     }
+    const id = requireStringInRange(
+      item.id,
+      1,
+      120,
+      `Identifiant article invalide à l’index ${idx}.`,
+    )
+    const quantity =
+      item.quantity === undefined
+        ? 1
+        : optionalBoundedInt(
+            item.quantity,
+            1,
+            999,
+            `Quantité invalide pour l’article à l’index ${idx} (1 à 999).`,
+          )
+    if (quantity === null) {
+      throw new Error(`Quantité manquante pour l’article à l’index ${idx}.`)
+    }
+
     return {
-      id: item.id,
+      id,
       category: item.category as PotItem['category'],
-      diameterCm:
-        typeof item.diameterCm === 'number' && item.diameterCm > 0
-          ? item.diameterCm
-          : null,
-      quantity:
-        typeof item.quantity === 'number' && item.quantity >= 1
-          ? Math.round(item.quantity)
-          : 1,
+      diameterCm: optionalBoundedNumber(
+        item.diameterCm,
+        1,
+        200,
+        `Diamètre invalide pour l’article à l’index ${idx} (1 à 200 cm).`,
+      ),
+      quantity,
       status: item.status as PotItem['status'],
-      plantId: typeof item.plantId === 'string' ? item.plantId : null,
-      notes: typeof item.notes === 'string' ? item.notes : '',
-      usedByRepottingId:
-        typeof item.usedByRepottingId === 'string' ? item.usedByRepottingId : null,
-      createdAt:
-        typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-      updatedAt:
-        typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+      plantId: optionalNullableId(
+        item.plantId,
+        120,
+        `Identifiant plante invalide pour l’article à l’index ${idx}.`,
+      ),
+      notes: optionalStringMax(
+        item.notes,
+        1000,
+        `Notes trop longues pour l’article à l’index ${idx} (max 1000).`,
+      ),
+      usedByRepottingId: optionalNullableId(
+        item.usedByRepottingId,
+        120,
+        `Identifiant rempotage invalide pour l’article à l’index ${idx}.`,
+      ),
+      createdAt: parseTimestampOrNow(item.createdAt, nowIso),
+      updatedAt: parseTimestampOrNow(item.updatedAt, nowIso),
     }
   })
 
@@ -233,54 +506,80 @@ export function parseAndValidateBackup(rawText: string): ValidatedBackup {
     ) {
       throw new Error(`Rempotage invalide à l’index ${idx}.`)
     }
-    return {
-      id: item.id,
-      plantId: item.plantId,
-      currentPotInfo:
-        typeof item.currentPotInfo === 'string' ? item.currentPotInfo : '',
-      targetDiameterCm:
-        typeof item.targetDiameterCm === 'number' && item.targetDiameterCm > 0
-          ? item.targetDiameterCm
-          : null,
-      neededItemsNote:
-        typeof item.neededItemsNote === 'string' ? item.neededItemsNote : '',
-      linkedItemIds: Array.isArray(item.linkedItemIds)
-        ? item.linkedItemIds.filter((x): x is string => typeof x === 'string')
-        : [],
-      plannedDate: isValidIsoDate(item.plannedDate) ? item.plannedDate : null,
-      completedDate: isValidIsoDate(item.completedDate) ? item.completedDate : null,
-      status: item.status as RepottingPlan['status'],
-      notes: typeof item.notes === 'string' ? item.notes : '',
-      createdAt:
-        typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
-      updatedAt:
-        typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
-    }
-  })
-
-  const photos: PhotoRecord[] = parsed.photos.map((item, idx) => {
+    const id = requireStringInRange(
+      item.id,
+      1,
+      120,
+      `Identifiant rempotage invalide à l’index ${idx}.`,
+    )
+    const plantId = requireStringInRange(
+      item.plantId,
+      1,
+      120,
+      `Identifiant plante invalide sur le rempotage à l’index ${idx}.`,
+    )
     if (
-      !isObject(item) ||
-      typeof item.id !== 'string' ||
-      typeof item.dataUrl !== 'string'
+      !isNullableIsoDate(item.plannedDate) ||
+      !isNullableIsoDate(item.completedDate)
     ) {
-      throw new Error(`Photo invalide dans la sauvegarde (index ${idx}).`)
+      throw new Error(`Date invalide sur le rempotage à l’index ${idx}.`)
     }
-    const { blob, mimeType } = dataUrlToBlob(item.dataUrl)
+
+    let linkedItemIds: string[] = []
+    if (item.linkedItemIds !== undefined) {
+      if (
+        !Array.isArray(item.linkedItemIds) ||
+        item.linkedItemIds.length > MAX_BACKUP_LINKED_ITEMS
+      ) {
+        throw new Error(
+          `Liste d’articles liés invalide sur le rempotage à l’index ${idx} (max ${MAX_BACKUP_LINKED_ITEMS}).`,
+        )
+      }
+      linkedItemIds = item.linkedItemIds.map((linkedId) =>
+        requireStringInRange(
+          linkedId,
+          1,
+          120,
+          `Identifiant d’article lié invalide sur le rempotage à l’index ${idx}.`,
+        ),
+      )
+    }
+
     return {
-      id: item.id,
-      blob,
-      mimeType: typeof item.mimeType === 'string' ? item.mimeType : mimeType,
-      updatedAt:
-        typeof item.updatedAt === 'string' ? item.updatedAt : new Date().toISOString(),
+      id,
+      plantId,
+      currentPotInfo: optionalStringMax(
+        item.currentPotInfo,
+        120,
+        `Info pot actuel trop longue sur le rempotage à l’index ${idx} (max 120).`,
+      ),
+      targetDiameterCm: optionalBoundedNumber(
+        item.targetDiameterCm,
+        1,
+        200,
+        `Diamètre cible invalide sur le rempotage à l’index ${idx} (1 à 200 cm).`,
+      ),
+      neededItemsNote: optionalStringMax(
+        item.neededItemsNote,
+        500,
+        `Besoins trop longs sur le rempotage à l’index ${idx} (max 500).`,
+      ),
+      linkedItemIds,
+      plannedDate: item.plannedDate ?? null,
+      completedDate: item.completedDate ?? null,
+      status: item.status as RepottingPlan['status'],
+      notes: optionalStringMax(
+        item.notes,
+        2000,
+        `Notes trop longues sur le rempotage à l’index ${idx} (max 2000).`,
+      ),
+      createdAt: parseTimestampOrNow(item.createdAt, nowIso),
+      updatedAt: parseTimestampOrNow(item.updatedAt, nowIso),
     }
   })
 
   return {
-    exportedAt:
-      typeof parsed.exportedAt === 'string'
-        ? parsed.exportedAt
-        : new Date().toISOString(),
+    exportedAt: parseTimestampOrNow(parsed.exportedAt, nowIso),
     plants,
     events,
     potItems,

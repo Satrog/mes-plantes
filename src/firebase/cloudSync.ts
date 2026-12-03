@@ -13,12 +13,15 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   setDoc,
   writeBatch,
+  type DocumentReference,
   type Unsubscribe,
 } from 'firebase/firestore'
+import { getSyncedUid, setSyncedUid } from '../db/storage'
 import type {
   PhotoRecord,
   Plant,
@@ -28,6 +31,32 @@ import type {
 } from '../types/models'
 import { blobToDataUrl, dataUrlToBlob } from '../utils/photos'
 import { firebaseAuth, firestoreDb } from './client'
+import {
+  chunkBatchedOps,
+  determineCloudInitAction,
+  estimateDocBytes,
+  withPreservedCreatedAt,
+  type CloudInitResult,
+  type CloudSnapshot,
+} from './cloudSyncHelpers'
+
+export {
+  chunkBatchedOps,
+  compareIsoTimestamp,
+  determineCloudInitAction,
+  estimateDocBytes,
+  hasCustomLocalData,
+  isCloudSnapshotEmpty,
+  isUnmodifiedStarterPlant,
+  mergeSnapshots,
+  withPreservedCreatedAt,
+  type CloudConflictResolution,
+  type CloudConflictStrategy,
+  type CloudConflictSummary,
+  type CloudInitResult,
+  type CloudInitStatus,
+  type CloudSnapshot,
+} from './cloudSyncHelpers'
 
 export type SyncState = 'local' | 'syncing' | 'synced' | 'error'
 
@@ -36,6 +65,11 @@ export interface CloudPhotoDoc {
   mimeType: string
   dataUrl: string
   updatedAt: string
+}
+
+interface BatchOpItem {
+  op: (batch: ReturnType<typeof writeBatch>) => void
+  estimatedBytes: number
 }
 
 function userCol(uid: string, name: string) {
@@ -97,6 +131,9 @@ export async function signUpWithEmail(
 
 export async function signOutCloud(): Promise<void> {
   await signOut(firebaseAuth)
+  await setSyncedUid(null).catch(() => {
+    // Best-effort clear of local syncedUid marker
+  })
 }
 
 export function formatFirebaseAuthError(err: unknown): string {
@@ -125,17 +162,125 @@ export function formatFirebaseAuthError(err: unknown): string {
   }
 }
 
-async function commitBatchedWrites(
-  ops: Array<(batch: ReturnType<typeof writeBatch>) => void>,
-): Promise<void> {
-  const CHUNK_SIZE = 400
-  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+async function commitBatchedWrites(items: BatchOpItem[]): Promise<void> {
+  const chunks = chunkBatchedOps(items)
+  for (const chunk of chunks) {
     const batch = writeBatch(firestoreDb)
-    for (const op of ops.slice(i, i + CHUNK_SIZE)) {
+    for (const op of chunk) {
       op(batch)
     }
     await batch.commit()
   }
+}
+
+type CreatedAtColName = 'plants' | 'events' | 'potItems' | 'repottings'
+type ExistingCreatedAtByCol = Partial<
+  Record<CreatedAtColName, Map<string, string>>
+>
+
+async function buildSnapshotSetOps(
+  uid: string,
+  data: {
+    plants: Plant[]
+    events: PlantEvent[]
+    potItems: PotItem[]
+    repottings: RepottingPlan[]
+    photos: PhotoRecord[]
+    starterBannerDismissed?: boolean
+  },
+  existingCreatedAtByCol?: ExistingCreatedAtByCol,
+): Promise<{
+  ops: BatchOpItem[]
+  idsByCollection: Record<string, Set<string>>
+}> {
+  const ops: BatchOpItem[] = []
+  const idsByCollection: Record<string, Set<string>> = {
+    plants: new Set(),
+    events: new Set(),
+    potItems: new Set(),
+    repottings: new Set(),
+    photos: new Set(),
+  }
+
+  for (const plant of data.plants) {
+    const normalizedPlant = withPreservedCreatedAt(
+      plant,
+      existingCreatedAtByCol?.plants?.get(plant.id),
+    )
+    const payload = stripUndefined(normalizedPlant)
+    idsByCollection.plants.add(plant.id)
+    ops.push({
+      op: (b) => b.set(userDoc(uid, 'plants', plant.id), payload),
+      estimatedBytes: estimateDocBytes(payload),
+    })
+  }
+  for (const ev of data.events) {
+    const normalizedEv = withPreservedCreatedAt(
+      ev,
+      existingCreatedAtByCol?.events?.get(ev.id),
+    )
+    const payload = stripUndefined(normalizedEv)
+    idsByCollection.events.add(ev.id)
+    ops.push({
+      op: (b) => b.set(userDoc(uid, 'events', ev.id), payload),
+      estimatedBytes: estimateDocBytes(payload),
+    })
+  }
+  for (const item of data.potItems) {
+    const normalizedItem = withPreservedCreatedAt(
+      item,
+      existingCreatedAtByCol?.potItems?.get(item.id),
+    )
+    const payload = stripUndefined(normalizedItem)
+    idsByCollection.potItems.add(item.id)
+    ops.push({
+      op: (b) => b.set(userDoc(uid, 'potItems', item.id), payload),
+      estimatedBytes: estimateDocBytes(payload),
+    })
+  }
+  for (const plan of data.repottings) {
+    const normalizedPlan = withPreservedCreatedAt(
+      plan,
+      existingCreatedAtByCol?.repottings?.get(plan.id),
+    )
+    const payload = stripUndefined(normalizedPlan)
+    idsByCollection.repottings.add(plan.id)
+    ops.push({
+      op: (b) => b.set(userDoc(uid, 'repottings', plan.id), payload),
+      estimatedBytes: estimateDocBytes(payload),
+    })
+  }
+
+  for (const photo of data.photos) {
+    const dataUrl = await blobToDataUrl(photo.blob)
+    if (dataUrl.length <= 840_000) {
+      const payload: CloudPhotoDoc = {
+        id: photo.id,
+        mimeType: photo.mimeType || photo.blob.type || 'image/jpeg',
+        dataUrl,
+        updatedAt: photo.updatedAt,
+      }
+      idsByCollection.photos.add(photo.id)
+      ops.push({
+        op: (b) => b.set(userDoc(uid, 'photos', photo.id), payload),
+        estimatedBytes: estimateDocBytes(payload),
+      })
+    }
+  }
+
+  if (typeof data.starterBannerDismissed === 'boolean') {
+    const metaPayload = {
+      key: 'starterBannerDismissed',
+      value: data.starterBannerDismissed,
+    }
+    ops.push({
+      op: (b) =>
+        b.set(userDoc(uid, 'meta', 'starterBannerDismissed'), metaPayload),
+      estimatedBytes: estimateDocBytes(metaPayload),
+    })
+  }
+
+  return { ops, idsByCollection }
 }
 
 export async function uploadFullSnapshotToCloud(
@@ -149,49 +294,7 @@ export async function uploadFullSnapshotToCloud(
     starterBannerDismissed?: boolean
   },
 ): Promise<void> {
-  const ops: Array<(batch: ReturnType<typeof writeBatch>) => void> = []
-
-  for (const plant of data.plants) {
-    ops.push((b) =>
-      b.set(userDoc(uid, 'plants', plant.id), stripUndefined(plant)),
-    )
-  }
-  for (const ev of data.events) {
-    ops.push((b) => b.set(userDoc(uid, 'events', ev.id), stripUndefined(ev)))
-  }
-  for (const item of data.potItems) {
-    ops.push((b) =>
-      b.set(userDoc(uid, 'potItems', item.id), stripUndefined(item)),
-    )
-  }
-  for (const plan of data.repottings) {
-    ops.push((b) =>
-      b.set(userDoc(uid, 'repottings', plan.id), stripUndefined(plan)),
-    )
-  }
-
-  for (const photo of data.photos) {
-    const dataUrl = await blobToDataUrl(photo.blob)
-    if (dataUrl.length <= 840_000) {
-      const payload: CloudPhotoDoc = {
-        id: photo.id,
-        mimeType: photo.mimeType || photo.blob.type || 'image/jpeg',
-        dataUrl,
-        updatedAt: photo.updatedAt,
-      }
-      ops.push((b) => b.set(userDoc(uid, 'photos', photo.id), payload))
-    }
-  }
-
-  if (typeof data.starterBannerDismissed === 'boolean') {
-    ops.push((b) =>
-      b.set(userDoc(uid, 'meta', 'starterBannerDismissed'), {
-        key: 'starterBannerDismissed',
-        value: data.starterBannerDismissed,
-      }),
-    )
-  }
-
+  const { ops } = await buildSnapshotSetOps(uid, data)
   await commitBatchedWrites(ops)
 }
 
@@ -203,39 +306,138 @@ export async function replaceCloudData(
     potItems: PotItem[]
     repottings: RepottingPlan[]
     photos: PhotoRecord[]
+    starterBannerDismissed?: boolean
   },
 ): Promise<void> {
-  const colNames = ['plants', 'events', 'potItems', 'repottings', 'photos']
-  const deleteOps: Array<(batch: ReturnType<typeof writeBatch>) => void> = []
+  const colNames = ['plants', 'events', 'potItems', 'repottings', 'photos'] as const
+  const existingSnaps = await Promise.all(
+    colNames.map((colName) => getDocs(userCol(uid, colName))),
+  )
 
-  for (const colName of colNames) {
-    const snap = await getDocs(userCol(uid, colName))
-    snap.forEach((docSnap) => {
-      deleteOps.push((b) => b.delete(docSnap.ref))
-    })
+  const existingCreatedAtByCol: ExistingCreatedAtByCol = {
+    plants: new Map(),
+    events: new Map(),
+    potItems: new Map(),
+    repottings: new Map(),
   }
 
-  await commitBatchedWrites(deleteOps)
-  await uploadFullSnapshotToCloud(uid, data)
+  colNames.forEach((colName, idx) => {
+    if (colName === 'photos') return
+    const createdAtMap = existingCreatedAtByCol[colName]!
+    existingSnaps[idx].forEach((docSnap) => {
+      const rawCreatedAt = docSnap.data()?.createdAt
+      if (typeof rawCreatedAt === 'string' && rawCreatedAt.length > 0) {
+        createdAtMap.set(docSnap.id, rawCreatedAt)
+      }
+    })
+  })
+
+  const { ops: setOps, idsByCollection } = await buildSnapshotSetOps(
+    uid,
+    data,
+    existingCreatedAtByCol,
+  )
+
+  const obsoleteRefs: DocumentReference[] = []
+  colNames.forEach((colName, idx) => {
+    const nextIds = idsByCollection[colName]
+    existingSnaps[idx].forEach((docSnap) => {
+      if (!nextIds.has(docSnap.id)) {
+        obsoleteRefs.push(docSnap.ref)
+      }
+    })
+  })
+
+  // Write all new/updated docs first so a mid-way failure never wipes the cloud
+  await commitBatchedWrites(setOps)
+
+  if (obsoleteRefs.length > 0) {
+    const deleteOps: BatchOpItem[] = obsoleteRefs.map((ref) => ({
+      op: (b) => b.delete(ref),
+      estimatedBytes: 128,
+    }))
+    await commitBatchedWrites(deleteOps)
+  }
+}
+
+export async function fetchCloudSnapshot(uid: string): Promise<CloudSnapshot> {
+  const [
+    plantsSnap,
+    eventsSnap,
+    potItemsSnap,
+    repottingsSnap,
+    photosSnap,
+    bannerSnap,
+  ] = await Promise.all([
+    getDocs(userCol(uid, 'plants')),
+    getDocs(userCol(uid, 'events')),
+    getDocs(userCol(uid, 'potItems')),
+    getDocs(userCol(uid, 'repottings')),
+    getDocs(userCol(uid, 'photos')),
+    getDoc(userDoc(uid, 'meta', 'starterBannerDismissed')),
+  ])
+
+  const photos: PhotoRecord[] = []
+  for (const docSnap of photosSnap.docs) {
+    const raw = docSnap.data() as CloudPhotoDoc
+    try {
+      const { blob, mimeType } = dataUrlToBlob(raw.dataUrl)
+      photos.push({
+        id: raw.id,
+        blob,
+        mimeType: raw.mimeType || mimeType,
+        updatedAt: raw.updatedAt,
+      })
+    } catch {
+      // Skip malformed/disallowed photo doc
+    }
+  }
+
+  return {
+    plants: plantsSnap.docs.map((d) => d.data() as Plant),
+    events: eventsSnap.docs.map((d) => d.data() as PlantEvent),
+    potItems: potItemsSnap.docs.map((d) => d.data() as PotItem),
+    repottings: repottingsSnap.docs.map((d) => d.data() as RepottingPlan),
+    photos,
+    starterBannerDismissed: bannerSnap.exists()
+      ? Boolean(bannerSnap.data()?.value)
+      : false,
+  }
 }
 
 export async function ensureCloudInitialized(
   uid: string,
-  localData: {
-    plants: Plant[]
-    events: PlantEvent[]
-    potItems: PotItem[]
-    repottings: RepottingPlan[]
-    photos: PhotoRecord[]
-    starterBannerDismissed: boolean
-  },
-): Promise<'uploaded_local' | 'using_cloud'> {
-  const existingPlants = await getDocs(userCol(uid, 'plants'))
-  if (existingPlants.empty) {
-    await uploadFullSnapshotToCloud(uid, localData)
-    return 'uploaded_local'
+  localDataOrGetter: CloudSnapshot | (() => CloudSnapshot),
+): Promise<CloudInitResult> {
+  const lastSyncedUid = await getSyncedUid()
+  if (lastSyncedUid === uid) {
+    return { status: 'using_cloud' }
   }
-  return 'using_cloud'
+
+  const cloudSnapshot = await fetchCloudSnapshot(uid)
+  const localData =
+    typeof localDataOrGetter === 'function'
+      ? localDataOrGetter()
+      : localDataOrGetter
+  const decision = determineCloudInitAction({
+    uid,
+    lastSyncedUid,
+    localData,
+    cloudSnapshot,
+  })
+
+  if (decision.status === 'created_from_local') {
+    await uploadFullSnapshotToCloud(uid, localData)
+    await setSyncedUid(uid)
+    return { status: 'created_from_local' }
+  }
+
+  if (decision.status === 'using_cloud') {
+    await setSyncedUid(uid)
+    return { status: 'using_cloud' }
+  }
+
+  return decision
 }
 
 export function subscribeToCloudData(
@@ -246,10 +448,15 @@ export function subscribeToCloudData(
     onPotItems: (items: PotItem[]) => void
     onRepottings: (plans: RepottingPlan[]) => void
     onPhotos: (photos: PhotoRecord[]) => void
+    onStarterBannerDismissed?: (dismissed: boolean) => void
     onError: (err: Error) => void
   },
 ): Unsubscribe {
   const unsubs: Unsubscribe[] = []
+  const photoCache = new Map<
+    string,
+    { updatedAt: string; dataUrlLength: number; record: PhotoRecord }
+  >()
 
   unsubs.push(
     onSnapshot(
@@ -299,22 +506,63 @@ export function subscribeToCloudData(
     onSnapshot(
       userCol(uid, 'photos'),
       (snap) => {
+        const activeIds = new Set<string>()
         const list: PhotoRecord[] = []
+
         for (const d of snap.docs) {
           const raw = d.data() as CloudPhotoDoc
+          activeIds.add(raw.id)
+          const dataUrlLength =
+            typeof raw.dataUrl === 'string' ? raw.dataUrl.length : 0
+          const cached = photoCache.get(raw.id)
+
+          if (
+            cached &&
+            cached.updatedAt === raw.updatedAt &&
+            cached.dataUrlLength === dataUrlLength
+          ) {
+            list.push(cached.record)
+            continue
+          }
+
           try {
             const { blob, mimeType } = dataUrlToBlob(raw.dataUrl)
-            list.push({
+            const record: PhotoRecord = {
               id: raw.id,
               blob,
               mimeType: raw.mimeType || mimeType,
               updatedAt: raw.updatedAt,
+            }
+            photoCache.set(raw.id, {
+              updatedAt: raw.updatedAt,
+              dataUrlLength,
+              record,
             })
+            list.push(record)
           } catch {
-            // Skip malformed photo doc
+            photoCache.delete(raw.id)
           }
         }
+
+        for (const cachedId of photoCache.keys()) {
+          if (!activeIds.has(cachedId)) {
+            photoCache.delete(cachedId)
+          }
+        }
+
         handlers.onPhotos(list)
+      },
+      handlers.onError,
+    ),
+  )
+
+  unsubs.push(
+    onSnapshot(
+      userDoc(uid, 'meta', 'starterBannerDismissed'),
+      (snap) => {
+        if (snap.exists()) {
+          handlers.onStarterBannerDismissed?.(Boolean(snap.data()?.value))
+        }
       },
       handlers.onError,
     ),
@@ -323,6 +571,21 @@ export function subscribeToCloudData(
   return () => {
     for (const unsub of unsubs) unsub()
   }
+}
+
+export async function cloudSetMetaFlag(
+  uid: string,
+  key: string,
+  value: boolean | string | number,
+): Promise<void> {
+  await setDoc(userDoc(uid, 'meta', key), { key, value })
+}
+
+export async function cloudSetStarterBannerDismissed(
+  uid: string,
+  dismissed: boolean,
+): Promise<void> {
+  await cloudSetMetaFlag(uid, 'starterBannerDismissed', dismissed)
 }
 
 // Single-record cloud mirrors
@@ -427,21 +690,32 @@ export async function cloudCompleteRepotting(
     updatedPotItems: PotItem[]
   },
 ): Promise<void> {
-  const batch = writeBatch(firestoreDb)
-  batch.set(
-    userDoc(uid, 'repottings', params.repotting.id),
-    stripUndefined(params.repotting),
-  )
-  batch.set(
-    userDoc(uid, 'plants', params.plant.id),
-    stripUndefined(params.plant),
-  )
-  batch.set(
-    userDoc(uid, 'events', params.repottingEvent.id),
-    stripUndefined(params.repottingEvent),
-  )
+  const ops: BatchOpItem[] = []
+  const repottingPayload = stripUndefined(params.repotting)
+  ops.push({
+    op: (b) => b.set(userDoc(uid, 'repottings', params.repotting.id), repottingPayload),
+    estimatedBytes: estimateDocBytes(repottingPayload),
+  })
+
+  const plantPayload = stripUndefined(params.plant)
+  ops.push({
+    op: (b) => b.set(userDoc(uid, 'plants', params.plant.id), plantPayload),
+    estimatedBytes: estimateDocBytes(plantPayload),
+  })
+
+  const eventPayload = stripUndefined(params.repottingEvent)
+  ops.push({
+    op: (b) => b.set(userDoc(uid, 'events', params.repottingEvent.id), eventPayload),
+    estimatedBytes: estimateDocBytes(eventPayload),
+  })
+
   for (const item of params.updatedPotItems) {
-    batch.set(userDoc(uid, 'potItems', item.id), stripUndefined(item))
+    const itemPayload = stripUndefined(item)
+    ops.push({
+      op: (b) => b.set(userDoc(uid, 'potItems', item.id), itemPayload),
+      estimatedBytes: estimateDocBytes(itemPayload),
+    })
   }
-  await batch.commit()
+
+  await commitBatchedWrites(ops)
 }

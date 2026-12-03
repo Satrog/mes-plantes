@@ -167,6 +167,7 @@ service cloud.firestore {
           'lastCheckedDate',
           'archived',
           'isStarterGuide',
+          'illustrationKey',
           'createdAt',
           'updatedAt'
         ]) &&
@@ -208,6 +209,7 @@ service cloud.firestore {
         isNullableYyyyMmDd(data.lastCheckedDate) &&
         data.archived is bool &&
         (!('isStarterGuide' in data) || data.isStarterGuide is bool) &&
+        (!('illustrationKey' in data) || isNullableStringInRange(data.illustrationKey, 1, 40)) &&
         isStringInRange(data.createdAt, 1, 40) &&
         isStringInRange(data.updatedAt, 1, 40);
     }
@@ -284,6 +286,33 @@ service cloud.firestore {
         isStringInRange(data.updatedAt, 1, 40);
     }
 
+    function isValidLinkedItemAt(items, idx) {
+      return items.size() <= idx || isStringInRange(items[idx], 1, 120);
+    }
+
+    function isValidLinkedItemChunk(items, offset) {
+      return isValidLinkedItemAt(items, offset + 0) &&
+        isValidLinkedItemAt(items, offset + 1) &&
+        isValidLinkedItemAt(items, offset + 2) &&
+        isValidLinkedItemAt(items, offset + 3) &&
+        isValidLinkedItemAt(items, offset + 4) &&
+        isValidLinkedItemAt(items, offset + 5) &&
+        isValidLinkedItemAt(items, offset + 6) &&
+        isValidLinkedItemAt(items, offset + 7) &&
+        isValidLinkedItemAt(items, offset + 8) &&
+        isValidLinkedItemAt(items, offset + 9);
+    }
+
+    function isValidLinkedItemIds(items) {
+      return items is list &&
+        items.size() <= 50 &&
+        isValidLinkedItemChunk(items, 0) &&
+        isValidLinkedItemChunk(items, 10) &&
+        isValidLinkedItemChunk(items, 20) &&
+        isValidLinkedItemChunk(items, 30) &&
+        isValidLinkedItemChunk(items, 40);
+    }
+
     function isValidRepotting(data, repottingId) {
       return hasOnlyAllowedFields([
           'id',
@@ -319,9 +348,7 @@ service cloud.firestore {
         isStringInRange(data.currentPotInfo, 0, 120) &&
         isNullableDiameterCm(data.targetDiameterCm) &&
         isStringInRange(data.neededItemsNote, 0, 500) &&
-        data.linkedItemIds is list &&
-        data.linkedItemIds.size() <= 50 &&
-        (data.linkedItemIds.size() == 0 || isStringInRange(data.linkedItemIds[0], 1, 120)) &&
+        isValidLinkedItemIds(data.linkedItemIds) &&
         isNullableYyyyMmDd(data.plannedDate) &&
         isNullableYyyyMmDd(data.completedDate) &&
         data.status in ['to_prepare', 'ready', 'done'] &&
@@ -345,14 +372,11 @@ service cloud.firestore {
         ]) &&
         isStringInRange(data.id, 1, 120) &&
         data.id == photoId &&
-        data.mimeType is string &&
-        data.mimeType.size() >= 6 &&
-        data.mimeType.size() <= 60 &&
-        data.mimeType[0:6] == 'image/' &&
+        data.mimeType in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/avif'] &&
         data.dataUrl is string &&
-        data.dataUrl.size() >= 11 &&
+        data.dataUrl.size() >= 22 &&
         data.dataUrl.size() <= 850000 &&
-        data.dataUrl[0:11] == 'data:image/' &&
+        data.dataUrl.matches('^data:image/(jpeg|jpg|png|webp|gif|avif);base64,[A-Za-z0-9+/=]+$') &&
         isStringInRange(data.updatedAt, 1, 40);
     }
 

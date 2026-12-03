@@ -1,0 +1,461 @@
+import type { User } from 'firebase/auth'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  replaceAllData,
+  replaceStoreItems,
+  setMetaFlag,
+  setSyncedUid,
+} from '../db/storage'
+import {
+  ensureCloudInitialized,
+  fetchCloudSnapshot,
+  mergeSnapshots,
+  observeAuth,
+  replaceCloudData,
+  subscribeToCloudData,
+  type CloudConflictStrategy,
+  type CloudConflictSummary,
+  type CloudInitStatus,
+  type CloudSnapshot,
+  type SyncState,
+} from '../firebase/cloudSync'
+import type {
+  PhotoRecord,
+  Plant,
+  PlantEvent,
+  PotItem,
+  RepottingPlan,
+} from '../types/models'
+
+export type LocalSyncData = CloudSnapshot
+
+export interface UseCloudSyncParams {
+  loading: boolean
+  localData: LocalSyncData
+  photos: PhotoRecord[]
+  onApplyCloudPlants: (plants: Plant[]) => void
+  onApplyCloudEvents: (events: PlantEvent[]) => void
+  onApplyCloudPotItems: (items: PotItem[]) => void
+  onApplyCloudRepottings: (plans: RepottingPlan[]) => void
+  onApplyCloudPhotos: (photos: PhotoRecord[]) => void
+  onApplyCloudStarterBannerDismissed: (dismissed: boolean) => void
+  onApplyFullLocalState: (data: LocalSyncData) => void
+  onConflictDetected?: () => void
+  onNotify: (message: string) => void
+}
+
+export interface UseCloudSyncResult {
+  isOffline: boolean
+  cloudUser: User | null
+  syncState: SyncState
+  syncError: string | null
+  cloudInitStatus: CloudInitStatus | null
+  conflictSummary: CloudConflictSummary | null
+  resolvingConflict: boolean
+  photoUrls: Record<string, string>
+  mirrorCloud: (fn: (uid: string) => Promise<void>) => void
+  handleSyncNow: () => Promise<void>
+  resolveCloudConflict: (strategy: CloudConflictStrategy) => Promise<void>
+}
+
+interface PhotoUrlCacheEntry {
+  updatedAt: string
+  size: number
+  url: string
+}
+
+export function useCloudSync({
+  loading,
+  localData,
+  photos,
+  onApplyCloudPlants,
+  onApplyCloudEvents,
+  onApplyCloudPotItems,
+  onApplyCloudRepottings,
+  onApplyCloudPhotos,
+  onApplyCloudStarterBannerDismissed,
+  onApplyFullLocalState,
+  onConflictDetected,
+  onNotify,
+}: UseCloudSyncParams): UseCloudSyncResult {
+  const [isOffline, setIsOffline] = useState(
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  )
+  const [cloudUser, setCloudUser] = useState<User | null>(null)
+  const [syncState, setSyncState] = useState<SyncState>('local')
+  const [syncError, setSyncError] = useState<string | null>(null)
+  const [cloudInitStatus, setCloudInitStatus] =
+    useState<CloudInitStatus | null>(null)
+  const [conflictSummary, setConflictSummary] =
+    useState<CloudConflictSummary | null>(null)
+  const [resolvingConflict, setResolvingConflict] = useState(false)
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({})
+
+  const latestLocalRef = useRef<LocalSyncData>(localData)
+  const pendingCloudSnapshotRef = useRef<CloudSnapshot | null>(null)
+  const activeUidRef = useRef<string | null>(null)
+  const urlCacheRef = useRef<Map<string, PhotoUrlCacheEntry>>(new Map())
+
+  const callbacksRef = useRef({
+    onApplyCloudPlants,
+    onApplyCloudEvents,
+    onApplyCloudPotItems,
+    onApplyCloudRepottings,
+    onApplyCloudPhotos,
+    onApplyCloudStarterBannerDismissed,
+    onApplyFullLocalState,
+    onConflictDetected,
+    onNotify,
+  })
+
+  useEffect(() => {
+    latestLocalRef.current = localData
+  }, [localData])
+
+  useEffect(() => {
+    activeUidRef.current = cloudUser?.uid ?? null
+  }, [cloudUser])
+
+  useEffect(() => {
+    callbacksRef.current = {
+      onApplyCloudPlants,
+      onApplyCloudEvents,
+      onApplyCloudPotItems,
+      onApplyCloudRepottings,
+      onApplyCloudPhotos,
+      onApplyCloudStarterBannerDismissed,
+      onApplyFullLocalState,
+      onConflictDetected,
+      onNotify,
+    }
+  })
+
+  // Observe online/offline and Firebase Auth
+  useEffect(() => {
+    let mounted = true
+
+    const unsubAuth = observeAuth((user) => {
+      if (!mounted) return
+      activeUidRef.current = user?.uid ?? null
+      setCloudUser(user)
+      if (!user) {
+        pendingCloudSnapshotRef.current = null
+        setSyncState('local')
+        setSyncError(null)
+        setCloudInitStatus(null)
+        setConflictSummary(null)
+      }
+    })
+
+    const onOnline = () => setIsOffline(false)
+    const onOffline = () => setIsOffline(true)
+    window.addEventListener('online', onOnline)
+    window.addEventListener('offline', onOffline)
+
+    return () => {
+      mounted = false
+      unsubAuth()
+      window.removeEventListener('online', onOnline)
+      window.removeEventListener('offline', onOffline)
+    }
+  }, [])
+
+  // Step 1: Non-destructive cloud initialization check
+  useEffect(() => {
+    if (loading || !cloudUser) return
+
+    let cancelled = false
+    const targetUid = cloudUser.uid
+
+    const initCloud = async () => {
+      setSyncState('syncing')
+      setSyncError(null)
+      setCloudInitStatus(null)
+      setConflictSummary(null)
+      pendingCloudSnapshotRef.current = null
+
+      try {
+        const result = await ensureCloudInitialized(
+          targetUid,
+          () => latestLocalRef.current,
+        )
+        if (cancelled || activeUidRef.current !== targetUid) return
+
+        if (result.status === 'conflict') {
+          pendingCloudSnapshotRef.current = result.cloudSnapshot
+          setConflictSummary(result.summary)
+          setCloudInitStatus('conflict')
+          setSyncState('syncing')
+          callbacksRef.current.onConflictDetected?.()
+        } else {
+          setCloudInitStatus(result.status)
+        }
+      } catch (err) {
+        if (cancelled) return
+        setSyncState('error')
+        setSyncError(
+          err instanceof Error
+            ? err.message
+            : 'Erreur lors de la synchronisation cloud.',
+        )
+      }
+    }
+
+    void initCloud()
+
+    return () => {
+      cancelled = true
+    }
+  }, [loading, cloudUser])
+
+  // Step 2: Subscribe to Firestore real-time updates only when no unresolved conflict exists
+  useEffect(() => {
+    if (
+      loading ||
+      !cloudUser ||
+      (cloudInitStatus !== 'created_from_local' &&
+        cloudInitStatus !== 'using_cloud')
+    ) {
+      return
+    }
+
+    let cancelled = false
+
+    const unsubCloud = subscribeToCloudData(cloudUser.uid, {
+      onPlants: (cloudPlants) => {
+        if (cancelled) return
+        callbacksRef.current.onApplyCloudPlants(cloudPlants)
+        setSyncState('synced')
+        void replaceStoreItems('plants', cloudPlants)
+      },
+      onEvents: (cloudEvents) => {
+        if (cancelled) return
+        callbacksRef.current.onApplyCloudEvents(cloudEvents)
+        void replaceStoreItems('events', cloudEvents)
+      },
+      onPotItems: (cloudItems) => {
+        if (cancelled) return
+        callbacksRef.current.onApplyCloudPotItems(cloudItems)
+        void replaceStoreItems('potItems', cloudItems)
+      },
+      onRepottings: (cloudPlans) => {
+        if (cancelled) return
+        callbacksRef.current.onApplyCloudRepottings(cloudPlans)
+        void replaceStoreItems('repottings', cloudPlans)
+      },
+      onPhotos: (cloudPhotos) => {
+        if (cancelled) return
+        callbacksRef.current.onApplyCloudPhotos(cloudPhotos)
+        void replaceStoreItems('photos', cloudPhotos)
+      },
+      onStarterBannerDismissed: (dismissed) => {
+        if (cancelled) return
+        callbacksRef.current.onApplyCloudStarterBannerDismissed(dismissed)
+        void setMetaFlag('starterBannerDismissed', dismissed)
+      },
+      onError: (err) => {
+        if (cancelled) return
+        setSyncState('error')
+        setSyncError(err.message)
+      },
+    })
+
+    return () => {
+      cancelled = true
+      unsubCloud()
+    }
+  }, [loading, cloudUser, cloudInitStatus])
+
+  // Incremental photo ObjectURL caching
+  useEffect(() => {
+    let cancelled = false
+    const cache = urlCacheRef.current
+    const activeIds = new Set(photos.map((photo) => photo.id))
+
+    for (const [id, entry] of cache.entries()) {
+      if (!activeIds.has(id)) {
+        URL.revokeObjectURL(entry.url)
+        cache.delete(id)
+      }
+    }
+
+    const nextUrls: Record<string, string> = {}
+    for (const photo of photos) {
+      const existing = cache.get(photo.id)
+      if (
+        existing &&
+        existing.updatedAt === photo.updatedAt &&
+        existing.size === photo.blob.size
+      ) {
+        nextUrls[photo.id] = existing.url
+      } else {
+        if (existing) {
+          URL.revokeObjectURL(existing.url)
+        }
+        const url = URL.createObjectURL(photo.blob)
+        cache.set(photo.id, {
+          updatedAt: photo.updatedAt,
+          size: photo.blob.size,
+          url,
+        })
+        nextUrls[photo.id] = url
+      }
+    }
+
+    queueMicrotask(() => {
+      if (!cancelled) {
+        setPhotoUrls(nextUrls)
+      }
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [photos])
+
+  useEffect(() => {
+    const cache = urlCacheRef.current
+    return () => {
+      for (const entry of cache.values()) {
+        URL.revokeObjectURL(entry.url)
+      }
+      cache.clear()
+    }
+  }, [])
+
+  const mirrorCloud = useCallback(
+    (fn: (uid: string) => Promise<void>) => {
+      if (
+        !cloudUser ||
+        (cloudInitStatus !== 'created_from_local' &&
+          cloudInitStatus !== 'using_cloud')
+      ) {
+        return
+      }
+      const targetUid = cloudUser.uid
+      void fn(targetUid).catch((err) => {
+        if (activeUidRef.current !== targetUid) return
+        const message =
+          err instanceof Error ? err.message : 'Erreur de synchronisation.'
+        setSyncState('error')
+        setSyncError(message)
+        callbacksRef.current.onNotify(message)
+      })
+    },
+    [cloudUser, cloudInitStatus],
+  )
+
+  const handleSyncNow = useCallback(async () => {
+    const targetUid = cloudUser?.uid ?? null
+    if (!targetUid) return
+    if (cloudInitStatus === 'conflict') {
+      callbacksRef.current.onNotify(
+        'Choisissez d’abord comment résoudre le conflit cloud.',
+      )
+      return
+    }
+    setSyncState('syncing')
+    setSyncError(null)
+    try {
+      await replaceCloudData(targetUid, latestLocalRef.current)
+      if (activeUidRef.current !== targetUid) return
+      await setSyncedUid(targetUid)
+      if (activeUidRef.current !== targetUid) return
+      setSyncState('synced')
+      callbacksRef.current.onNotify('Données envoyées dans le cloud Firebase.')
+    } catch (err) {
+      if (activeUidRef.current !== targetUid) return
+      setSyncState('error')
+      setSyncError(
+        err instanceof Error ? err.message : 'Échec de l’envoi vers le cloud.',
+      )
+    }
+  }, [cloudUser, cloudInitStatus])
+
+  const resolveCloudConflict = useCallback(
+    async (strategy: CloudConflictStrategy) => {
+      const targetUid = cloudUser?.uid ?? null
+      if (!targetUid || resolvingConflict) return
+      setResolvingConflict(true)
+      setSyncError(null)
+      setSyncState('syncing')
+
+      try {
+        const cloudSnapshot =
+          pendingCloudSnapshotRef.current ??
+          (await fetchCloudSnapshot(targetUid))
+        if (activeUidRef.current !== targetUid) return
+
+        const localSnapshot = latestLocalRef.current
+
+        let resolvedData: LocalSyncData
+        if (strategy === 'merge') {
+          resolvedData = mergeSnapshots(localSnapshot, cloudSnapshot)
+          await replaceAllData(resolvedData)
+          if (activeUidRef.current !== targetUid) return
+          await setMetaFlag(
+            'starterBannerDismissed',
+            resolvedData.starterBannerDismissed,
+          )
+          if (activeUidRef.current !== targetUid) return
+          await replaceCloudData(targetUid, resolvedData)
+        } else if (strategy === 'use_cloud') {
+          resolvedData = cloudSnapshot
+          await replaceAllData(cloudSnapshot)
+          if (activeUidRef.current !== targetUid) return
+          await setMetaFlag(
+            'starterBannerDismissed',
+            cloudSnapshot.starterBannerDismissed,
+          )
+        } else {
+          resolvedData = localSnapshot
+          await replaceCloudData(targetUid, localSnapshot)
+        }
+
+        if (activeUidRef.current !== targetUid) return
+        await setSyncedUid(targetUid)
+        if (activeUidRef.current !== targetUid) return
+
+        callbacksRef.current.onApplyFullLocalState(resolvedData)
+        pendingCloudSnapshotRef.current = null
+        setConflictSummary(null)
+        setCloudInitStatus('using_cloud')
+        setSyncState('synced')
+
+        const label =
+          strategy === 'merge'
+            ? 'Données locales et cloud fusionnées.'
+            : strategy === 'use_cloud'
+              ? 'Données du cloud appliquées sur cet appareil.'
+              : 'Données de cet appareil envoyées vers le cloud.'
+        callbacksRef.current.onNotify(label)
+      } catch (err) {
+        if (activeUidRef.current !== targetUid) return
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Impossible de résoudre le conflit de synchronisation.'
+        setSyncState('error')
+        setSyncError(message)
+        callbacksRef.current.onNotify(message)
+      } finally {
+        setResolvingConflict(false)
+      }
+    },
+    [cloudUser, resolvingConflict],
+  )
+
+  return {
+    isOffline,
+    cloudUser,
+    syncState,
+    syncError,
+    cloudInitStatus,
+    conflictSummary,
+    resolvingConflict,
+    photoUrls,
+    mirrorCloud,
+    handleSyncNow,
+    resolveCloudConflict,
+  }
+}

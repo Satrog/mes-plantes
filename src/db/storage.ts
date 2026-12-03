@@ -7,6 +7,7 @@ import type {
   PotItem,
   RepottingPlan,
 } from '../types/models'
+import { createId } from '../utils/clipboard'
 
 const DB_NAME = 'mes-plantes-db'
 const DB_VERSION = 1
@@ -115,9 +116,24 @@ export async function initializeAndLoadAll(): Promise<LoadedAppData> {
   }
 }
 
+export async function getMetaFlag<T = unknown>(key: string): Promise<T | undefined> {
+  const db = await getDb()
+  const record = await db.get('meta', key)
+  return record?.value as T | undefined
+}
+
 export async function setMetaFlag(key: string, value: unknown): Promise<void> {
   const db = await getDb()
   await db.put('meta', { key, value })
+}
+
+export async function getSyncedUid(): Promise<string | null> {
+  const value = await getMetaFlag<unknown>('syncedUid')
+  return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+export async function setSyncedUid(uid: string | null): Promise<void> {
+  await setMetaFlag('syncedUid', uid)
 }
 
 export async function savePlant(plant: Plant): Promise<void> {
@@ -290,5 +306,123 @@ export function recomputePlantDatesFromEvents(
     lastReservoirFillDate,
     lastCheckedDate,
     updatedAt: new Date().toISOString(),
+  }
+}
+
+/**
+ * Selects only available pot inventory items explicitly linked to the repotting plan.
+ */
+export function selectConsumedPotItems(
+  plan: RepottingPlan,
+  potItems: PotItem[],
+): PotItem[] {
+  const linkedIds = new Set(plan.linkedItemIds)
+  return potItems.filter(
+    (item) => item.status === 'available' && linkedIds.has(item.id),
+  )
+}
+
+export function applyRepottingCompletion(params: {
+  plan: RepottingPlan
+  plant: Plant
+  potItems: PotItem[]
+  completedDate: string
+  targetDiameterCm: number | null
+  nowIso?: string
+  createPotId?: () => string
+  createEventId?: () => string
+}): {
+  repotting: RepottingPlan
+  plant: Plant
+  repottingEvent: PlantEvent
+  updatedPotItems: PotItem[]
+  nextPotItems: PotItem[]
+} {
+  const {
+    plan,
+    plant,
+    potItems,
+    completedDate,
+    targetDiameterCm,
+    nowIso = new Date().toISOString(),
+    createPotId = () => createId('pot'),
+    createEventId = () => createId('ev'),
+  } = params
+
+  const repotting: RepottingPlan = {
+    ...plan,
+    status: 'done',
+    completedDate,
+    targetDiameterCm: targetDiameterCm ?? plan.targetDiameterCm,
+    updatedAt: nowIso,
+  }
+
+  const updatedPlant: Plant = {
+    ...plant,
+    potDiameterCm:
+      targetDiameterCm != null ? targetDiameterCm : plant.potDiameterCm,
+    updatedAt: nowIso,
+  }
+
+  const repottingEvent: PlantEvent = {
+    id: createEventId(),
+    plantId: plant.id,
+    type: 'repotted',
+    date: completedDate,
+    createdAt: nowIso,
+    repottingPlanId: plan.id,
+    newPotDiameterCm: targetDiameterCm,
+    note: plan.notes || undefined,
+  }
+
+  const consumedIds = new Set(
+    selectConsumedPotItems(plan, potItems).map((item) => item.id),
+  )
+  const updatedPotItems: PotItem[] = []
+  let nextPotItems = [...potItems]
+
+  for (const item of potItems) {
+    if (!consumedIds.has(item.id)) continue
+
+    if (item.quantity <= 1) {
+      const consumed: PotItem = {
+        ...item,
+        status: 'used',
+        usedByRepottingId: plan.id,
+        updatedAt: nowIso,
+      }
+      updatedPotItems.push(consumed)
+      nextPotItems = nextPotItems.map((i) =>
+        i.id === consumed.id ? consumed : i,
+      )
+    } else {
+      const remaining: PotItem = {
+        ...item,
+        quantity: item.quantity - 1,
+        updatedAt: nowIso,
+      }
+      const usedCopy: PotItem = {
+        ...item,
+        id: createPotId(),
+        quantity: 1,
+        status: 'used',
+        usedByRepottingId: plan.id,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      }
+      updatedPotItems.push(remaining, usedCopy)
+      nextPotItems = nextPotItems.map((i) =>
+        i.id === remaining.id ? remaining : i,
+      )
+      nextPotItems.unshift(usedCopy)
+    }
+  }
+
+  return {
+    repotting,
+    plant: updatedPlant,
+    repottingEvent,
+    updatedPotItems,
+    nextPotItems,
   }
 }

@@ -8,6 +8,7 @@ import {
   ShoppingBag,
 } from 'lucide-react'
 import { useState } from 'react'
+import { selectConsumedPotItems } from '../db/storage'
 import type {
   Plant,
   PotCategory,
@@ -104,11 +105,7 @@ export function PotsView({
   const plantById = new Map(plants.map((p) => [p.id, p]))
 
   const getItemsToConsumeForPlan = (plan: RepottingPlan): PotItem[] =>
-    potItems.filter(
-      (item) =>
-        item.status === 'available' &&
-        (plan.linkedItemIds.includes(item.id) || item.plantId === plan.plantId),
-    )
+    selectConsumedPotItems(plan, potItems)
 
   // Inventory grouping
   const filteredInventory = potItems.filter(

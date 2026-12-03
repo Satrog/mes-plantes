@@ -1,3 +1,32 @@
+export const ARTWORK_KEYS = [
+  'zz',
+  'maranta',
+  'kalanchoe',
+  'anthurium',
+  'philodendron',
+  'monstera',
+  'pothos',
+  'ficus',
+  'calathea',
+  'pilea',
+  'spathiphyllum',
+  'aloe',
+  'fougere',
+  'cactus',
+  'orchidee',
+  'palm',
+  'dracaena',
+  'generic',
+] as const
+
+export type ArtworkKey = (typeof ARTWORK_KEYS)[number]
+
+const ARTWORK_KEY_SET: ReadonlySet<string> = new Set(ARTWORK_KEYS)
+
+export function isArtworkKey(value: unknown): value is ArtworkKey {
+  return typeof value === 'string' && ARTWORK_KEY_SET.has(value)
+}
+
 export type WateringMode = 'classic' | 'reservoir'
 
 export interface Plant {
@@ -5,6 +34,7 @@ export interface Plant {
   name: string
   botanicalName: string
   photoId: string | null
+  illustrationKey?: ArtworkKey | null
   location: string
   lightNeeds: string
   wateringCriteria: string
