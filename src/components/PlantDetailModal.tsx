@@ -3,11 +3,19 @@ import {
   ArchiveRestore,
   Droplets,
   GlassWater,
+  PawPrint,
   Pencil,
   Plus,
+  ShieldAlert,
+  Sparkles,
   Sprout,
+  Thermometer,
 } from 'lucide-react'
 import { useState } from 'react'
+import {
+  getArtworkKeyForPlant,
+  getCareGuideForPlant,
+} from '../data/careGuides'
 import type { Plant, PlantEvent } from '../types/models'
 import {
   formatFullDate,
@@ -15,7 +23,12 @@ import {
   formatRelativePast,
   getTodayParis,
 } from '../utils/dates'
+import {
+  BotanicalLeafArtwork,
+  CareSpotIllustration,
+} from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
+import { CareAccordions } from './CareAccordions'
 import { PlantAvatar } from './PlantAvatar'
 
 interface PlantDetailModalProps {
@@ -29,7 +42,10 @@ interface PlantDetailModalProps {
   onSoilHumid: (plant: Plant) => void
   onReservoirFilled: (plant: Plant) => void
   onEditEvent: (event: PlantEvent) => void
-  onAddManualEvent: (plant: Plant, event: { type: PlantEvent['type']; date: string; note: string }) => void
+  onAddManualEvent: (
+    plant: Plant,
+    event: { type: PlantEvent['type']; date: string; note: string },
+  ) => void
 }
 
 function eventTypeLabel(type: PlantEvent['type']): string {
@@ -58,6 +74,7 @@ export function PlantDetailModal({
   onEditEvent,
   onAddManualEvent,
 }: PlantDetailModalProps) {
+  const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
   const [showManualAdd, setShowManualAdd] = useState(false)
   const [manualType, setManualType] = useState<PlantEvent['type']>('watered')
   const [manualDate, setManualDate] = useState(getTodayParis())
@@ -67,6 +84,9 @@ export function PlantDetailModal({
 
   const today = getTodayParis()
   const status = formatNextCheckLabel(plant.nextCheckDate, today)
+  const artwork = getArtworkKeyForPlant(plant)
+  const guide = getCareGuideForPlant(plant)
+
   const plantEvents = [...events]
     .filter((e) => e.plantId === plant.id)
     .sort((a, b) => {
@@ -121,8 +141,15 @@ export function PlantDetailModal({
         </>
       }
     >
-      <div className="plant-card-top">
-        <PlantAvatar photoUrl={photoUrl} name={plant.name} size={74} />
+      {/* Editorial Hero Header */}
+      <div className="plant-detail-hero">
+        <div className="plant-detail-stage">
+          {photoUrl ? (
+            <img src={photoUrl} alt={plant.name} className="plant-detail-photo" />
+          ) : (
+            <BotanicalLeafArtwork kind={artwork} size={96} />
+          )}
+        </div>
         <div className="plant-info">
           {plant.botanicalName ? (
             <p className="plant-botanical" style={{ marginTop: 0 }}>
@@ -133,13 +160,21 @@ export function PlantDetailModal({
             <span className={`chip ${status.isDue ? 'chip-due' : 'chip-green'}`}>
               {status.label}
             </span>
-            <span
-              className={`chip ${plant.wateringMode === 'reservoir' ? 'chip-teal' : ''}`}
-            >
-              {plant.wateringMode === 'reservoir'
-                ? 'Pot à réserve'
-                : 'Pot classique'}
-            </span>
+            <span className="chip">{guide.level}</span>
+            {guide.petFriendly ? (
+              <span className="chip chip-green">
+                <PawPrint size={11} />
+                Pet-friendly
+              </span>
+            ) : (
+              <span className="chip chip-due">
+                <ShieldAlert size={11} />
+                Toxique
+              </span>
+            )}
+            {plant.wateringMode === 'reservoir' ? (
+              <span className="chip chip-teal">Pot à réserve</span>
+            ) : null}
             {plant.archived ? (
               <span className="chip chip-due">Archivée</span>
             ) : null}
@@ -159,196 +194,324 @@ export function PlantDetailModal({
         </div>
       </div>
 
-      {!plant.archived ? (
-        <div className="card-actions" style={{ marginTop: 0 }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onWatered(plant)}
-          >
-            <Droplets size={16} />
-            Arrosée
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => onSoilHumid(plant)}
-          >
-            <Sprout size={16} />
-            Terreau humide
-          </button>
-          {plant.wateringMode === 'reservoir' ? (
-            <button
-              type="button"
-              className="btn btn-teal card-actions-full"
-              onClick={() => onReservoirFilled(plant)}
-            >
-              <GlassWater size={16} />
-              Réserve remplie
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="detail-grid">
-        <div className="detail-cell">
-          <div className="detail-cell-label">Emplacement</div>
-          <div className="detail-cell-value">
-            {plant.location || 'Non renseigné'}
-          </div>
-        </div>
-        <div className="detail-cell">
-          <div className="detail-cell-label">Diamètre du pot</div>
-          <div className="detail-cell-value">
-            {plant.potDiameterCm != null ? `Ø ${plant.potDiameterCm} cm` : 'À mesurer'}
-          </div>
-        </div>
-        <div className="detail-cell">
-          <div className="detail-cell-label">Rappel vérification</div>
-          <div className="detail-cell-value">
-            {plant.checkIntervalDays != null
-              ? `Tous les ${plant.checkIntervalDays} j`
-              : 'À définir au contrôle'}
-          </div>
-        </div>
-        <div className="detail-cell">
-          <div className="detail-cell-label">Mode d’arrosage</div>
-          <div className="detail-cell-value">
-            {plant.wateringMode === 'reservoir'
-              ? 'Pot à réserve'
-              : 'Pot classique'}
-          </div>
-        </div>
-        <div className="detail-cell detail-cell-full">
-          <div className="detail-cell-label">Besoins en lumière</div>
-          <div className="detail-cell-value">
-            {plant.lightNeeds || 'Non renseigné'}
-          </div>
-        </div>
-        <div className="detail-cell detail-cell-full">
-          <div className="detail-cell-label">Critère d’arrosage</div>
-          <div className="detail-cell-value">
-            {plant.wateringCriteria || 'Non renseigné'}
-          </div>
-        </div>
-        {plant.notes ? (
-          <div className="detail-cell detail-cell-full">
-            <div className="detail-cell-label">Notes</div>
-            <div className="detail-cell-value">{plant.notes}</div>
-          </div>
-        ) : null}
+      {/* Mode Switcher inside Detail Sheet */}
+      <div className="segmented" role="tablist" aria-label="Onglets fiche plante">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={detailTab === 'tracking'}
+          className={`segmented-btn ${detailTab === 'tracking' ? 'active' : ''}`}
+          onClick={() => setDetailTab('tracking')}
+        >
+          Suivi & historique
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={detailTab === 'guide'}
+          className={`segmented-btn ${detailTab === 'guide' ? 'active' : ''}`}
+          onClick={() => setDetailTab('guide')}
+        >
+          Fiche d’entretien
+        </button>
       </div>
 
-      <div className="section-block">
-        <div className="section-header">
-          <h3 className="section-title" style={{ fontSize: 15 }}>
-            Historique ({plantEvents.length})
-          </h3>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => setShowManualAdd((prev) => !prev)}
-          >
-            <Plus size={14} />
-            Ajouter une date
-          </button>
-        </div>
-
-        {showManualAdd ? (
-          <div className="card form-stack">
-            <div className="form-grid-2">
-              <label className="field">
-                <span className="field-label">Type</span>
-                <select
-                  className="select"
-                  value={manualType}
-                  onChange={(e) =>
-                    setManualType(e.target.value as PlantEvent['type'])
-                  }
+      {detailTab === 'tracking' ? (
+        <>
+          {!plant.archived ? (
+            <div className="card-actions" style={{ marginTop: 0 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => onWatered(plant)}
+              >
+                <Droplets size={16} />
+                Arrosée
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => onSoilHumid(plant)}
+              >
+                <Sprout size={16} />
+                Terreau humide
+              </button>
+              {plant.wateringMode === 'reservoir' ? (
+                <button
+                  type="button"
+                  className="btn btn-teal card-actions-full"
+                  onClick={() => onReservoirFilled(plant)}
                 >
-                  <option value="watered">Arrosage</option>
-                  <option value="soil_humid">Terreau humide</option>
-                  <option value="reservoir_filled">Réserve remplie</option>
-                  <option value="repotted">Rempotage</option>
-                </select>
-              </label>
-              <label className="field">
-                <span className="field-label">Date</span>
-                <input
-                  type="date"
-                  className="input"
-                  value={manualDate}
-                  onChange={(e) => setManualDate(e.target.value)}
-                />
-              </label>
+                  <GlassWater size={16} />
+                  Réserve remplie
+                </button>
+              ) : null}
             </div>
-            <label className="field">
-              <span className="field-label">Note</span>
-              <input
-                type="text"
-                className="input"
-                value={manualNote}
-                onChange={(e) => setManualNote(e.target.value)}
-                placeholder="Facultatif"
-              />
-            </label>
-            <div style={{ display: 'flex', gap: 8 }}>
+          ) : null}
+
+          <div className="detail-grid">
+            <div className="detail-cell">
+              <div className="detail-cell-label">Emplacement</div>
+              <div className="detail-cell-value">
+                {plant.location || 'Non renseigné'}
+              </div>
+            </div>
+            <div className="detail-cell">
+              <div className="detail-cell-label">Diamètre du pot</div>
+              <div className="detail-cell-value">
+                {plant.potDiameterCm != null
+                  ? `Ø ${plant.potDiameterCm} cm`
+                  : 'À mesurer'}
+              </div>
+            </div>
+            <div className="detail-cell">
+              <div className="detail-cell-label">Rappel vérification</div>
+              <div className="detail-cell-value">
+                {plant.checkIntervalDays != null
+                  ? `Tous les ${plant.checkIntervalDays} j`
+                  : 'À définir au contrôle'}
+              </div>
+            </div>
+            <div className="detail-cell">
+              <div className="detail-cell-label">Mode d’arrosage</div>
+              <div className="detail-cell-value">
+                {plant.wateringMode === 'reservoir'
+                  ? 'Pot à réserve'
+                  : 'Pot classique'}
+              </div>
+            </div>
+            <div className="detail-cell detail-cell-full">
+              <div className="detail-cell-label">Besoins en lumière</div>
+              <div className="detail-cell-value">
+                {plant.lightNeeds || 'Non renseigné'}
+              </div>
+            </div>
+            <div className="detail-cell detail-cell-full">
+              <div className="detail-cell-label">Critère d’arrosage personnel</div>
+              <div className="detail-cell-value">
+                {plant.wateringCriteria || 'Non renseigné'}
+              </div>
+            </div>
+            {plant.notes ? (
+              <div className="detail-cell detail-cell-full">
+                <div className="detail-cell-label">Notes</div>
+                <div className="detail-cell-value">{plant.notes}</div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="section-block">
+            <div className="section-header">
+              <h3 className="section-title" style={{ fontSize: 15 }}>
+                Historique ({plantEvents.length})
+              </h3>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => setShowManualAdd(false)}
+                onClick={() => setShowManualAdd((prev) => !prev)}
               >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                style={{ flex: 1 }}
-                onClick={handleAddManual}
-              >
-                Ajouter à l’historique
+                <Plus size={14} />
+                Ajouter une date
               </button>
             </div>
-          </div>
-        ) : null}
 
-        {plantEvents.length === 0 ? (
-          <div className="empty-state" style={{ padding: 16 }}>
-            <p>Aucun arrosage, contrôle ou rempotage enregistré pour l’instant.</p>
-          </div>
-        ) : (
-          <div className="history-list">
-            {plantEvents.map((ev) => (
-              <div key={ev.id} className="history-item">
-                <div className="history-item-main">
-                  <div className="history-type">{eventTypeLabel(ev.type)}</div>
-                  <div className="history-date">
-                    {formatFullDate(ev.date)}
-                    {ev.postponedDays
-                      ? ` · reporté de ${ev.postponedDays} j`
-                      : ''}
-                    {ev.newPotDiameterCm
-                      ? ` · pot Ø ${ev.newPotDiameterCm} cm`
-                      : ''}
-                  </div>
-                  {ev.note ? <div className="history-note">{ev.note}</div> : null}
+            {showManualAdd ? (
+              <div className="card form-stack">
+                <div className="form-grid-2">
+                  <label className="field">
+                    <span className="field-label">Type</span>
+                    <select
+                      className="select"
+                      value={manualType}
+                      onChange={(e) =>
+                        setManualType(e.target.value as PlantEvent['type'])
+                      }
+                    >
+                      <option value="watered">Arrosage</option>
+                      <option value="soil_humid">Terreau humide</option>
+                      <option value="reservoir_filled">Réserve remplie</option>
+                      <option value="repotted">Rempotage</option>
+                    </select>
+                  </label>
+                  <label className="field">
+                    <span className="field-label">Date</span>
+                    <input
+                      type="date"
+                      className="input"
+                      value={manualDate}
+                      onChange={(e) => setManualDate(e.target.value)}
+                    />
+                  </label>
                 </div>
-                <div className="history-actions">
+                <label className="field">
+                  <span className="field-label">Note</span>
+                  <input
+                    type="text"
+                    className="input"
+                    value={manualNote}
+                    onChange={(e) => setManualNote(e.target.value)}
+                    placeholder="Facultatif"
+                  />
+                </label>
+                <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
-                    onClick={() => onEditEvent(ev)}
-                    aria-label="Corriger cet événement"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setShowManualAdd(false)}
                   >
-                    <Pencil size={14} />
-                    Corriger
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ flex: 1 }}
+                    onClick={handleAddManual}
+                  >
+                    Ajouter à l’historique
                   </button>
                 </div>
               </div>
-            ))}
+            ) : null}
+
+            {plantEvents.length === 0 ? (
+              <div className="empty-state" style={{ padding: 16 }}>
+                <p>
+                  Aucun arrosage, contrôle ou rempotage enregistré pour l’instant.
+                </p>
+              </div>
+            ) : (
+              <div className="history-list">
+                {plantEvents.map((ev) => (
+                  <div key={ev.id} className="history-item">
+                    <div className="history-item-main">
+                      <div className="history-type">
+                        {eventTypeLabel(ev.type)}
+                      </div>
+                      <div className="history-date">
+                        {formatFullDate(ev.date)}
+                        {ev.postponedDays
+                          ? ` · reporté de ${ev.postponedDays} j`
+                          : ''}
+                        {ev.newPotDiameterCm
+                          ? ` · pot Ø ${ev.newPotDiameterCm} cm`
+                          : ''}
+                      </div>
+                      {ev.note ? (
+                        <div className="history-note">{ev.note}</div>
+                      ) : null}
+                    </div>
+                    <div className="history-actions">
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        onClick={() => onEditEvent(ev)}
+                        aria-label="Corriger cet événement"
+                      >
+                        <Pencil size={14} />
+                        Corriger
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      ) : (
+        /* Editorial Care Guide Tab inspired by botanical fiches d'entretien */
+        <div className="form-stack" style={{ gap: 14 }}>
+          <div className="botanist-story-card">
+            <div className="botanist-story-badge">
+              <Sparkles size={13} />
+              Repères botaniques (à adapter à votre appartement)
+            </div>
+            <p className="botanist-story-text">{guide.story}</p>
+            <div className="meta-row" style={{ marginTop: 8 }}>
+              <span className="chip chip-green">{guide.wateringPace}</span>
+              <span className="chip">
+                <Thermometer size={11} />
+                {guide.temperature}
+              </span>
+            </div>
+          </div>
+
+          {/* The 4 signature illustrated care blocks */}
+          <div className="care-blocks-stack">
+            <article className="care-block-card">
+              <CareSpotIllustration kind="exposition" />
+              <div className="care-block-body">
+                <h3 className="care-block-heading">EXPOSITION</h3>
+                <p className="care-block-text">{guide.exposition}</p>
+              </div>
+            </article>
+
+            <article className="care-block-card">
+              <CareSpotIllustration kind="arrosage" />
+              <div className="care-block-body">
+                <h3 className="care-block-heading">ARROSAGE</h3>
+                <p className="care-block-text">{guide.arrosage}</p>
+                <p className="care-block-tip">
+                  <strong>Conseil :</strong> {guide.arrosageTip}
+                </p>
+              </div>
+            </article>
+
+            <article className="care-block-card">
+              <CareSpotIllustration kind="rempotage" />
+              <div className="care-block-body">
+                <h3 className="care-block-heading">REMPOTAGE</h3>
+                <p className="care-block-text">{guide.rempotage}</p>
+              </div>
+            </article>
+
+            <article className="care-block-card">
+              <CareSpotIllustration kind="engrais" />
+              <div className="care-block-body">
+                <h3 className="care-block-heading">ENGRAIS</h3>
+                <p className="care-block-text">{guide.engrais}</p>
+              </div>
+            </article>
+          </div>
+
+          {/* Botanical Identity Spec Sheet */}
+          <div className="card">
+            <h3 className="care-block-heading" style={{ marginBottom: 10 }}>
+              IDENTITÉ BOTANIQUE
+            </h3>
+            <dl className="botanical-spec-list">
+              <div className="spec-row">
+                <dt>Nom scientifique</dt>
+                <dd>{plant.botanicalName || 'Non renseigné'}</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Famille</dt>
+                <dd>{guide.family}</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Origine</dt>
+                <dd>{guide.origin}</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Hygrométrie</dt>
+                <dd>{guide.humidity}</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Substrat conseillé</dt>
+                <dd>{guide.substrate}</dd>
+              </div>
+              <div className="spec-row">
+                <dt>Animaux</dt>
+                <dd>{guide.toxicityLabel}</dd>
+              </div>
+            </dl>
+          </div>
+
+          {/* Daily & SOS Accordions */}
+          <CareAccordions />
+        </div>
+      )}
     </BottomSheet>
   )
 }
+
+export { PlantAvatar }

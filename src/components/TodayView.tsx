@@ -6,6 +6,7 @@ import {
   Sprout,
   X,
 } from 'lucide-react'
+import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant } from '../types/models'
 import {
   formatNextCheckLabel,
@@ -81,7 +82,12 @@ export function TodayView({
             className="plant-card-trigger"
             onClick={() => onSelectPlant(plant)}
           >
-            <PlantAvatar photoUrl={photoUrl} name={plant.name} size={58} />
+            <PlantAvatar
+              photoUrl={photoUrl}
+              name={plant.name}
+              artwork={getArtworkKeyForPlant(plant)}
+              size={60}
+            />
             <div className="plant-info">
               <div className="plant-name-row">
                 <h3 className="plant-name">{plant.name}</h3>

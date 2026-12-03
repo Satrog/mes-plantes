@@ -1,5 +1,19 @@
-import { Copy, MapPin, Plus, Sun } from 'lucide-react'
-import { useState } from 'react'
+import {
+  Copy,
+  LayoutGrid,
+  List,
+  MapPin,
+  PawPrint,
+  Plus,
+  Search,
+  Sun,
+  X,
+} from 'lucide-react'
+import { useMemo, useState } from 'react'
+import {
+  getArtworkKeyForPlant,
+  getCareGuideForPlant,
+} from '../data/careGuides'
 import type { Plant } from '../types/models'
 import { copyToClipboard } from '../utils/clipboard'
 import {
@@ -7,6 +21,8 @@ import {
   formatRecapNextCheck,
   getTodayParis,
 } from '../utils/dates'
+import { BotanicalLeafArtwork } from './BotanicalArtwork'
+import { CareAccordions } from './CareAccordions'
 import { PlantAvatar } from './PlantAvatar'
 
 interface PlantsViewProps {
@@ -17,6 +33,14 @@ interface PlantsViewProps {
   onNotify: (message: string) => void
 }
 
+type FilterKey =
+  | 'active'
+  | 'due'
+  | 'beginner'
+  | 'pet_friendly'
+  | 'reservoir'
+  | 'archived'
+
 export function PlantsView({
   plants,
   photoUrls,
@@ -24,21 +48,59 @@ export function PlantsView({
   onAddPlant,
   onNotify,
 }: PlantsViewProps) {
-  const [viewMode, setViewMode] = useState<'cards' | 'recap'>('cards')
-  const [showArchived, setShowArchived] = useState(false)
+  const [viewMode, setViewMode] = useState<'cards' | 'recap' | 'guide'>('cards')
+  const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [activeFilter, setActiveFilter] = useState<FilterKey>('active')
 
   const today = getTodayParis()
-  const activePlants = plants
-    .filter((p) => !p.archived)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
-  const archivedPlants = plants
-    .filter((p) => p.archived)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  const activePlants = useMemo(
+    () =>
+      plants
+        .filter((p) => !p.archived)
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    [plants],
+  )
+  const archivedPlants = useMemo(
+    () =>
+      plants
+        .filter((p) => p.archived)
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    [plants],
+  )
 
-  const displayedPlants = showArchived ? archivedPlants : activePlants
+  const displayedPlants = useMemo(() => {
+    const base = activeFilter === 'archived' ? archivedPlants : activePlants
+    const q = searchQuery.trim().toLowerCase()
 
-  // Group active plants by location for the compact recap view
-  const groupedByLocation = (() => {
+    return base.filter((plant) => {
+      if (activeFilter === 'due') {
+        if (plant.nextCheckDate && plant.nextCheckDate > today) return false
+      } else if (activeFilter === 'beginner') {
+        if (getCareGuideForPlant(plant).level !== 'Débutant') return false
+      } else if (activeFilter === 'pet_friendly') {
+        if (!getCareGuideForPlant(plant).petFriendly) return false
+      } else if (activeFilter === 'reservoir') {
+        if (plant.wateringMode !== 'reservoir') return false
+      }
+
+      if (!q) return true
+      const guide = getCareGuideForPlant(plant)
+      const haystack = [
+        plant.name,
+        plant.botanicalName,
+        plant.location,
+        plant.lightNeeds,
+        plant.wateringCriteria,
+        guide.family,
+      ]
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(q)
+    })
+  }, [activeFilter, activePlants, archivedPlants, searchQuery, today])
+
+  const groupedByLocation = useMemo(() => {
     const map = new Map<string, Plant[]>()
     for (const plant of activePlants) {
       const key = plant.location.trim() || 'Emplacement à définir'
@@ -51,7 +113,7 @@ export function PlantsView({
       if (locB === 'Emplacement à définir') return -1
       return locA.localeCompare(locB, 'fr')
     })
-  })()
+  }, [activePlants])
 
   const handleCopyRecap = async () => {
     const lines: string[] = ['MES PLANTES — RÉCAP POUR LE TABLEAU', '']
@@ -97,29 +159,99 @@ export function PlantsView({
         >
           Récap tableau
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'guide'}
+          className={`segmented-btn ${viewMode === 'guide' ? 'active' : ''}`}
+          onClick={() => setViewMode('guide')}
+        >
+          Guide SOS
+        </button>
       </div>
 
       {viewMode === 'cards' ? (
         <>
-          <div className="toolbar-row">
-            <div className="filter-row">
+          {/* Pill search bar inspired by Plantes Pour Tous, filtering live in place */}
+          <div className="search-pill-wrap">
+            <Search size={17} className="search-pill-icon" />
+            <input
+              type="search"
+              className="search-pill-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Trouver une plante, une pièce…"
+              aria-label="Rechercher une plante"
+            />
+            {searchQuery ? (
               <button
                 type="button"
-                className={`filter-pill ${!showArchived ? 'active' : ''}`}
-                onClick={() => setShowArchived(false)}
+                className="search-pill-clear"
+                onClick={() => setSearchQuery('')}
+                aria-label="Effacer la recherche"
               >
-                Actives ({activePlants.length})
+                <X size={15} />
               </button>
+            ) : null}
+          </div>
+
+          {/* Filter pills + grid/list density toggle + Add button */}
+          <div className="toolbar-row">
+            <div className="filter-row" style={{ flex: 1 }}>
+              {(
+                [
+                  ['active', `Toutes (${activePlants.length})`],
+                  ['due', 'À vérifier'],
+                  ['beginner', 'Débutant'],
+                  ['pet_friendly', 'Pet-friendly'],
+                  ['reservoir', 'À réserve'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`filter-pill ${activeFilter === key ? 'active' : ''}`}
+                  onClick={() => setActiveFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
               {archivedPlants.length > 0 ? (
                 <button
                   type="button"
-                  className={`filter-pill ${showArchived ? 'active' : ''}`}
-                  onClick={() => setShowArchived(true)}
+                  className={`filter-pill ${activeFilter === 'archived' ? 'active' : ''}`}
+                  onClick={() => setActiveFilter('archived')}
                 >
                   Archivées ({archivedPlants.length})
                 </button>
               ) : null}
             </div>
+          </div>
+
+          <div className="toolbar-row">
+            <div className="density-toggle" role="group" aria-label="Disposition">
+              <button
+                type="button"
+                className={`density-btn ${layoutMode === 'grid' ? 'active' : ''}`}
+                onClick={() => setLayoutMode('grid')}
+                aria-label="Affichage grille botanique"
+                title="Grille botanique"
+              >
+                <LayoutGrid size={16} />
+                <span>Herbier</span>
+              </button>
+              <button
+                type="button"
+                className={`density-btn ${layoutMode === 'list' ? 'active' : ''}`}
+                onClick={() => setLayoutMode('list')}
+                aria-label="Affichage liste détaillée"
+                title="Liste détaillée"
+              >
+                <List size={16} />
+                <span>Liste</span>
+              </button>
+            </div>
+
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -132,16 +264,73 @@ export function PlantsView({
 
           {displayedPlants.length === 0 ? (
             <div className="empty-state">
-              <h3>
-                {showArchived
-                  ? 'Aucune plante archivée'
-                  : 'Aucune plante enregistrée'}
-              </h3>
+              <h3>Aucune plante trouvée</h3>
               <p>
-                {showArchived
-                  ? 'Les plantes archivées apparaîtront ici.'
+                {searchQuery || activeFilter !== 'active'
+                  ? 'Essayez un autre filtre ou effacez la recherche.'
                   : 'Ajoutez une plante pour suivre ses vérifications et son pot.'}
               </p>
+            </div>
+          ) : layoutMode === 'grid' ? (
+            /* Airy 2-column botanical gallery inspired by Plantes Pour Tous */
+            <div className="botanical-grid">
+              {displayedPlants.map((plant) => {
+                const status = formatNextCheckLabel(plant.nextCheckDate, today)
+                const photoUrl = plant.photoId
+                  ? photoUrls[plant.photoId] ?? null
+                  : null
+                const artwork = getArtworkKeyForPlant(plant)
+                const guide = getCareGuideForPlant(plant)
+
+                return (
+                  <button
+                    key={plant.id}
+                    type="button"
+                    className={`botanical-tile ${status.isDue ? 'due' : ''}`}
+                    onClick={() => onSelectPlant(plant)}
+                  >
+                    <div className="botanical-tile-stage">
+                      {photoUrl ? (
+                        <img
+                          src={photoUrl}
+                          alt={plant.name}
+                          className="botanical-tile-photo"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <BotanicalLeafArtwork kind={artwork} size={88} />
+                      )}
+                      <span
+                        className={`tile-status-dot ${status.isDue ? 'due' : 'ok'}`}
+                        title={status.label}
+                      />
+                    </div>
+                    <div className="botanical-tile-name">{plant.name}</div>
+                    {plant.botanicalName ? (
+                      <div className="botanical-tile-latin">
+                        {plant.botanicalName}
+                      </div>
+                    ) : null}
+                    <div className="botanical-tile-meta">
+                      <span>{plant.location || 'À placer'}</span>
+                      {guide.petFriendly ? (
+                        <span
+                          className="tile-pet-icon"
+                          title="Pet-friendly"
+                          aria-label="Pet-friendly"
+                        >
+                          <PawPrint size={11} />
+                        </span>
+                      ) : null}
+                    </div>
+                    <div
+                      className={`botanical-tile-pill ${status.isDue ? 'due' : ''}`}
+                    >
+                      {formatRecapNextCheck(plant.nextCheckDate, today)}
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           ) : (
             <div className="section-block">
@@ -150,6 +339,9 @@ export function PlantsView({
                 const photoUrl = plant.photoId
                   ? photoUrls[plant.photoId] ?? null
                   : null
+                const artwork = getArtworkKeyForPlant(plant)
+                const guide = getCareGuideForPlant(plant)
+
                 return (
                   <article key={plant.id} className="card">
                     <button
@@ -160,12 +352,15 @@ export function PlantsView({
                       <PlantAvatar
                         photoUrl={photoUrl}
                         name={plant.name}
+                        artwork={artwork}
                         size={60}
                       />
                       <div className="plant-info">
                         <h3 className="plant-name">{plant.name}</h3>
                         {plant.botanicalName ? (
-                          <p className="plant-botanical">{plant.botanicalName}</p>
+                          <p className="plant-botanical">
+                            {plant.botanicalName}
+                          </p>
                         ) : null}
                         <div className="meta-row">
                           <span
@@ -179,6 +374,12 @@ export function PlantsView({
                           >
                             {status.label}
                           </span>
+                          {guide.petFriendly ? (
+                            <span className="chip chip-green">
+                              <PawPrint size={11} />
+                              Pet-friendly
+                            </span>
+                          ) : null}
                           {plant.wateringMode === 'reservoir' ? (
                             <span className="chip chip-teal">Pot à réserve</span>
                           ) : null}
@@ -210,7 +411,7 @@ export function PlantsView({
             </div>
           )}
         </>
-      ) : (
+      ) : viewMode === 'recap' ? (
         <>
           <div className="toolbar-row">
             <p
@@ -289,6 +490,8 @@ export function PlantsView({
             ))
           )}
         </>
+      ) : (
+        <CareAccordions />
       )}
     </>
   )

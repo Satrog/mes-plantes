@@ -1,5 +1,6 @@
 import { Camera, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant, WateringMode } from '../types/models'
 import { preparePhotoBlob } from '../utils/photos'
 import { BottomSheet } from './BottomSheet'
@@ -195,6 +196,11 @@ function PlantFormContent({
           <PlantAvatar
             photoUrl={photoPreview}
             name={name || 'Plante'}
+            artwork={getArtworkKeyForPlant({
+              id: plant?.id ?? '',
+              name,
+              botanicalName,
+            })}
             size={64}
           />
           <div className="photo-uploader-actions">
