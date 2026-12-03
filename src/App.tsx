@@ -926,37 +926,75 @@ export function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="app-header-row">
-          <div className="app-header-titles">
-            <h1 className="app-brand">{headerTitle}</h1>
-            <p className="app-subtitle">{headerSubtitle}</p>
-          </div>
-          <div className="header-actions">
-            {isOffline ? (
-              <span className="offline-pill" title="Mode hors ligne actif">
-                <WifiOff size={13} />
-                Hors ligne
-              </span>
-            ) : cloudUser ? (
+        <div className="app-header-inner">
+          <div className="app-header-row">
+            <div className="app-header-titles">
+              <h1 className="app-brand">{headerTitle}</h1>
+              <p className="app-subtitle">{headerSubtitle}</p>
+            </div>
+
+            <nav className="desktop-nav" aria-label="Navigation principale (ordinateur)">
               <button
                 type="button"
-                className="chip chip-green"
-                style={{ cursor: 'pointer', minHeight: 34 }}
-                onClick={() => setShowSettings(true)}
-                title="Synchronisation cloud active"
+                className={`desktop-nav-item ${activeTab === 'today' ? 'active' : ''}`}
+                aria-current={activeTab === 'today' ? 'page' : undefined}
+                onClick={() => setActiveTab('today')}
               >
-                <Cloud size={13} />
-                {syncState === 'syncing' ? 'Synchro…' : 'Cloud'}
+                <CalendarCheck2 size={17} />
+                <span>Aujourd’hui</span>
+                {dueCount > 0 ? (
+                  <span className="desktop-nav-badge">{dueCount}</span>
+                ) : null}
               </button>
-            ) : null}
-            <button
-              type="button"
-              className="icon-btn"
-              onClick={() => setShowSettings(true)}
-              aria-label="Synchro, sauvegarde et aide iPhone"
-            >
-              <SlidersHorizontal size={19} />
-            </button>
+
+              <button
+                type="button"
+                className={`desktop-nav-item ${activeTab === 'plants' ? 'active' : ''}`}
+                aria-current={activeTab === 'plants' ? 'page' : undefined}
+                onClick={() => setActiveTab('plants')}
+              >
+                <Leaf size={17} />
+                <span>Plantes</span>
+              </button>
+
+              <button
+                type="button"
+                className={`desktop-nav-item ${activeTab === 'pots' ? 'active' : ''}`}
+                aria-current={activeTab === 'pots' ? 'page' : undefined}
+                onClick={() => setActiveTab('pots')}
+              >
+                <Package size={17} />
+                <span>Pots</span>
+              </button>
+            </nav>
+
+            <div className="header-actions">
+              {isOffline ? (
+                <span className="offline-pill" title="Mode hors ligne actif">
+                  <WifiOff size={13} />
+                  Hors ligne
+                </span>
+              ) : cloudUser ? (
+                <button
+                  type="button"
+                  className="chip chip-green"
+                  style={{ cursor: 'pointer', minHeight: 34 }}
+                  onClick={() => setShowSettings(true)}
+                  title="Synchronisation cloud active"
+                >
+                  <Cloud size={13} />
+                  {syncState === 'syncing' ? 'Synchro…' : 'Cloud'}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowSettings(true)}
+                aria-label="Synchro, sauvegarde et aide iPhone"
+              >
+                <SlidersHorizontal size={19} />
+              </button>
+            </div>
           </div>
         </div>
       </header>

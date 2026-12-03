@@ -333,7 +333,7 @@ export function PlantsView({
               })}
             </div>
           ) : (
-            <div className="section-block">
+            <div className="cards-grid">
               {displayedPlants.map((plant) => {
                 const status = formatNextCheckLabel(plant.nextCheckDate, today)
                 const photoUrl = plant.photoId
@@ -443,51 +443,53 @@ export function PlantsView({
               <p>Ajoutez des plantes pour générer le récapitulatif.</p>
             </div>
           ) : (
-            groupedByLocation.map(([location, group]) => (
-              <section key={location} className="recap-group">
-                <h3 className="recap-group-title">{location}</h3>
-                <div className="recap-list">
-                  {group.map((plant) => {
-                    const nextInfo = formatNextCheckLabel(
-                      plant.nextCheckDate,
-                      today,
-                    )
-                    return (
-                      <div
-                        key={plant.id}
-                        className="recap-row"
-                        onClick={() => onSelectPlant(plant)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault()
-                            onSelectPlant(plant)
-                          }
-                        }}
-                      >
-                        <div className="recap-row-head">
-                          <span className="recap-plant-name">{plant.name}</span>
-                          <span
-                            className={`recap-next ${nextInfo.isDue ? 'due' : ''}`}
-                          >
-                            {formatRecapNextCheck(plant.nextCheckDate, today)}
-                          </span>
+            <div className="recap-grid">
+              {groupedByLocation.map(([location, group]) => (
+                <section key={location} className="recap-group">
+                  <h3 className="recap-group-title">{location}</h3>
+                  <div className="recap-list">
+                    {group.map((plant) => {
+                      const nextInfo = formatNextCheckLabel(
+                        plant.nextCheckDate,
+                        today,
+                      )
+                      return (
+                        <div
+                          key={plant.id}
+                          className="recap-row"
+                          onClick={() => onSelectPlant(plant)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              onSelectPlant(plant)
+                            }
+                          }}
+                        >
+                          <div className="recap-row-head">
+                            <span className="recap-plant-name">{plant.name}</span>
+                            <span
+                              className={`recap-next ${nextInfo.isDue ? 'due' : ''}`}
+                            >
+                              {formatRecapNextCheck(plant.nextCheckDate, today)}
+                            </span>
+                          </div>
+                          <div className="recap-line-detail">
+                            <strong>Lumière :</strong>{' '}
+                            {plant.lightNeeds || 'Non renseignée'}
+                          </div>
+                          <div className="recap-line-detail">
+                            <strong>Arrosage :</strong>{' '}
+                            {plant.wateringCriteria || 'Non renseigné'}
+                          </div>
                         </div>
-                        <div className="recap-line-detail">
-                          <strong>Lumière :</strong>{' '}
-                          {plant.lightNeeds || 'Non renseignée'}
-                        </div>
-                        <div className="recap-line-detail">
-                          <strong>Arrosage :</strong>{' '}
-                          {plant.wateringCriteria || 'Non renseigné'}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </section>
-            ))
+                      )
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
           )}
         </>
       ) : (

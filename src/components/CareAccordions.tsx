@@ -75,7 +75,7 @@ function AccordionGroup({
 
 export function CareAccordions() {
   return (
-    <div className="form-stack" style={{ gap: 20 }}>
+    <div className="guide-columns">
       <AccordionGroup
         title="Ta plante au quotidien"
         subtitle="Les bons réflexes simples pour garder un terreau sain"

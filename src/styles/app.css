@@ -1575,3 +1575,206 @@ button {
   font-size: 12px;
   color: var(--text-muted);
 }
+
+/* =========================================================
+   Responsive Layout Helpers (Mobile-first, Desktop-enhanced)
+   ========================================================= */
+
+.desktop-nav {
+  display: none;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.recap-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.guide-columns {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+.today-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.today-card .card-actions {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+/* Tablet & Desktop (>= 768px) — expands cleanly while leaving < 768px (iPhone 12) untouched */
+@media (min-width: 768px) {
+  .app-shell {
+    max-width: 100%;
+  }
+
+  .app-header {
+    padding: 14px 28px;
+  }
+
+  .app-header-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .app-header-row {
+    gap: 20px;
+  }
+
+  .app-brand {
+    font-size: 26px;
+  }
+
+  .desktop-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 16px;
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+  }
+
+  .desktop-nav-item {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    min-height: 40px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .desktop-nav-item:hover {
+    color: var(--green);
+  }
+
+  .desktop-nav-item.active {
+    background: var(--surface);
+    color: var(--green);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .desktop-nav-badge {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--terracotta);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bottom-nav {
+    display: none;
+  }
+
+  .app-main {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px 28px 44px;
+    gap: 22px;
+  }
+
+  .segmented {
+    max-width: 480px;
+  }
+
+  .search-pill-wrap {
+    max-width: 480px;
+  }
+
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .botanical-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .recap-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .guide-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+  }
+
+  /* Centered Floating Dialogs on Desktop instead of Bottom Sheets */
+  .sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .sheet {
+    max-width: 680px;
+    max-height: 88dvh;
+    border-radius: 22px;
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 56px rgba(20, 28, 24, 0.24);
+  }
+
+  .sheet-header {
+    padding: 16px 22px 14px;
+  }
+
+  .sheet-body {
+    padding: 20px 22px;
+  }
+
+  .sheet-footer {
+    padding: 14px 22px;
+  }
+
+  /* Inside modals, keep guide accordions stacked nicely so they don't feel cramped */
+  .sheet .guide-columns {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .care-blocks-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .toast-container {
+    bottom: 24px;
+    max-width: 480px;
+  }
+}
+
+/* Wide Desktop (>= 1080px) */
+@media (min-width: 1080px) {
+  .botanical-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+}

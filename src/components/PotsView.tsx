@@ -325,7 +325,7 @@ export function PotsView({
               </p>
             </div>
           ) : (
-            <div className="section-block">
+            <div className="cards-grid">
               {orderedRepottings.map((plan) => {
                 const plant = plantById.get(plan.plantId)
                 const linkedItems = potItems.filter((i) =>
@@ -510,7 +510,9 @@ export function PotsView({
                 <p>Aucun article à acheter dans cette catégorie.</p>
               </div>
             ) : (
-              toBuyItems.map(renderInventoryCard)
+              <div className="cards-grid">
+                {toBuyItems.map(renderInventoryCard)}
+              </div>
             )}
           </section>
 
@@ -526,7 +528,9 @@ export function PotsView({
                 <p>Aucun article disponible enregistré.</p>
               </div>
             ) : (
-              availableItems.map(renderInventoryCard)
+              <div className="cards-grid">
+                {availableItems.map(renderInventoryCard)}
+              </div>
             )}
           </section>
 
@@ -545,7 +549,11 @@ export function PotsView({
                   {showUsedItems ? 'Masquer' : 'Afficher'}
                 </button>
               </div>
-              {showUsedItems ? usedItems.map(renderInventoryCard) : null}
+              {showUsedItems ? (
+                <div className="cards-grid">
+                  {usedItems.map(renderInventoryCard)}
+                </div>
+              ) : null}
             </section>
           ) : null}
         </>
@@ -595,7 +603,7 @@ export function PotsView({
               </p>
             </div>
           ) : (
-            <div className="section-block">
+            <div className="cards-grid">
               {shoppingByCategory.map((section) => (
                 <div key={section.category} className="shopping-group-card">
                   <div className="shopping-group-header">

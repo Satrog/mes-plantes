@@ -74,7 +74,7 @@ export function TodayView({
     return (
       <article
         key={plant.id}
-        className={`card ${isDueSection ? 'card-due' : ''}`}
+        className={`card today-card ${isDueSection ? 'card-due' : ''}`}
       >
         <div className="plant-card-top">
           <button
@@ -202,7 +202,9 @@ export function TodayView({
             </p>
           </div>
         ) : (
-          duePlants.map((plant) => renderPlantCard(plant, true))
+          <div className="cards-grid">
+            {duePlants.map((plant) => renderPlantCard(plant, true))}
+          </div>
         )}
       </section>
 
@@ -215,7 +217,9 @@ export function TodayView({
             </h2>
           </div>
 
-          {upcomingPlants.map((plant) => renderPlantCard(plant, false))}
+          <div className="cards-grid">
+            {upcomingPlants.map((plant) => renderPlantCard(plant, false))}
+          </div>
         </section>
       ) : null}
     </>
