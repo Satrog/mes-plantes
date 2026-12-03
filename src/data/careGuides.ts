@@ -1,15 +1,37 @@
-import type { Plant } from '../types/models'
+import { ARTWORK_KEYS, isArtworkKey, type ArtworkKey, type Plant } from '../types/models'
 
-export type BotanicalArtworkKey =
-  | 'zz'
-  | 'maranta'
-  | 'kalanchoe'
-  | 'anthurium'
-  | 'philodendron'
-  | 'generic'
+export type BotanicalArtworkKey = ArtworkKey
+export type { ArtworkKey }
+
+export interface SpeciesPreset {
+  key: ArtworkKey
+  label: string
+  botanicalHint: string
+}
+
+export const SPECIES_PRESETS: SpeciesPreset[] = [
+  { key: 'zz', label: 'Plante ZZ', botanicalHint: 'Zamioculcas zamiifolia' },
+  { key: 'maranta', label: 'Maranta', botanicalHint: 'Maranta leuconeura' },
+  { key: 'kalanchoe', label: 'Kalanchoé', botanicalHint: 'Kalanchoe blossfeldiana' },
+  { key: 'anthurium', label: 'Anthurium', botanicalHint: 'Anthurium crystallinum / andreanum' },
+  { key: 'philodendron', label: 'Philodendron', botanicalHint: 'Philodendron hederaceum' },
+  { key: 'monstera', label: 'Monstera', botanicalHint: 'Monstera deliciosa / adansonii' },
+  { key: 'pothos', label: 'Pothos', botanicalHint: 'Epipremnum aureum' },
+  { key: 'ficus', label: 'Ficus', botanicalHint: 'Ficus elastica, lyrata, benjamina' },
+  { key: 'calathea', label: 'Calathea', botanicalHint: 'Calathea / Goeppertia' },
+  { key: 'pilea', label: 'Pilea', botanicalHint: 'Pilea peperomioides' },
+  { key: 'spathiphyllum', label: 'Fleur de lune', botanicalHint: 'Spathiphyllum' },
+  { key: 'aloe', label: 'Aloès', botanicalHint: 'Aloe vera' },
+  { key: 'fougere', label: 'Fougère', botanicalHint: 'Nephrolepis, Asplenium' },
+  { key: 'cactus', label: 'Cactus', botanicalHint: 'Cactées & oponces' },
+  { key: 'orchidee', label: 'Orchidée', botanicalHint: 'Phalaenopsis' },
+  { key: 'palm', label: 'Palmier', botanicalHint: 'Areca, Kentia, Chamaedorea' },
+  { key: 'dracaena', label: 'Dracaena', botanicalHint: 'Dracaena marginata / fragrans' },
+  { key: 'generic', label: 'Autre plante', botanicalHint: 'Illustration herbier générique' },
+]
 
 export interface CareGuide {
-  artwork: BotanicalArtworkKey
+  artwork: ArtworkKey
   level: 'Débutant' | 'Intermédiaire'
   wateringPace: 'Faible arrosage' | 'Arrosage modéré' | 'Arrosage régulier'
   lightBadge: string
@@ -35,7 +57,7 @@ export interface GuideAccordionItem {
   tips: string[]
 }
 
-const CARE_GUIDES: Record<Exclude<BotanicalArtworkKey, 'generic'>, CareGuide> = {
+export const CARE_GUIDES: Record<Exclude<ArtworkKey, 'generic'>, CareGuide> = {
   zz: {
     artwork: 'zz',
     level: 'Débutant',
@@ -124,7 +146,7 @@ const CARE_GUIDES: Record<Exclude<BotanicalArtworkKey, 'generic'>, CareGuide> = 
     humidity: 'Hygrométrie appréciée autour de 60 %',
     substrate: 'Mélange aéré type aroïdes (terreau + écorces fines + perlite)',
     story:
-      'Son feuillage velouté vert profond parcouru de nervures argentées adore une lumière lumineuse filtrée et une atmosphère stable sans air brûlant de radiateur.',
+      'Son feuillage velouté vert profond parcouru de nervures argentées adore une lumière vive et filtrée et une atmosphère stable sans air brûlant de radiateur.',
     exposition:
       'Lumière vive indirecte proche d’une fenêtre (Est ou Ouest idéal, ou Sud voilé). Évitez le soleil direct prolongé qui marque le velours des feuilles.',
     arrosage:
@@ -161,6 +183,306 @@ const CARE_GUIDES: Record<Exclude<BotanicalArtworkKey, 'generic'>, CareGuide> = 
     engrais:
       'Engrais liquide plantes vertes, 1 fois par mois de mars à octobre.',
   },
+  monstera: {
+    artwork: 'monstera',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    lightBadge: 'Lumière vive indirecte',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (cristaux d’oxalate)',
+    family: 'Aracées',
+    origin: 'Forêts tropicales du Mexique et d’Amérique centrale',
+    temperature: '18 – 27 °C (min. 14 °C)',
+    humidity: 'Moyenne (45 – 65 %)',
+    substrate: 'Mélange aéré aroïdes (terreau + perlite + écorces de pin)',
+    story:
+      'Ses grandes feuilles découpées (fenestrations) lui permettent dans la nature de laisser passer le vent et la lumière vers les feuilles du bas. Un tuteur en mousse l’aide à grimper.',
+    exposition:
+      'Lumière vive indirecte indispensable pour obtenir de belles découpes sur les nouvelles feuilles. Évitez le soleil brûlant d’été derrière une vitre.',
+    arrosage:
+      'Laissez sécher les 3 à 4 premiers centimètres du terreau avant d’arroser généreusement, puis videz bien la soucoupe.',
+    arrosageTip:
+      'Dépoussiérez ses grandes feuilles avec un chiffon humide tous les mois pour optimiser sa photosynthèse ; ne coupez jamais ses racines aériennes, guidez-les vers le pot.',
+    rempotage:
+      'Tous les 1 à 2 ans au printemps dans un pot percé de 3 à 4 cm plus grand avec un tuteur bien ancré.',
+    engrais:
+      'Engrais liquide plantes vertes équilibré, 1 fois toutes les 3 à 4 semaines d’avril à septembre.',
+  },
+  pothos: {
+    artwork: 'pothos',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    lightBadge: 'Indirecte · très adaptable',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (chats & chiens)',
+    family: 'Aracées',
+    origin: 'Îles Salomon (Polynésie)',
+    temperature: '17 – 27 °C (min. 13 °C)',
+    humidity: 'Air ambiant normal (40 – 60 %)',
+    substrate: 'Terreau plantes vertes drainant (+ un peu de perlite)',
+    story:
+      'Liane vigoureuse à feuillage marbré d’or ou de crème, le pothos indique lui-même sa soif en abaissant légèrement ses feuilles juste avant de souffrir.',
+    exposition:
+      'Lumière moyenne à vive indirecte pour conserver ses marbrures dorées. Il tolère les pièces plus ombragées, où son feuillage deviendra plus vert uni.',
+    arrosage:
+      'Attendez que la moitié supérieure du terreau sèche entre deux arrosages. Il préfère un léger oubli à un substrat constamment détrempé.',
+    arrosageTip:
+      'Taillez les tiges trop dégarnies au printemps : vous pouvez bouturer chaque tronçon comportant un nœud dans un verre d’eau pour replanter au pied.',
+    rempotage:
+      'Tous les 2 ans au printemps dans un pot de 2 à 3 cm plus large, ou simple surfaçage en changeant les premiers centimètres de terreau.',
+    engrais:
+      'Engrais plantes vertes dilué, 1 fois par mois de mars à octobre.',
+  },
+  ficus: {
+    artwork: 'ficus',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage modéré',
+    lightBadge: 'Lumière vive sans courants d’air',
+    petFriendly: false,
+    toxicityLabel: 'Sève irritante & toxique par ingestion',
+    family: 'Moracées',
+    origin: 'Asie tropicale et Afrique de l’Ouest selon les espèces',
+    temperature: '18 – 25 °C (redoute les écarts brusques)',
+    humidity: 'Normale à moyenne (45 – 60 %)',
+    substrate: 'Terreau plantes vertes structuré et drainant (+ perlite)',
+    story:
+      'Qu’il soit caoutchouc (Ficus elastica) aux feuilles vernissées ou figuier lyre, le ficus aime la stabilité : une fois sa place lumineuse trouvée, évitez de le déplacer souvent.',
+    exposition:
+      'Très bonne luminosité indirecte, près d’une fenêtre Est, Ouest ou Sud légèrement voilée. Tournez le pot d’un quart de tour toutes les 2 semaines pour garder un port droit.',
+    arrosage:
+      'Laissez sécher les 3 premiers centimètres de substrat entre deux arrosages. En hiver, réduisez nettement les apports d’eau.',
+    arrosageTip:
+      'Une perte soudaine de feuilles vient souvent d’un courant d’air froid, d’un changement brutal de place ou d’un excès d’eau stagnante.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps ; pour les grands sujets, un simple surfaçage annuel du terreau supérieur suffit souvent.',
+    engrais:
+      'Engrais plantes vertes riche en azote, 1 fois toutes les 3 semaines d’avril à septembre.',
+  },
+  calathea: {
+    artwork: 'calathea',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage régulier',
+    lightBadge: 'Lumière tamisée · sans soleil direct',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (Pet-friendly)',
+    family: 'Marantacées',
+    origin: 'Sous-bois tropicaux d’Amérique du Sud',
+    temperature: '19 – 25 °C (min. 16 °C)',
+    humidity: 'Élevée souhaitée (55 – 70 %)',
+    substrate: 'Terreau léger, souple et aéré (fibre de coco + perlite)',
+    story:
+      'Ses feuilles graphiques souvent doublées de pourpre au revers se redressent chaque soir en bruissant doucement : une vraie plante vivante sans danger pour les chats.',
+    exposition:
+      'Lumière douce et filtrée, à l’abri des rayons directs du soleil qui brûlent et décolorent les motifs du feuillage.',
+    arrosage:
+      'Maintenez le terreau fraîchement humide comme une éponge essorée, sans jamais laisser d’eau croupir au fond du pot.',
+    arrosageTip:
+      'Sensible au chlore et au calcaire : utilisez de l’eau filtrée, de source faiblement minéralisée ou de pluie pour limiter les pointes sèches.',
+    rempotage:
+      'Au printemps tous les 18 à 24 mois dans un pot à peine plus large (2 cm), car elle n’aime pas être noyée dans un trop grand volume de terre.',
+    engrais:
+      'Engrais organique doux demi-dose, 1 fois par mois de printemps à fin d’été.',
+  },
+  pilea: {
+    artwork: 'pilea',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    lightBadge: 'Lumière vive sans soleil brûlant',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (Pet-friendly)',
+    family: 'Urticacées',
+    origin: 'Province du Yunnan (Sud-Ouest de la Chine)',
+    temperature: '16 – 24 °C (tolère une fraîcheur hivernale)',
+    humidity: 'Air ambiant normal (40 – 55 %)',
+    substrate: 'Terreau léger et très drainant (+ 20 % perlite)',
+    story:
+      'Surnommée « plante à monnaie chinoise » ou « plante du missionnaire », elle produit généreusement de petits rejets au pied faciles à partager avec ses proches.',
+    exposition:
+      'Lumière vive indirecte ; tournez le pot chaque semaine car ses pétioles s’orientent très vite vers la fenêtre.',
+    arrosage:
+      'Attendez que les 2 à 3 premiers centimètres du terreau sèchent. Ses feuilles souples s’affaissent légèrement quand elle a soif.',
+    arrosageTip:
+      'Ne vous inquiétez pas si les plus vieilles feuilles du bas jaunissent et tombent : le Pilea forme naturellement un petit tronc avec l’âge.',
+    rempotage:
+      'Chaque printemps dans un pot légèrement plus grand ; profitez-en pour séparer les rejets dotés de racines si vous souhaitez la multiplier.',
+    engrais:
+      'Engrais doux plantes vertes, 1 fois par mois de mars à septembre.',
+  },
+  spathiphyllum: {
+    artwork: 'spathiphyllum',
+    level: 'Débutant',
+    wateringPace: 'Arrosage régulier',
+    lightBadge: 'Lumière indirecte · tolère mi-ombre',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (cristaux d’oxalate)',
+    family: 'Aracées',
+    origin: 'Forêts tropicales d’Amérique centrale et du Sud',
+    temperature: '18 – 25 °C (min. 15 °C)',
+    humidity: 'Moyenne à élevée (50 – 65 %)',
+    substrate: 'Terreau plantes vertes riche mais drainant',
+    story:
+      'Surnommée « fleur de lune », ses spathes blanches élégantes éclairent même les pièces modérément lumineuses. Elle abaisse visiblement ses feuilles dès qu’elle manque d’eau.',
+    exposition:
+      'Lumière indirecte douce ou mi-ombre claire ; un emplacement trop sombre réduit toutefois la floraison blanche.',
+    arrosage:
+      'Gardez la motte légèrement fraîche au toucher : arrosez dès que la surface sèche sur 1 à 2 cm, et videz toujours l’excédent de soucoupe.',
+    arrosageTip:
+      'Coupez les tiges florales à la base dès que les spathes deviennent vertes ou brunes pour stimuler de nouvelles floraisons.',
+    rempotage:
+      'Tous les 1 à 2 ans au printemps dans un pot de 2 à 3 cm plus large ; la motte peut être divisée si elle devient très dense.',
+    engrais:
+      'Engrais plantes fleuries ou plantes vertes dilué, 1 fois toutes les 3 semaines d’avril à septembre.',
+  },
+  aloe: {
+    artwork: 'aloe',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    lightBadge: 'Plein jour · soleil doux apprécié',
+    petFriendly: false,
+    toxicityLabel: 'Légèrement toxique par ingestion (animaux)',
+    family: 'Asphodélacées',
+    origin: 'Péninsule arabique & zones arides',
+    temperature: '15 – 28 °C (protéger du gel)',
+    humidity: 'Air sec (ne jamais brumiser)',
+    substrate: 'Terreau spécial cactus très drainant (+ sable/pouzzolane)',
+    story:
+      'Ses feuilles charnues et dentelées renferment un gel gorgé d’eau qui lui permet de traverser de longues périodes sèches sans broncher.',
+    exposition:
+      'Place très lumineuse près d’une fenêtre, avec quelques heures de soleil doux. Un manque de lumière fait s’allonger et s’affaisser les feuilles.',
+    arrosage:
+      'Arrosez copieusement uniquement quand tout le substrat est sec en profondeur (toutes les 2 à 4 semaines), puis laissez sécher complètement en hiver.',
+    arrosageTip:
+      'Un pot en terre cuite non vernissée aide beaucoup à évacuer l’humidité en excès et évite la pourriture du collet.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps dans un pot peu profond et percé, avec une couche de graviers ou billes drainantes au fond.',
+    engrais:
+      'Engrais cactées dilué, 1 à 2 fois seulement entre mai et août.',
+  },
+  fougere: {
+    artwork: 'fougere',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage régulier',
+    lightBadge: 'Lumière douce · sans soleil direct',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (Pet-friendly)',
+    family: 'Néphrolépidacées / Polypodiacées',
+    origin: 'Sous-bois humides tropicaux et tempérés',
+    temperature: '16 – 23 °C (éviter l’air chaud des radiateurs)',
+    humidity: 'Élevée appréciée (55 – 75 %)',
+    substrate: 'Terreau léger humifère et souple (avec fibre de coco)',
+    story:
+      'Ses frondes plumeuses se déploient en petites crosses vert tendre depuis le cœur : elle adore les salles de bain lumineuses et une fraîcheur régulière.',
+    exposition:
+      'Lumière douce et diffuse, idéalement fenêtre Nord ou Est, loin du soleil direct qui grille ses fines frondes.',
+    arrosage:
+      'Ne laissez jamais la motte sécher à cœur : gardez le terreau constamment frais (mais non détrempé) grâce à des arrosages réguliers ou un bassinage doux.',
+    arrosageTip:
+      'Posez le pot sur un lit de billes d’argile humides (sans que le fond du pot trempe dans l’eau) pour maintenir une bonne hygrométrie locale.',
+    rempotage:
+      'Au printemps lorsque les racines saturent le pot, dans un contenant de 2 à 3 cm plus large sans trop enterrer le cœur de la rosette.',
+    engrais:
+      'Engrais doux dilué à quart ou demi-dose, 1 fois par mois d’avril à septembre.',
+  },
+  cactus: {
+    artwork: 'cactus',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    lightBadge: 'Très lumineux · soleil direct bienvenu',
+    petFriendly: false,
+    toxicityLabel: 'Épines blessantes · sève parfois irritante',
+    family: 'Cactacées',
+    origin: 'Déserts et plateaux des Amériques',
+    temperature: '18 – 30 °C l’été · 8 – 14 °C l’hiver',
+    humidity: 'Air sec (éviter toute humidité stagnante)',
+    substrate: 'Substrat minéral cactus (terreau + sable grossier/pierre ponce)',
+    story:
+      'Véritable champion de sobriété, le cactus stocke l’eau dans sa tige côtelée et entre en repos complet pendant les mois froids et peu lumineux.',
+    exposition:
+      'Maximum de lumière possible : rebord de fenêtre Sud ou Ouest avec soleil direct (acclimatez progressivement au printemps pour éviter les coups de soleil).',
+    arrosage:
+      'De printemps à fin d’été, attendez le séchage complet du pot avant d’arroser abondamment. En automne-hiver, suspendez presque totalement les arrosages.',
+    arrosageTip:
+      'La grande majorité des pertes de cactus vient d’un arrosage hivernal sur un terreau froid et trop organique.',
+    rempotage:
+      'Tous les 2 à 4 ans au printemps, avec des gants épais ou une bande de papier journal pliée pour manipuler la plante sans abîmer ses épines.',
+    engrais:
+      'Engrais spécial cactées pauvre en azote, 1 fois par mois de mai à août.',
+  },
+  orchidee: {
+    artwork: 'orchidee',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage modéré',
+    lightBadge: 'Lumière vive filtrée · pot transparent utile',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (Phalaenopsis pet-friendly)',
+    family: 'Orchidacées',
+    origin: 'Forêts tropicales d’Asie du Sud-Est (épiphyte)',
+    temperature: '18 – 26 °C (écart jour/nuit favorisant la floraison)',
+    humidity: 'Moyenne (50 – 65 %)',
+    substrate: 'Écorces de pin spéciales orchidées (jamais de terreau classique)',
+    story:
+      'Dans la nature, l’orchidée Phalaenopsis pousse accrochée aux branches d’arbres : ses racines charnues ont besoin d’air autant que d’eau et captent même la lumière.',
+    exposition:
+      'Lumière vive sans soleil direct brûlant. Un cache-pot légèrement plus large laisse passer un peu de lumière et d’air autour du pot transparent.',
+    arrosage:
+      'Observez les racines à travers le pot : vertes, elles sont hydratées ; gris-argenté, trempez le pot 10 minutes dans une eau douce puis laissez parfaitement égoutter.',
+    arrosageTip:
+      'Ne laissez jamais d’eau stagner au cœur des feuilles (aisselle centrale) pour éviter toute pourriture du bourgeon.',
+    rempotage:
+      'Tous les 2 à 3 ans hors floraison (ou quand les écorces se décomposent), en coupant uniquement les racines molles ou sèches.',
+    engrais:
+      'Engrais spécial orchidées très dilué, 1 trempage sur 3 pendant la croissance des feuilles ou des hampes.',
+  },
+  palm: {
+    artwork: 'palm',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage modéré',
+    lightBadge: 'Lumière vive indirecte',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (Areca, Kentia, Chamaedorea)',
+    family: 'Arécacées',
+    origin: 'Madagascar, île Lord Howe & Amérique centrale',
+    temperature: '18 – 25 °C (min. 14 °C)',
+    humidity: 'Moyenne (45 – 60 %)',
+    substrate: 'Terreau plantes vertes drainant (+ perlite ou sable)',
+    story:
+      'Areca, Kentia ou palmier nain Chamaedorea apportent une silhouette aérienne au salon et restent sûrs pour les animaux curieux qui viendraient mordiller leurs palmes.',
+    exposition:
+      'Lumière vive indirecte ; le Kentia tolère toutefois une pièce un peu moins lumineuse mieux que l’Areca.',
+    arrosage:
+      'Arrosez quand les 2 à 3 premiers centimètres de terreau sont secs. En hiver, espacez les arrosages pour éviter l’asphyxie des racines.',
+    arrosageTip:
+      'Si les pointes des palmes brunissent, c’est souvent un signe d’air trop sec ou d’eau très calcaire : coupez juste l’extrémité sèche en biais sans entamer le vert.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps dans un pot légèrement plus profond, sans briser la motte car les palmiers ont des racines sensibles.',
+    engrais:
+      'Engrais liquide plantes vertes ou spécial palmiers, 1 fois par mois d’avril à septembre.',
+  },
+  dracaena: {
+    artwork: 'dracaena',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    lightBadge: 'Indirecte · assez tolérant',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (chats & chiens)',
+    family: 'Asparagacées',
+    origin: 'Madagascar & Afrique tropicale',
+    temperature: '18 – 26 °C (min. 14 °C)',
+    humidity: 'Air ambiant normal (40 – 55 %)',
+    substrate: 'Terreau plantes vertes drainant (+ perlite)',
+    story:
+      'Reconnaissable à son tronc fin annelé et son panache de feuilles effilées bordées de rouge, le dragonnier supporte très bien l’air sec des appartements.',
+    exposition:
+      'Lumière vive indirecte pour conserver de belles couleurs contrastées, tout en s’adaptant à une pièce modérément éclairée.',
+    arrosage:
+      'Laissez sécher la moitié supérieure du terreau avant d’arroser modérément. Il craint beaucoup plus l’excès d’eau que le manque.',
+    arrosageTip:
+      'Sensible au fluor et au chlore de l’eau du robinet : laissez reposer l’eau 24 h ou utilisez de l’eau filtrée pour limiter le brunissement des pointes.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps dans un pot stable et lourd afin d’équilibrer la hauteur du tronc.',
+    engrais:
+      'Engrais doux plantes vertes, 1 fois par mois de mars à septembre.',
+  },
 }
 
 const GENERIC_GUIDE: CareGuide = {
@@ -189,41 +511,204 @@ const GENERIC_GUIDE: CareGuide = {
     'Apportez un engrais adapté pendant la période de croissance (mars à octobre) sur un terreau déjà légèrement humide.',
 }
 
-export function getArtworkKeyForPlant(
-  plant: Pick<Plant, 'id' | 'name' | 'botanicalName'>,
-): BotanicalArtworkKey {
-  if (plant.id === 'starter-zz') return 'zz'
-  if (plant.id === 'starter-maranta') return 'maranta'
-  if (plant.id === 'starter-kalanchoe') return 'kalanchoe'
-  if (plant.id === 'starter-anthurium') return 'anthurium'
-  if (plant.id === 'starter-philodendron') return 'philodendron'
+const STARTER_ID_TO_ARTWORK: Record<string, ArtworkKey> = {
+  'starter-zz': 'zz',
+  'starter-maranta': 'maranta',
+  'starter-kalanchoe': 'kalanchoe',
+  'starter-anthurium': 'anthurium',
+  'starter-philodendron': 'philodendron',
+}
 
-  const haystack = `${plant.name} ${plant.botanicalName}`.toLowerCase()
-  if (haystack.includes('zamioculcas') || haystack.includes('plante zz') || haystack === 'zz') {
+function normalizePlantHaystack(name: string, botanicalName: string): string {
+  return `${name} ${botanicalName}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/æ/g, 'ae')
+    .replace(/œ/g, 'oe')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+}
+
+export type PlantArtworkLookup = Pick<Plant, 'id' | 'name' | 'botanicalName'> & {
+  illustrationKey?: ArtworkKey | null
+}
+
+export function getArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
+  if (isArtworkKey(plant.illustrationKey)) {
+    return plant.illustrationKey
+  }
+
+  const starterMatch = STARTER_ID_TO_ARTWORK[plant.id]
+  if (starterMatch) {
+    return starterMatch
+  }
+
+  const haystack = normalizePlantHaystack(plant.name, plant.botanicalName)
+  if (!haystack) return 'generic'
+
+  // Collision-safe precedence:
+  // 1. Monstera BEFORE Philodendron ("Monstera faux philodendron" -> 'monstera')
+  if (
+    haystack.includes('monstera') ||
+    haystack.includes('deliciosa') ||
+    haystack.includes('adansonii')
+  ) {
+    return 'monstera'
+  }
+
+  // 2. Pothos BEFORE Philodendron
+  if (
+    haystack.includes('pothos') ||
+    haystack.includes('epipremnum') ||
+    haystack.includes('scindapsus') ||
+    haystack.includes('lierre du diable')
+  ) {
+    return 'pothos'
+  }
+
+  // 3. Calathea BEFORE Maranta ("Calathea plante à prière" -> 'calathea')
+  if (
+    haystack.includes('calathea') ||
+    haystack.includes('goeppertia') ||
+    haystack.includes('ctenanthe') ||
+    haystack.includes('stromanthe')
+  ) {
+    return 'calathea'
+  }
+
+  // 4. Spathiphyllum distinct from Anthurium
+  if (
+    haystack.includes('spathiphyllum') ||
+    haystack.includes('spathyphyllum') ||
+    haystack.includes('fleur de lune') ||
+    haystack.includes('lis de la paix') ||
+    haystack.includes('peace lily')
+  ) {
+    return 'spathiphyllum'
+  }
+
+  if (haystack.includes('zamioculcas') || /\bzz\b/.test(haystack)) {
     return 'zz'
   }
-  if (haystack.includes('maranta') || haystack.includes('prière')) {
+
+  if (
+    haystack.includes('maranta') ||
+    haystack.includes('priere') ||
+    haystack.includes('qui prie') ||
+    haystack.includes('prayer plant')
+  ) {
     return 'maranta'
   }
-  if (haystack.includes('kalancho')) {
+
+  if (haystack.includes('kalancho') || haystack.includes('blossfeldiana')) {
     return 'kalanchoe'
   }
+
   if (haystack.includes('anthurium')) {
     return 'anthurium'
   }
+
   if (haystack.includes('philodendron')) {
     return 'philodendron'
   }
+
+  if (
+    haystack.includes('ficus') ||
+    haystack.includes('caoutchouc') ||
+    haystack.includes('figuier lyre') ||
+    haystack.includes('figuier pleureur') ||
+    haystack.includes('figuier caoutchouc') ||
+    haystack.includes('lyrata') ||
+    haystack.includes('elastica') ||
+    haystack.includes('benjamina') ||
+    haystack.includes('microcarpa')
+  ) {
+    return 'ficus'
+  }
+
+  if (
+    haystack.includes('pilea') ||
+    haystack.includes('peperomioides') ||
+    haystack.includes('plante a monnaie') ||
+    haystack.includes('plante du missionnaire')
+  ) {
+    return 'pilea'
+  }
+
+  // Must match "aloe", "aloes", "aloe vera", NOT "alocasia"
+  if (/\baloe(s)?\b/.test(haystack)) {
+    return 'aloe'
+  }
+
+  if (
+    haystack.includes('fougere') ||
+    haystack.includes('nephrolepis') ||
+    haystack.includes('asplenium') ||
+    haystack.includes('adiantum') ||
+    haystack.includes('platycerium') ||
+    haystack.includes('boston fern') ||
+    /\bfern\b/.test(haystack)
+  ) {
+    return 'fougere'
+  }
+
+  if (
+    haystack.includes('cactus') ||
+    haystack.includes('cactee') ||
+    haystack.includes('opuntia') ||
+    haystack.includes('echinocactus') ||
+    haystack.includes('mammillaria') ||
+    haystack.includes('cereus') ||
+    haystack.includes('schlumbergera')
+  ) {
+    return 'cactus'
+  }
+
+  if (
+    haystack.includes('orchidee') ||
+    /\borchid(s)?\b/.test(haystack) ||
+    haystack.includes('phalaenopsis') ||
+    haystack.includes('dendrobium') ||
+    haystack.includes('cymbidium') ||
+    haystack.includes('oncidium') ||
+    haystack.includes('cattleya') ||
+    haystack.includes('vanda')
+  ) {
+    return 'orchidee'
+  }
+
+  if (
+    /\bpalm(e|es|ier|iers|s)?\b/.test(haystack) ||
+    haystack.includes('areca') ||
+    haystack.includes('dypsis') ||
+    haystack.includes('chamaedorea') ||
+    haystack.includes('kentia') ||
+    haystack.includes('howea')
+  ) {
+    return 'palm'
+  }
+
+  if (
+    haystack.includes('dracaena') ||
+    haystack.includes('dragonnier') ||
+    haystack.includes('massangeana') ||
+    haystack.includes('bambou porte bonheur') ||
+    haystack.includes('lucky bamboo')
+  ) {
+    return 'dracaena'
+  }
+
   return 'generic'
 }
 
-export function getCareGuideForPlant(
-  plant: Pick<Plant, 'id' | 'name' | 'botanicalName'>,
-): CareGuide {
+export function getCareGuideForPlant(plant: PlantArtworkLookup): CareGuide {
   const key = getArtworkKeyForPlant(plant)
   if (key === 'generic') return GENERIC_GUIDE
   return CARE_GUIDES[key]
 }
+
+export { ARTWORK_KEYS }
 
 export const DAILY_CARE_ACCORDIONS: GuideAccordionItem[] = [
   {

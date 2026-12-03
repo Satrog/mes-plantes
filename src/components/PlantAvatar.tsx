@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { BotanicalArtworkKey } from '../data/careGuides'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 
@@ -14,14 +15,22 @@ export function PlantAvatar({
   artwork = 'generic',
   size = 58,
 }: PlantAvatarProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const activePhotoUrl = photoUrl && failedUrl !== photoUrl ? photoUrl : null
+
   return (
     <div
       className="plant-avatar"
       style={{ width: size, height: size }}
-      aria-hidden={photoUrl ? undefined : true}
+      aria-hidden={activePhotoUrl ? undefined : true}
     >
-      {photoUrl ? (
-        <img src={photoUrl} alt={name} loading="lazy" />
+      {activePhotoUrl ? (
+        <img
+          src={activePhotoUrl}
+          alt={name}
+          loading="lazy"
+          onError={() => setFailedUrl(activePhotoUrl)}
+        />
       ) : (
         <BotanicalLeafArtwork kind={artwork} size={Math.round(size * 0.84)} />
       )}

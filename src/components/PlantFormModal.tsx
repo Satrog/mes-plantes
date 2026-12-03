@@ -1,14 +1,19 @@
-import { Camera, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { getArtworkKeyForPlant } from '../data/careGuides'
+import { Sparkles, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import {
+  SPECIES_PRESETS,
+  getArtworkKeyForPlant,
+  type ArtworkKey,
+} from '../data/careGuides'
 import type { Plant, WateringMode } from '../types/models'
-import { preparePhotoBlob } from '../utils/photos'
+import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
 import { PlantAvatar } from './PlantAvatar'
 
 export interface PlantFormValues {
   name: string
   botanicalName: string
+  illustrationKey: ArtworkKey | null
   location: string
   lightNeeds: string
   wateringCriteria: string
@@ -38,6 +43,9 @@ function PlantFormContent({
 }: Omit<PlantFormModalProps, 'open'>) {
   const [name, setName] = useState(plant?.name ?? '')
   const [botanicalName, setBotanicalName] = useState(plant?.botanicalName ?? '')
+  const [illustrationKey, setIllustrationKey] = useState<ArtworkKey | null>(
+    plant?.illustrationKey ?? null,
+  )
   const [location, setLocation] = useState(plant?.location ?? '')
   const [lightNeeds, setLightNeeds] = useState(plant?.lightNeeds ?? '')
   const [wateringCriteria, setWateringCriteria] = useState(
@@ -61,51 +69,21 @@ function PlantFormContent({
   )
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const tempUrlRef = useRef<string | null>(null)
 
-  useEffect(() => {
-    return () => {
-      if (tempUrlRef.current) {
-        URL.revokeObjectURL(tempUrlRef.current)
-        tempUrlRef.current = null
-      }
-    }
-  }, [])
+  const resolvedArtwork = getArtworkKeyForPlant({
+    id: plant?.id ?? '',
+    name,
+    botanicalName,
+    illustrationKey,
+  })
+  const activePreset = SPECIES_PRESETS.find((p) => p.key === resolvedArtwork)
+  const hasLegacyPhoto =
+    Boolean(photoPreview) ||
+    (Boolean(plant?.photoId) && photoChange.kind !== 'remove')
 
-  const handlePhotoFile = async (file: File | undefined) => {
-    if (!file) return
-    setError(null)
-    try {
-      const prepared = await preparePhotoBlob(file)
-      if (tempUrlRef.current) {
-        URL.revokeObjectURL(tempUrlRef.current)
-      }
-      const nextUrl = URL.createObjectURL(prepared.blob)
-      tempUrlRef.current = nextUrl
-      setPhotoPreview(nextUrl)
-      setPhotoChange({
-        kind: 'replace',
-        blob: prepared.blob,
-        mimeType: prepared.mimeType,
-      })
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de charger cette photo.',
-      )
-    }
-  }
-
-  const handleRemovePhoto = () => {
-    if (tempUrlRef.current) {
-      URL.revokeObjectURL(tempUrlRef.current)
-      tempUrlRef.current = null
-    }
+  const handleRemoveLegacyPhoto = () => {
     setPhotoPreview(null)
     setPhotoChange({ kind: 'remove' })
-    if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
   const handleSubmit = async () => {
@@ -149,6 +127,7 @@ function PlantFormContent({
       await onSubmit({
         name: trimmedName,
         botanicalName: botanicalName.trim(),
+        illustrationKey,
         location: location.trim(),
         lightNeeds: lightNeeds.trim(),
         wateringCriteria: wateringCriteria.trim(),
@@ -192,43 +171,71 @@ function PlantFormContent({
       <div className="form-stack">
         {error ? <div className="alert-error">{error}</div> : null}
 
-        <div className="photo-uploader">
-          <PlantAvatar
-            photoUrl={photoPreview}
-            name={name || 'Plante'}
-            artwork={getArtworkKeyForPlant({
-              id: plant?.id ?? '',
-              name,
-              botanicalName,
-            })}
-            size={64}
-          />
-          <div className="photo-uploader-actions">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              id="plant-photo-input"
-              onChange={(e) => void handlePhotoFile(e.target.files?.[0])}
-            />
-            <label
-              htmlFor="plant-photo-input"
-              className="btn btn-secondary btn-sm"
-            >
-              <Camera size={15} />
-              {photoPreview ? 'Changer la photo' : 'Ajouter une photo'}
-            </label>
-            {photoPreview ? (
+        <div className="illustration-picker" aria-label="Choix de l’illustration botanique">
+          <div className="illustration-picker-header">
+            <div className="illustration-picker-preview">
+              <PlantAvatar
+                photoUrl={photoPreview}
+                name={name || 'Plante'}
+                artwork={resolvedArtwork}
+                size={64}
+              />
+              <div className="illustration-picker-meta">
+                <span className="field-label">Illustration botanique</span>
+                <span className="field-hint">
+                  {illustrationKey === null
+                    ? `Détection automatique : ${activePreset?.label ?? 'Autre plante'}`
+                    : `Sélectionnée : ${activePreset?.label ?? 'Autre plante'}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="illustration-picker-actions">
               <button
                 type="button"
-                className="btn btn-danger btn-sm"
-                onClick={handleRemovePhoto}
+                className={`choice-chip ${illustrationKey === null ? 'active' : ''}`}
+                aria-pressed={illustrationKey === null}
+                onClick={() => setIllustrationKey(null)}
               >
-                <Trash2 size={15} />
-                Retirer
+                <Sparkles size={14} aria-hidden="true" />
+                Automatique (selon le nom)
               </button>
-            ) : null}
+              {hasLegacyPhoto ? (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={handleRemoveLegacyPhoto}
+                >
+                  <Trash2 size={15} aria-hidden="true" />
+                  Retirer l’ancienne photo
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div
+            className="illustration-picker-grid"
+            role="group"
+            aria-label="Catalogue d’illustrations botaniques"
+          >
+            {SPECIES_PRESETS.map((preset) => {
+              const isSelected = illustrationKey === preset.key
+              return (
+                <button
+                  key={preset.key}
+                  type="button"
+                  className={`illustration-option ${isSelected ? 'active' : ''}`}
+                  aria-pressed={isSelected}
+                  title={`${preset.label} — ${preset.botanicalHint}`}
+                  onClick={() => setIllustrationKey(preset.key)}
+                >
+                  <BotanicalLeafArtwork kind={preset.key} size={36} />
+                  <span className="illustration-option-label">
+                    {preset.label}
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
