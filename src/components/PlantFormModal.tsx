@@ -92,32 +92,74 @@ function PlantFormContent({
       setError('Indiquez au moins le nom courant de la plante.')
       return
     }
-
-    const parsedInterval = intervalStr.trim()
-      ? Number.parseInt(intervalStr.trim(), 10)
-      : null
-    if (
-      parsedInterval !== null &&
-      (!Number.isFinite(parsedInterval) ||
-        parsedInterval < 1 ||
-        parsedInterval > 180)
-    ) {
-      setError(
-        'L’intervalle de vérification doit être compris entre 1 et 180 jours.',
-      )
+    if (trimmedName.length > 120) {
+      setError('Le nom courant ne doit pas dépasser 120 caractères.')
       return
     }
 
-    const parsedDiameter = diameterStr.trim()
-      ? Number.parseFloat(diameterStr.trim().replace(',', '.'))
+    const trimmedBotanical = botanicalName.trim()
+    if (trimmedBotanical.length > 120) {
+      setError('Le nom botanique ne doit pas dépasser 120 caractères.')
+      return
+    }
+
+    const trimmedLocation = location.trim()
+    if (trimmedLocation.length > 120) {
+      setError('L’emplacement ne doit pas dépasser 120 caractères.')
+      return
+    }
+
+    const trimmedLight = lightNeeds.trim()
+    if (trimmedLight.length > 120) {
+      setError('Les besoins en lumière ne doivent pas dépasser 120 caractères.')
+      return
+    }
+
+    const trimmedCriteria = wateringCriteria.trim()
+    if (trimmedCriteria.length > 240) {
+      setError('Le critère d’arrosage ne doit pas dépasser 240 caractères.')
+      return
+    }
+
+    const trimmedInterval = intervalStr.trim()
+    let parsedInterval: number | null = null
+    if (trimmedInterval) {
+      if (!/^\d+$/.test(trimmedInterval)) {
+        setError(
+          'L’intervalle de vérification doit être un entier compris entre 1 et 365 jours.',
+        )
+        return
+      }
+      parsedInterval = Number.parseInt(trimmedInterval, 10)
+      if (
+        !Number.isInteger(parsedInterval) ||
+        parsedInterval < 1 ||
+        parsedInterval > 365
+      ) {
+        setError(
+          'L’intervalle de vérification doit être un entier compris entre 1 et 365 jours.',
+        )
+        return
+      }
+    }
+
+    const trimmedDiameter = diameterStr.trim()
+    const parsedDiameter = trimmedDiameter
+      ? Number.parseFloat(trimmedDiameter.replace(',', '.'))
       : null
     if (
       parsedDiameter !== null &&
       (!Number.isFinite(parsedDiameter) ||
-        parsedDiameter <= 0 ||
+        parsedDiameter < 1 ||
         parsedDiameter > 200)
     ) {
-      setError('Le diamètre du pot doit être un nombre positif en cm.')
+      setError('Le diamètre du pot doit être compris entre 1 et 200 cm.')
+      return
+    }
+
+    const trimmedNotes = notes.trim()
+    if (trimmedNotes.length > 2000) {
+      setError('Les notes d’entretien ne doivent pas dépasser 2000 caractères.')
       return
     }
 
@@ -126,15 +168,15 @@ function PlantFormContent({
     try {
       await onSubmit({
         name: trimmedName,
-        botanicalName: botanicalName.trim(),
+        botanicalName: trimmedBotanical,
         illustrationKey,
-        location: location.trim(),
-        lightNeeds: lightNeeds.trim(),
-        wateringCriteria: wateringCriteria.trim(),
+        location: trimmedLocation,
+        lightNeeds: trimmedLight,
+        wateringCriteria: trimmedCriteria,
         wateringMode,
         checkIntervalDays: parsedInterval,
         potDiameterCm: parsedDiameter,
-        notes: notes.trim(),
+        notes: trimmedNotes,
         photoChange,
       })
       onClose()
@@ -244,6 +286,7 @@ function PlantFormContent({
           <input
             type="text"
             className="input"
+            maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex. Philodendron ‘Brasil’"
@@ -255,6 +298,7 @@ function PlantFormContent({
           <input
             type="text"
             className="input"
+            maxLength={120}
             value={botanicalName}
             onChange={(e) => setBotanicalName(e.target.value)}
             placeholder="Ex. Philodendron hederaceum"
@@ -266,6 +310,7 @@ function PlantFormContent({
           <input
             type="text"
             className="input"
+            maxLength={120}
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Ex. Salon — étagère fenêtre sud"
@@ -277,6 +322,7 @@ function PlantFormContent({
           <input
             type="text"
             className="input"
+            maxLength={120}
             value={lightNeeds}
             onChange={(e) => setLightNeeds(e.target.value)}
             placeholder="Ex. Lumière vive indirecte"
@@ -287,6 +333,7 @@ function PlantFormContent({
           <span className="field-label">Critère d’arrosage</span>
           <textarea
             className="textarea"
+            maxLength={240}
             value={wateringCriteria}
             onChange={(e) => setWateringCriteria(e.target.value)}
             placeholder="Ex. Arroser quand les 2 à 3 premiers cm sont secs"
@@ -324,7 +371,7 @@ function PlantFormContent({
               type="number"
               inputMode="numeric"
               min={1}
-              max={180}
+              max={365}
               className="input"
               value={intervalStr}
               onChange={(e) => setIntervalStr(e.target.value)}
@@ -352,6 +399,7 @@ function PlantFormContent({
           <span className="field-label">Notes d’entretien</span>
           <textarea
             className="textarea"
+            maxLength={2000}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Ex. Retirer les fleurs fanées, eau peu calcaire…"

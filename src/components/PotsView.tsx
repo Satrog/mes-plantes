@@ -296,6 +296,7 @@ export function PotsView({
 
       {subTab === 'repottings' ? (
         <>
+          <h2 className="sr-only">Planification des rempotages</h2>
           <div className="toolbar-row">
             <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               Préparez vos rempotages et mettez à jour les pots en un geste.
@@ -458,6 +459,7 @@ export function PotsView({
 
       {subTab === 'inventory' ? (
         <>
+          <h2 className="sr-only">Inventaire des pots et accessoires</h2>
           <div className="toolbar-row">
             <div className="filter-row">
               {(
@@ -558,6 +560,7 @@ export function PotsView({
 
       {subTab === 'shopping' ? (
         <>
+          <h2 className="sr-only">Liste d’achats</h2>
           <div className="toolbar-row">
             <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               Regroupée par type et diamètre.

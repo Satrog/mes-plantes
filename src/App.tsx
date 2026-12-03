@@ -14,7 +14,7 @@ import {
 } from './components/ActionModals'
 import { PlantDetailModal } from './components/PlantDetailModal'
 import { PlantFormModal } from './components/PlantFormModal'
-import { PlantsView } from './components/PlantsView'
+import { PlantsView, type PlantsSubView } from './components/PlantsView'
 import { PotsView } from './components/PotsView'
 import { SettingsModal } from './components/SettingsModal'
 import { TodayView } from './components/TodayView'
@@ -23,14 +23,11 @@ import { useModalHistory } from './hooks/useModalHistory'
 import { usePlantsApp } from './hooks/usePlantsApp'
 import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
-import {
-  formatCommitHourMinute,
-  formatCommitShortDateTime,
-  formatHeaderDateParis,
-} from './utils/dates'
+import { formatHeaderDateParis } from './utils/dates'
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today')
+  const [plantsViewMode, setPlantsViewMode] = useState<PlantsSubView>('cards')
 
   // Modals & sheets
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null)
@@ -159,15 +156,12 @@ export function App() {
         ? 'Mes plantes'
         : 'Pots et rempotages'
 
-  const commitTimeShort = formatCommitHourMinute(__APP_COMMIT_DATE__)
-  const commitDateTimeLabel = formatCommitShortDateTime(__APP_COMMIT_DATE__)
-
   const headerSubtitle =
     activeTab === 'today'
-      ? `${formatHeaderDateParis()}${commitTimeShort ? ` · MàJ ${commitTimeShort}` : ''}`
+      ? formatHeaderDateParis()
       : activeTab === 'plants'
-        ? `${app.plants.filter((p) => !p.archived).length} plantes actives${commitTimeShort ? ` · MàJ ${commitTimeShort}` : ''}`
-        : `Inventaire, achats et rempotages${commitTimeShort ? ` · MàJ ${commitTimeShort}` : ''}`
+        ? `${app.plants.filter((p) => !p.archived).length} plantes actives`
+        : 'Inventaire, achats et rempotages'
 
   const showStarterBanner =
     !app.starterBannerDismissed &&
@@ -232,18 +226,17 @@ export function App() {
             <div className="header-actions">
               {cloud.isOffline ? (
                 <span className="offline-pill" title="Mode hors ligne actif">
-                  <WifiOff size={13} />
+                  <WifiOff size={13} aria-hidden="true" />
                   Hors ligne
                 </span>
               ) : cloud.cloudUser ? (
                 <button
                   type="button"
-                  className="chip chip-green"
-                  style={{ cursor: 'pointer', minHeight: 34 }}
+                  className={`chip ${cloud.cloudInitStatus === 'conflict' ? 'chip-due' : 'chip-green'} header-cloud-btn`}
                   onClick={() => setShowSettings(true)}
                   title="Synchronisation cloud active"
                 >
-                  <Cloud size={13} />
+                  <Cloud size={13} aria-hidden="true" />
                   {cloudBadgeLabel}
                 </button>
               ) : null}
@@ -253,7 +246,7 @@ export function App() {
                 onClick={() => setShowSettings(true)}
                 aria-label="Synchro, sauvegarde et aide iPhone"
               >
-                <SlidersHorizontal size={19} />
+                <SlidersHorizontal size={19} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -339,6 +332,8 @@ export function App() {
               <PlantsView
                 plants={app.plants}
                 photoUrls={cloud.photoUrls}
+                viewMode={plantsViewMode}
+                onViewModeChange={setPlantsViewMode}
                 onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
                 onAddPlant={() => {
                   setEditingPlant(null)
@@ -370,13 +365,6 @@ export function App() {
                 }
                 onNotify={(msg) => showToast(msg)}
               />
-            ) : null}
-
-            {commitDateTimeLabel ? (
-              <footer className="commit-footer">
-                Dernier commit : {commitDateTimeLabel}
-                {__APP_COMMIT_SHA__ ? ` (${__APP_COMMIT_SHA__})` : ''}
-              </footer>
             ) : null}
           </>
         )}
@@ -464,6 +452,11 @@ export function App() {
         onAddManualEvent={(plant, payload) =>
           void app.handleAddManualEvent(plant, payload)
         }
+        onOpenCareGuide={() => {
+          setSelectedPlantId(null)
+          setPlantsViewMode('guide')
+          setActiveTab('plants')
+        }}
       />
 
       <PlantFormModal
@@ -522,6 +515,9 @@ export function App() {
         cloudUser={cloud.cloudUser}
         syncState={cloud.syncState}
         syncError={cloud.syncError}
+        cloudInitStatus={cloud.cloudInitStatus}
+        conflictSummary={cloud.conflictSummary}
+        resolvingConflict={cloud.resolvingConflict}
         counts={{
           plants: app.plants.length,
           events: app.events.length,
@@ -531,6 +527,7 @@ export function App() {
         }}
         onClose={() => setShowSettings(false)}
         onSyncNow={cloud.handleSyncNow}
+        onResolveCloudConflict={cloud.resolveCloudConflict}
         onExport={app.handleExportBackup}
         onConfirmImport={(backup) =>
           app.handleConfirmImport(backup, cloud.cloudUser, cloud.cloudInitStatus)

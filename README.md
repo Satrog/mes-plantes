@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# Mes plantes
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Carnet personnel hors ligne (PWA) pour suivre l’humidité du terreau, l’arrosage, les fiches d’entretien botaniques et les rempotages de vos plantes d’appartement.
 
-Currently, two official plugins are available:
+## Fonctionnalités principales
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Aujourd’hui :** rappels centrés sur la vérification du terreau (*Arrosée*, *Terreau encore humide*, *Réserve remplie*) et liste compacte des *Prochaines vérifications*.
+- **Plantes (Herbier, Liste, Récap & Guide SOS) :** 18 illustrations SVG botaniques représentatives par espèce, recherche instantanée, filtres rapides, récapitulatif groupé par pièce exportable dans le presse-papiers et guide *Au quotidien / SOS*.
+- **Pots & rempotages :** inventaire des pots/cache-pots/soucoupes (*À acheter*, *Disponible*, *Utilisé*) et suivi des rempotages avec consommation des articles liés.
+- **Local-first & Synchro Cloud :** stockage local IndexedDB, fonctionnement hors ligne via Service Worker, export/import JSON validé, et synchronisation optionnelle Firebase Auth + Firestore avec résolution de conflits (*Fusionner*, *Garder le Cloud*, *Garder mes données locales*).
 
-## React Compiler
+## Stack technique
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend :** React 19, TypeScript, Vite 8, Vanilla CSS (`src/styles/app.css`), `lucide-react`
+- **Persistance & PWA :** `idb` (IndexedDB), Service Worker précaché (`vite.config.ts`), `public/manifest.webmanifest`
+- **Cloud (optionnel) :** Firebase Auth + Cloud Firestore (`firestore.rules`)
+- **Qualité & Tests :** Oxlint, Vitest + React Testing Library + `fake-indexeddb`, Playwright
 
-## Expanding the Oxlint configuration
+## Scripts disponibles
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci              # Installer les dépendances
+npm run dev         # Démarrer le serveur de développement Vite
+npm run lint        # Vérifier le code avec Oxlint
+npm run build       # Compiler TypeScript (tsc -b) et générer le bundle Vite
+npm run preview     # Prévisualiser le build de production
+npm test            # Exécuter les tests unitaires et composants (Vitest)
+npm run test:e2e    # Exécuter les tests E2E Playwright
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

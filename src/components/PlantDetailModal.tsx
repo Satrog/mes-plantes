@@ -1,6 +1,7 @@
 import {
   Archive,
   ArchiveRestore,
+  BookOpen,
   Droplets,
   GlassWater,
   PawPrint,
@@ -28,7 +29,6 @@ import {
   CareSpotIllustration,
 } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
-import { CareAccordions } from './CareAccordions'
 import { PlantAvatar } from './PlantAvatar'
 
 interface PlantDetailModalProps {
@@ -46,6 +46,7 @@ interface PlantDetailModalProps {
     plant: Plant,
     event: { type: PlantEvent['type']; date: string; note: string },
   ) => void
+  onOpenCareGuide?: () => void
 }
 
 function eventTypeLabel(type: PlantEvent['type']): string {
@@ -61,31 +62,45 @@ function eventTypeLabel(type: PlantEvent['type']): string {
   }
 }
 
-export function PlantDetailModal({
+interface PlantDetailContentProps {
+  plant: Plant
+  photoUrl: string | null
+  events: PlantEvent[]
+  onWatered: (plant: Plant) => void
+  onSoilHumid: (plant: Plant) => void
+  onReservoirFilled: (plant: Plant) => void
+  onEditEvent: (event: PlantEvent) => void
+  onAddManualEvent: (
+    plant: Plant,
+    event: { type: PlantEvent['type']; date: string; note: string },
+  ) => void
+  onOpenCareGuide?: () => void
+}
+
+function PlantDetailContent({
   plant,
   photoUrl,
   events,
-  onClose,
-  onEdit,
-  onToggleArchive,
   onWatered,
   onSoilHumid,
   onReservoirFilled,
   onEditEvent,
   onAddManualEvent,
-}: PlantDetailModalProps) {
+  onOpenCareGuide,
+}: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
   const [showManualAdd, setShowManualAdd] = useState(false)
   const [manualType, setManualType] = useState<PlantEvent['type']>('watered')
   const [manualDate, setManualDate] = useState(getTodayParis())
   const [manualNote, setManualNote] = useState('')
-
-  if (!plant) return null
+  const [manualError, setManualError] = useState<string | null>(null)
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
 
   const today = getTodayParis()
   const status = formatNextCheckLabel(plant.nextCheckDate, today)
   const artwork = getArtworkKeyForPlant(plant)
   const guide = getCareGuideForPlant(plant)
+  const showPhoto = Boolean(photoUrl && failedPhotoUrl !== photoUrl)
 
   const plantEvents = [...events]
     .filter((e) => e.plantId === plant.id)
@@ -95,62 +110,43 @@ export function PlantDetailModal({
     })
 
   const handleAddManual = () => {
-    if (!manualDate) return
+    if (!manualDate) {
+      setManualError('Indiquez une date valide.')
+      return
+    }
+    const trimmedNote = manualNote.trim()
+    if (trimmedNote.length > 1000) {
+      setManualError('La note ne doit pas dépasser 1000 caractères.')
+      return
+    }
+    setManualError(null)
     onAddManualEvent(plant, {
       type: manualType,
       date: manualDate,
-      note: manualNote.trim(),
+      note: trimmedNote,
     })
     setManualNote('')
     setShowManualAdd(false)
   }
 
   return (
-    <BottomSheet
-      open={Boolean(plant)}
-      title={plant.name}
-      onClose={onClose}
-      footer={
-        <>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => onToggleArchive(plant)}
-          >
-            {plant.archived ? (
-              <>
-                <ArchiveRestore size={16} />
-                Restaurer
-              </>
-            ) : (
-              <>
-                <Archive size={16} />
-                Archiver
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ flex: 1 }}
-            onClick={() => onEdit(plant)}
-          >
-            <Pencil size={16} />
-            Modifier la fiche
-          </button>
-        </>
-      }
-    >
+    <>
       {/* Editorial Hero Header */}
       <div className="plant-detail-hero">
         <div className="plant-detail-stage">
-          {photoUrl ? (
-            <img src={photoUrl} alt={plant.name} className="plant-detail-photo" />
+          {showPhoto && photoUrl ? (
+            <img
+              src={photoUrl}
+              alt={plant.name}
+              className="plant-detail-photo"
+              onError={() => setFailedPhotoUrl(photoUrl)}
+            />
           ) : (
-            <BotanicalLeafArtwork kind={artwork} size={96} />
+            <BotanicalLeafArtwork kind={artwork} size={104} />
           )}
         </div>
         <div className="plant-info">
+          <h3 className="plant-detail-name">{plant.name}</h3>
           {plant.botanicalName ? (
             <p className="plant-botanical" style={{ marginTop: 0 }}>
               {plant.botanicalName}
@@ -163,12 +159,12 @@ export function PlantDetailModal({
             <span className="chip">{guide.level}</span>
             {guide.petFriendly ? (
               <span className="chip chip-green">
-                <PawPrint size={11} />
+                <PawPrint size={11} aria-hidden="true" />
                 Pet-friendly
               </span>
             ) : (
               <span className="chip chip-due">
-                <ShieldAlert size={11} />
+                <ShieldAlert size={11} aria-hidden="true" />
                 Toxique
               </span>
             )}
@@ -225,7 +221,7 @@ export function PlantDetailModal({
                 className="btn btn-primary"
                 onClick={() => onWatered(plant)}
               >
-                <Droplets size={16} />
+                <Droplets size={16} aria-hidden="true" />
                 Arrosée
               </button>
               <button
@@ -233,7 +229,7 @@ export function PlantDetailModal({
                 className="btn btn-secondary"
                 onClick={() => onSoilHumid(plant)}
               >
-                <Sprout size={16} />
+                <Sprout size={16} aria-hidden="true" />
                 Terreau humide
               </button>
               {plant.wateringMode === 'reservoir' ? (
@@ -242,7 +238,7 @@ export function PlantDetailModal({
                   className="btn btn-teal card-actions-full"
                   onClick={() => onReservoirFilled(plant)}
                 >
-                  <GlassWater size={16} />
+                  <GlassWater size={16} aria-hidden="true" />
                   Réserve remplie
                 </button>
               ) : null}
@@ -308,15 +304,21 @@ export function PlantDetailModal({
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => setShowManualAdd((prev) => !prev)}
+                onClick={() => {
+                  setManualError(null)
+                  setShowManualAdd((prev) => !prev)
+                }}
               >
-                <Plus size={14} />
+                <Plus size={14} aria-hidden="true" />
                 Ajouter une date
               </button>
             </div>
 
             {showManualAdd ? (
               <div className="card form-stack">
+                {manualError ? (
+                  <div className="alert-error">{manualError}</div>
+                ) : null}
                 <div className="form-grid-2">
                   <label className="field">
                     <span className="field-label">Type</span>
@@ -348,6 +350,7 @@ export function PlantDetailModal({
                   <input
                     type="text"
                     className="input"
+                    maxLength={1000}
                     value={manualNote}
                     onChange={(e) => setManualNote(e.target.value)}
                     placeholder="Facultatif"
@@ -357,7 +360,10 @@ export function PlantDetailModal({
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
-                    onClick={() => setShowManualAdd(false)}
+                    onClick={() => {
+                      setManualError(null)
+                      setShowManualAdd(false)
+                    }}
                   >
                     Annuler
                   </button>
@@ -407,7 +413,7 @@ export function PlantDetailModal({
                         onClick={() => onEditEvent(ev)}
                         aria-label="Corriger cet événement"
                       >
-                        <Pencil size={14} />
+                        <Pencil size={14} aria-hidden="true" />
                         Corriger
                       </button>
                     </div>
@@ -422,14 +428,14 @@ export function PlantDetailModal({
         <div className="form-stack" style={{ gap: 14 }}>
           <div className="botanist-story-card">
             <div className="botanist-story-badge">
-              <Sparkles size={13} />
+              <Sparkles size={13} aria-hidden="true" />
               Repères botaniques (à adapter à votre appartement)
             </div>
             <p className="botanist-story-text">{guide.story}</p>
             <div className="meta-row" style={{ marginTop: 8 }}>
               <span className="chip chip-green">{guide.wateringPace}</span>
               <span className="chip">
-                <Thermometer size={11} />
+                <Thermometer size={11} aria-hidden="true" />
                 {guide.temperature}
               </span>
             </div>
@@ -506,10 +512,86 @@ export function PlantDetailModal({
             </dl>
           </div>
 
-          {/* Daily & SOS Accordions */}
-          <CareAccordions />
+          <button
+            type="button"
+            className="btn btn-secondary btn-block"
+            onClick={() => onOpenCareGuide?.()}
+          >
+            <BookOpen size={16} aria-hidden="true" />
+            Voir le guide SOS général →
+          </button>
         </div>
       )}
+    </>
+  )
+}
+
+export function PlantDetailModal({
+  plant,
+  photoUrl,
+  events,
+  onClose,
+  onEdit,
+  onToggleArchive,
+  onWatered,
+  onSoilHumid,
+  onReservoirFilled,
+  onEditEvent,
+  onAddManualEvent,
+  onOpenCareGuide,
+}: PlantDetailModalProps) {
+  return (
+    <BottomSheet
+      open={Boolean(plant)}
+      title={plant?.name ?? ''}
+      onClose={onClose}
+      footer={
+        plant ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onToggleArchive(plant)}
+            >
+              {plant.archived ? (
+                <>
+                  <ArchiveRestore size={16} aria-hidden="true" />
+                  Restaurer
+                </>
+              ) : (
+                <>
+                  <Archive size={16} aria-hidden="true" />
+                  Archiver
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ flex: 1 }}
+              onClick={() => onEdit(plant)}
+            >
+              <Pencil size={16} aria-hidden="true" />
+              Modifier la fiche
+            </button>
+          </>
+        ) : undefined
+      }
+    >
+      {plant ? (
+        <PlantDetailContent
+          key={plant.id}
+          plant={plant}
+          photoUrl={photoUrl}
+          events={events}
+          onWatered={onWatered}
+          onSoilHumid={onSoilHumid}
+          onReservoirFilled={onReservoirFilled}
+          onEditEvent={onEditEvent}
+          onAddManualEvent={onAddManualEvent}
+          onOpenCareGuide={onOpenCareGuide}
+        />
+      ) : null}
     </BottomSheet>
   )
 }

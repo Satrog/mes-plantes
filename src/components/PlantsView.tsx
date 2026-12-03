@@ -25,12 +25,16 @@ import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { CareAccordions } from './CareAccordions'
 import { PlantAvatar } from './PlantAvatar'
 
+export type PlantsSubView = 'cards' | 'recap' | 'guide'
+
 interface PlantsViewProps {
   plants: Plant[]
   photoUrls: Record<string, string>
   onSelectPlant: (plant: Plant) => void
   onAddPlant: () => void
   onNotify: (message: string) => void
+  viewMode?: PlantsSubView
+  onViewModeChange?: (mode: PlantsSubView) => void
 }
 
 type FilterKey =
@@ -47,11 +51,26 @@ export function PlantsView({
   onSelectPlant,
   onAddPlant,
   onNotify,
+  viewMode: controlledViewMode,
+  onViewModeChange,
 }: PlantsViewProps) {
-  const [viewMode, setViewMode] = useState<'cards' | 'recap' | 'guide'>('cards')
+  const [internalViewMode, setInternalViewMode] =
+    useState<PlantsSubView>('cards')
+  const viewMode = controlledViewMode ?? internalViewMode
+  const setViewMode = (mode: PlantsSubView) => {
+    if (onViewModeChange) {
+      onViewModeChange(mode)
+    } else {
+      setInternalViewMode(mode)
+    }
+  }
+
   const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<FilterKey>('active')
+  const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>(
+    {},
+  )
 
   const today = getTodayParis()
   const activePlants = useMemo(
@@ -172,9 +191,15 @@ export function PlantsView({
 
       {viewMode === 'cards' ? (
         <>
+          <h2 className="sr-only">Fiches des plantes</h2>
+
           {/* Pill search bar inspired by Plantes Pour Tous, filtering live in place */}
           <div className="search-pill-wrap">
-            <Search size={17} className="search-pill-icon" />
+            <Search
+              size={17}
+              className="search-pill-icon"
+              aria-hidden="true"
+            />
             <input
               type="search"
               className="search-pill-input"
@@ -190,14 +215,19 @@ export function PlantsView({
                 onClick={() => setSearchQuery('')}
                 aria-label="Effacer la recherche"
               >
-                <X size={15} />
+                <X size={15} aria-hidden="true" />
               </button>
             ) : null}
           </div>
 
-          {/* Filter pills + grid/list density toggle + Add button */}
+          {/* Horizontal scrollable filter pills on mobile + density toggle + Add button */}
           <div className="toolbar-row">
-            <div className="filter-row" style={{ flex: 1 }}>
+            <div
+              className="filter-row"
+              style={{ flex: 1, minWidth: 0, maxWidth: '100%' }}
+              role="group"
+              aria-label="Filtrer les plantes"
+            >
               {(
                 [
                   ['active', `Toutes (${activePlants.length})`],
@@ -211,6 +241,7 @@ export function PlantsView({
                   key={key}
                   type="button"
                   className={`filter-pill ${activeFilter === key ? 'active' : ''}`}
+                  aria-pressed={activeFilter === key}
                   onClick={() => setActiveFilter(key)}
                 >
                   {label}
@@ -220,6 +251,7 @@ export function PlantsView({
                 <button
                   type="button"
                   className={`filter-pill ${activeFilter === 'archived' ? 'active' : ''}`}
+                  aria-pressed={activeFilter === 'archived'}
                   onClick={() => setActiveFilter('archived')}
                 >
                   Archivées ({archivedPlants.length})
@@ -233,21 +265,23 @@ export function PlantsView({
               <button
                 type="button"
                 className={`density-btn ${layoutMode === 'grid' ? 'active' : ''}`}
+                aria-pressed={layoutMode === 'grid'}
                 onClick={() => setLayoutMode('grid')}
                 aria-label="Affichage grille botanique"
                 title="Grille botanique"
               >
-                <LayoutGrid size={16} />
+                <LayoutGrid size={16} aria-hidden="true" />
                 <span>Herbier</span>
               </button>
               <button
                 type="button"
                 className={`density-btn ${layoutMode === 'list' ? 'active' : ''}`}
+                aria-pressed={layoutMode === 'list'}
                 onClick={() => setLayoutMode('list')}
                 aria-label="Affichage liste détaillée"
                 title="Liste détaillée"
               >
-                <List size={16} />
+                <List size={16} aria-hidden="true" />
                 <span>Liste</span>
               </button>
             </div>
@@ -257,7 +291,7 @@ export function PlantsView({
               className="btn btn-primary btn-sm"
               onClick={onAddPlant}
             >
-              <Plus size={15} />
+              <Plus size={15} aria-hidden="true" />
               Ajouter
             </button>
           </div>
@@ -279,6 +313,7 @@ export function PlantsView({
                 const photoUrl = plant.photoId
                   ? photoUrls[plant.photoId] ?? null
                   : null
+                const showPhoto = Boolean(photoUrl && !failedPhotoUrls[photoUrl])
                 const artwork = getArtworkKeyForPlant(plant)
                 const guide = getCareGuideForPlant(plant)
 
@@ -290,12 +325,18 @@ export function PlantsView({
                     onClick={() => onSelectPlant(plant)}
                   >
                     <div className="botanical-tile-stage">
-                      {photoUrl ? (
+                      {showPhoto && photoUrl ? (
                         <img
                           src={photoUrl}
                           alt={plant.name}
                           className="botanical-tile-photo"
                           loading="lazy"
+                          onError={() =>
+                            setFailedPhotoUrls((prev) => ({
+                              ...prev,
+                              [photoUrl]: true,
+                            }))
+                          }
                         />
                       ) : (
                         <BotanicalLeafArtwork kind={artwork} size={88} />
@@ -319,7 +360,7 @@ export function PlantsView({
                           title="Pet-friendly"
                           aria-label="Pet-friendly"
                         >
-                          <PawPrint size={11} />
+                          <PawPrint size={11} aria-hidden="true" />
                         </span>
                       ) : null}
                     </div>
@@ -366,7 +407,7 @@ export function PlantsView({
                           <span
                             className={`chip ${plant.location ? '' : 'chip-muted'}`}
                           >
-                            <MapPin size={12} />
+                            <MapPin size={12} aria-hidden="true" />
                             {plant.location || 'Emplacement à définir'}
                           </span>
                           <span
@@ -376,7 +417,7 @@ export function PlantsView({
                           </span>
                           {guide.petFriendly ? (
                             <span className="chip chip-green">
-                              <PawPrint size={11} />
+                              <PawPrint size={11} aria-hidden="true" />
                               Pet-friendly
                             </span>
                           ) : null}
@@ -398,7 +439,7 @@ export function PlantsView({
                                 gap: 5,
                               }}
                             >
-                              <Sun size={13} />
+                              <Sun size={13} aria-hidden="true" />
                               {plant.lightNeeds}
                             </span>
                           </p>
@@ -413,6 +454,8 @@ export function PlantsView({
         </>
       ) : viewMode === 'recap' ? (
         <>
+          <h2 className="sr-only">Récapitulatif par emplacement</h2>
+
           <div className="toolbar-row">
             <p
               style={{
@@ -432,7 +475,7 @@ export function PlantsView({
               onClick={() => void handleCopyRecap()}
               disabled={activePlants.length === 0}
             >
-              <Copy size={15} />
+              <Copy size={15} aria-hidden="true" />
               Copier le récap
             </button>
           </div>
@@ -454,18 +497,11 @@ export function PlantsView({
                         today,
                       )
                       return (
-                        <div
+                        <button
                           key={plant.id}
+                          type="button"
                           className="recap-row"
                           onClick={() => onSelectPlant(plant)}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault()
-                              onSelectPlant(plant)
-                            }
-                          }}
                         >
                           <div className="recap-row-head">
                             <span className="recap-plant-name">{plant.name}</span>
@@ -483,7 +519,7 @@ export function PlantsView({
                             <strong>Arrosage :</strong>{' '}
                             {plant.wateringCriteria || 'Non renseigné'}
                           </div>
-                        </div>
+                        </button>
                       )
                     })}
                   </div>
@@ -493,7 +529,10 @@ export function PlantsView({
           )}
         </>
       ) : (
-        <CareAccordions />
+        <>
+          <h2 className="sr-only">Guide d’entretien et SOS</h2>
+          <CareAccordions />
+        </>
       )}
     </>
   )

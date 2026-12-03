@@ -26,7 +26,7 @@ function AccordionGroup({
   return (
     <section className="section-block">
       <div className="guide-group-head">
-        <span className={`guide-group-icon ${variant}`}>
+        <span className={`guide-group-icon ${variant}`} aria-hidden="true">
           {icon === 'daily' ? <BookOpen size={17} /> : <HelpCircle size={17} />}
         </span>
         <div>
@@ -52,6 +52,7 @@ function AccordionGroup({
                 <span className="accordion-title">{item.title}</span>
                 <ChevronDown
                   size={18}
+                  aria-hidden="true"
                   className={`accordion-chevron ${isOpen ? 'rotated' : ''}`}
                 />
               </button>

@@ -6,9 +6,11 @@ import {
   Sprout,
   X,
 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant } from '../types/models'
 import {
+  diffDays,
   formatNextCheckLabel,
   formatRelativePast,
   getTodayParis,
@@ -36,6 +38,27 @@ export function TodayView({
   onSoilHumid,
   onReservoirFilled,
 }: TodayViewProps) {
+  const [justWateredId, setJustWateredId] = useState<string | null>(null)
+  const pulseTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current)
+      }
+    }
+  }, [])
+
+  const triggerWaterPulse = (plantId: string) => {
+    setJustWateredId(plantId)
+    if (pulseTimerRef.current !== null) {
+      window.clearTimeout(pulseTimerRef.current)
+    }
+    pulseTimerRef.current = window.setTimeout(() => {
+      setJustWateredId(null)
+    }, 950)
+  }
+
   const today = getTodayParis()
   const activePlants = plants.filter((p) => !p.archived)
 
@@ -58,7 +81,7 @@ export function TodayView({
       return cmp !== 0 ? cmp : a.name.localeCompare(b.name, 'fr')
     })
 
-  const renderPlantCard = (plant: Plant, isDueSection: boolean) => {
+  const renderDueCard = (plant: Plant) => {
     const status = formatNextCheckLabel(plant.nextCheckDate, today)
     const photoUrl = plant.photoId ? photoUrls[plant.photoId] ?? null : null
 
@@ -72,10 +95,7 @@ export function TodayView({
         : null
 
     return (
-      <article
-        key={plant.id}
-        className={`card today-card ${isDueSection ? 'card-due' : ''}`}
-      >
+      <article key={plant.id} className="card today-card card-due">
         <div className="plant-card-top">
           <button
             type="button"
@@ -102,7 +122,7 @@ export function TodayView({
                 <span
                   className={`chip ${plant.location ? '' : 'chip-muted'}`}
                 >
-                  <MapPin size={12} />
+                  <MapPin size={12} aria-hidden="true" />
                   {plant.location || 'Emplacement à définir'}
                 </span>
                 {plant.wateringMode === 'reservoir' ? (
@@ -127,9 +147,12 @@ export function TodayView({
           <button
             type="button"
             className="btn btn-primary"
-            onClick={() => onWatered(plant)}
+            onClick={() => {
+              triggerWaterPulse(plant.id)
+              onWatered(plant)
+            }}
           >
-            <Droplets size={16} />
+            <Droplets size={16} aria-hidden="true" />
             Arrosée
           </button>
           <button
@@ -137,21 +160,59 @@ export function TodayView({
             className="btn btn-secondary"
             onClick={() => onSoilHumid(plant)}
           >
-            <Sprout size={16} />
+            <Sprout size={16} aria-hidden="true" />
             Terreau encore humide
           </button>
           {plant.wateringMode === 'reservoir' ? (
             <button
               type="button"
               className="btn btn-teal card-actions-full"
-              onClick={() => onReservoirFilled(plant)}
+              onClick={() => {
+                triggerWaterPulse(plant.id)
+                onReservoirFilled(plant)
+              }}
             >
-              <GlassWater size={16} />
+              <GlassWater size={16} aria-hidden="true" />
               Réserve remplie
             </button>
           ) : null}
         </div>
       </article>
+    )
+  }
+
+  const renderUpcomingRow = (plant: Plant) => {
+    const photoUrl = plant.photoId ? photoUrls[plant.photoId] ?? null : null
+    const daysUntil = plant.nextCheckDate
+      ? Math.max(1, diffDays(today, plant.nextCheckDate))
+      : 1
+
+    return (
+      <button
+        key={plant.id}
+        type="button"
+        className={`upcoming-row ${justWateredId === plant.id ? 'just-watered' : ''}`}
+        onClick={() => onSelectPlant(plant)}
+      >
+        <PlantAvatar
+          photoUrl={photoUrl}
+          name={plant.name}
+          artwork={getArtworkKeyForPlant(plant)}
+          size={44}
+        />
+        <span className="upcoming-row-main">
+          <span className="upcoming-row-name">{plant.name}</span>
+          {plant.location ? (
+            <span className="upcoming-row-location">
+              <MapPin size={12} aria-hidden="true" />
+              {plant.location}
+            </span>
+          ) : null}
+        </span>
+        <span className="chip chip-green upcoming-row-pill">
+          Dans {daysUntil} j
+        </span>
+      </button>
     )
   }
 
@@ -170,7 +231,7 @@ export function TodayView({
             onClick={onDismissStarterBanner}
             aria-label="Masquer le conseil"
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
       ) : null}
@@ -193,6 +254,7 @@ export function TodayView({
               size={28}
               color="var(--green)"
               style={{ marginBottom: 6 }}
+              aria-hidden="true"
             />
             <h3>Tout est vérifié pour aujourd’hui</h3>
             <p>
@@ -203,7 +265,7 @@ export function TodayView({
           </div>
         ) : (
           <div className="cards-grid">
-            {duePlants.map((plant) => renderPlantCard(plant, true))}
+            {duePlants.map((plant) => renderDueCard(plant))}
           </div>
         )}
       </section>
@@ -217,8 +279,8 @@ export function TodayView({
             </h2>
           </div>
 
-          <div className="cards-grid">
-            {upcomingPlants.map((plant) => renderPlantCard(plant, false))}
+          <div className="upcoming-list">
+            {upcomingPlants.map((plant) => renderUpcomingRow(plant))}
           </div>
         </section>
       ) : null}

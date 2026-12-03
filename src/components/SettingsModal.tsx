@@ -3,6 +3,7 @@ import {
   Cloud,
   CloudOff,
   Download,
+  Info,
   LogOut,
   RefreshCw,
   Smartphone,
@@ -17,12 +18,16 @@ import {
   signInWithGoogle,
   signOutCloud,
   signUpWithEmail,
+  type CloudConflictStrategy,
+  type CloudConflictSummary,
+  type CloudInitStatus,
   type SyncState,
 } from '../firebase/cloudSync'
 import {
   parseAndValidateBackup,
   type ValidatedBackup,
 } from '../utils/backup'
+import { formatCommitShortDateTime } from '../utils/dates'
 import { BottomSheet } from './BottomSheet'
 
 interface SettingsModalProps {
@@ -31,6 +36,9 @@ interface SettingsModalProps {
   cloudUser: User | null
   syncState: SyncState
   syncError: string | null
+  cloudInitStatus?: CloudInitStatus | null
+  conflictSummary?: CloudConflictSummary | null
+  resolvingConflict?: boolean
   counts: {
     plants: number
     events: number
@@ -40,6 +48,7 @@ interface SettingsModalProps {
   }
   onClose: () => void
   onSyncNow: () => Promise<void>
+  onResolveCloudConflict?: (strategy: CloudConflictStrategy) => Promise<void>
   onExport: () => Promise<void>
   onConfirmImport: (backup: ValidatedBackup) => Promise<void>
 }
@@ -50,9 +59,13 @@ export function SettingsModal({
   cloudUser,
   syncState,
   syncError,
+  cloudInitStatus = null,
+  conflictSummary = null,
+  resolvingConflict = false,
   counts,
   onClose,
   onSyncNow,
+  onResolveCloudConflict,
   onExport,
   onConfirmImport,
 }: SettingsModalProps) {
@@ -87,7 +100,9 @@ export function SettingsModal({
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim() || password.length < 6) {
-      setAuthError('Saisissez votre e-mail et un mot de passe (6 caractères min.).')
+      setAuthError(
+        'Saisissez votre e-mail et un mot de passe (6 caractères min.).',
+      )
       return
     }
     setAuthError(null)
@@ -172,15 +187,26 @@ export function SettingsModal({
     }
   }
 
+  const isConflict = cloudInitStatus === 'conflict'
   const syncChipLabel = !cloudUser
     ? 'Local uniquement'
     : isOffline
       ? 'Hors ligne (en attente)'
-      : syncState === 'syncing'
-        ? 'Synchronisation…'
-        : syncState === 'error'
-          ? 'Erreur synchro'
-          : 'Synchronisé'
+      : isConflict
+        ? 'Conflit à résoudre'
+        : syncState === 'syncing'
+          ? 'Synchronisation…'
+          : syncState === 'error'
+            ? 'Erreur synchro'
+            : 'Synchronisé'
+
+  const commitDateRaw =
+    typeof __APP_COMMIT_DATE__ !== 'undefined' ? __APP_COMMIT_DATE__ : ''
+  const commitSha =
+    typeof __APP_COMMIT_SHA__ !== 'undefined' ? __APP_COMMIT_SHA__ : ''
+  const commitDateLabel = commitDateRaw
+    ? formatCommitShortDateTime(commitDateRaw)
+    : ''
 
   return (
     <BottomSheet
@@ -209,12 +235,16 @@ export function SettingsModal({
             className={`chip ${
               !cloudUser
                 ? ''
-                : syncState === 'error' || isOffline
+                : isConflict || syncState === 'error' || isOffline
                   ? 'chip-due'
                   : 'chip-green'
             }`}
           >
-            {cloudUser ? <Cloud size={12} /> : <CloudOff size={12} />}
+            {cloudUser ? (
+              <Cloud size={12} aria-hidden="true" />
+            ) : (
+              <CloudOff size={12} aria-hidden="true" />
+            )}
             {syncChipLabel}
           </span>
         </div>
@@ -229,21 +259,76 @@ export function SettingsModal({
               }}
             >
               Connecté en tant que{' '}
-              <strong>{cloudUser.email || cloudUser.displayName || 'Votre compte'}</strong>.
-              Vos plantes, historiques, pots, rempotages et photos sont
-              synchronisés automatiquement entre votre PC et votre iPhone tout
-              en restant disponibles hors ligne.
+              <strong>
+                {cloudUser.email || cloudUser.displayName || 'Votre compte'}
+              </strong>
+              . Vos plantes, historiques, pots et rempotages sont synchronisés
+              automatiquement entre votre PC et votre iPhone tout en restant
+              disponibles hors ligne.
             </p>
+
+            {isConflict && conflictSummary && onResolveCloudConflict ? (
+              <div
+                className="alert-warning"
+                role="region"
+                aria-labelledby="settings-cloud-conflict-title"
+              >
+                <strong id="settings-cloud-conflict-title">
+                  Données locales et cloud différentes
+                </strong>
+                <p style={{ margin: '6px 0 10px' }}>
+                  Cet appareil contient{' '}
+                  <strong>{conflictSummary.localCount}</strong> plante(s)
+                  {conflictSummary.localPlantNames.length > 0
+                    ? ` (${conflictSummary.localPlantNames.slice(0, 3).join(', ')})`
+                    : ''}{' '}
+                  et votre compte cloud en contient{' '}
+                  <strong>{conflictSummary.cloudCount}</strong>
+                  {conflictSummary.cloudPlantNames.length > 0
+                    ? ` (${conflictSummary.cloudPlantNames.slice(0, 3).join(', ')})`
+                    : ''}
+                  . Choisissez comment synchroniser sans perte :
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={resolvingConflict}
+                    onClick={() => void onResolveCloudConflict('merge')}
+                  >
+                    Fusionner (recommandé)
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={resolvingConflict}
+                    onClick={() => void onResolveCloudConflict('use_cloud')}
+                  >
+                    Garder le Cloud
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={resolvingConflict}
+                    onClick={() => void onResolveCloudConflict('use_local')}
+                  >
+                    Garder mes données locales
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             {syncError ? <div className="alert-error">{syncError}</div> : null}
+
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 style={{ flex: 1 }}
-                disabled={syncingNow || isOffline}
+                disabled={syncingNow || isOffline || isConflict}
                 onClick={() => void handleSyncNowClick()}
               >
-                <RefreshCw size={15} />
+                <RefreshCw size={15} aria-hidden="true" />
                 {syncingNow ? 'Envoi…' : 'Forcer l’envoi'}
               </button>
               <button
@@ -252,7 +337,7 @@ export function SettingsModal({
                 disabled={authBusy}
                 onClick={() => void handleSignOut()}
               >
-                <LogOut size={15} />
+                <LogOut size={15} aria-hidden="true" />
                 Déconnexion
               </button>
             </div>
@@ -267,8 +352,8 @@ export function SettingsModal({
               }}
             >
               Connectez votre compte personnel Firebase pour synchroniser
-              automatiquement vos plantes et photos entre votre PC et votre
-              iPhone. Vos données locales existantes sont conservées.
+              automatiquement vos plantes entre votre PC et votre iPhone. Vos
+              données locales existantes sont conservées.
             </p>
 
             {authError ? <div className="alert-error">{authError}</div> : null}
@@ -279,7 +364,7 @@ export function SettingsModal({
               disabled={authBusy || isOffline}
               onClick={() => void handleGoogleSignIn()}
             >
-              <Cloud size={16} />
+              <Cloud size={16} aria-hidden="true" />
               {authBusy ? 'Connexion…' : 'Continuer avec Google'}
             </button>
 
@@ -321,6 +406,7 @@ export function SettingsModal({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Adresse e-mail"
+                aria-label="Adresse e-mail"
                 autoComplete="email"
                 required
               />
@@ -330,6 +416,7 @@ export function SettingsModal({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mot de passe (6 caractères min.)"
+                aria-label="Mot de passe"
                 autoComplete={
                   authMode === 'signup' ? 'new-password' : 'current-password'
                 }
@@ -363,7 +450,11 @@ export function SettingsModal({
         >
           <strong style={{ fontSize: 15 }}>Stockage local & sauvegarde</strong>
           <span className={`chip ${isOffline ? 'chip-due' : 'chip-green'}`}>
-            {isOffline ? <WifiOff size={12} /> : <Wifi size={12} />}
+            {isOffline ? (
+              <WifiOff size={12} aria-hidden="true" />
+            ) : (
+              <Wifi size={12} aria-hidden="true" />
+            )}
             {isOffline ? 'Hors ligne' : 'Prêt hors ligne'}
           </span>
         </div>
@@ -389,10 +480,10 @@ export function SettingsModal({
             disabled={exporting}
             onClick={() => void handleExportClick()}
           >
-            <Download size={16} />
+            <Download size={16} aria-hidden="true" />
             {exporting
               ? 'Préparation de la sauvegarde…'
-              : 'Exporter toutes les données et photos'}
+              : 'Exporter toutes les données (.json)'}
           </button>
 
           <input
@@ -400,16 +491,18 @@ export function SettingsModal({
             type="file"
             accept="application/json,.json"
             className="sr-only"
-            id="backup-import-input"
+            tabIndex={-1}
+            aria-hidden="true"
             onChange={(e) => void handleFileSelected(e.target.files?.[0])}
           />
-          <label
-            htmlFor="backup-import-input"
+          <button
+            type="button"
             className="btn btn-secondary btn-block"
+            onClick={() => fileInputRef.current?.click()}
           >
-            <Upload size={16} />
+            <Upload size={16} aria-hidden="true" />
             Importer une sauvegarde (.json)
-          </label>
+          </button>
         </div>
 
         {importError ? (
@@ -465,7 +558,7 @@ export function SettingsModal({
             marginBottom: 8,
           }}
         >
-          <Smartphone size={18} color="var(--green)" />
+          <Smartphone size={18} color="var(--green)" aria-hidden="true" />
           <strong style={{ fontSize: 15 }}>
             Installer « Mes plantes » sur iPhone
           </strong>
@@ -488,6 +581,39 @@ export function SettingsModal({
             écran et fonctionnera hors ligne après le premier chargement.
           </li>
         </ol>
+      </div>
+
+      {/* About / Build Metadata */}
+      <div className="card">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            marginBottom: 6,
+          }}
+        >
+          <Info size={17} color="var(--green)" aria-hidden="true" />
+          <strong style={{ fontSize: 15 }}>À propos</strong>
+        </div>
+        <p
+          style={{
+            margin: 0,
+            fontSize: 13,
+            color: 'var(--text-secondary)',
+            lineHeight: 1.5,
+          }}
+        >
+          Mes plantes — Herbier personnel hors ligne &amp; suivi d’arrosage.
+          {commitDateLabel || commitSha ? (
+            <>
+              <br />
+              Dernier commit :{' '}
+              {commitDateLabel || 'Build locale'}
+              {commitSha ? ` (${commitSha})` : ''}
+            </>
+          ) : null}
+        </p>
       </div>
     </BottomSheet>
   )

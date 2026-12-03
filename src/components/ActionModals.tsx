@@ -1,6 +1,11 @@
 import { useState } from 'react'
 import type { Plant, PlantEvent } from '../types/models'
-import { addDays, formatFullDate, getTodayParis } from '../utils/dates'
+import {
+  addDays,
+  diffDays,
+  formatFullDate,
+  getTodayParis,
+} from '../utils/dates'
 import { BottomSheet } from './BottomSheet'
 
 interface NextCheckModalProps {
@@ -23,10 +28,11 @@ function FirstCheckDateContent({
   onConfirm,
 }: Omit<NextCheckModalProps, 'plant'> & { plant: Plant }) {
   const today = getTodayParis()
-  const initialDays = plant.checkIntervalDays ?? 7
+  const initialDays = Math.min(365, Math.max(1, plant.checkIntervalDays ?? 7))
   const [selectedDays, setSelectedDays] = useState<number>(initialDays)
   const [nextDate, setNextDate] = useState<string>(addDays(today, initialDays))
   const [saveAsDefault, setSaveAsDefault] = useState<boolean>(true)
+  const [error, setError] = useState<string | null>(null)
 
   const title =
     actionType === 'reservoir_filled'
@@ -34,8 +40,29 @@ function FirstCheckDateContent({
       : `Arrosage enregistré — ${plant.name}`
 
   const handlePreset = (days: number) => {
+    setError(null)
     setSelectedDays(days)
     setNextDate(addDays(today, days))
+  }
+
+  const handleConfirm = () => {
+    if (!nextDate) {
+      setError('Indiquez une date de vérification valide.')
+      return
+    }
+    const delta = diffDays(today, nextDate)
+    if (!Number.isFinite(delta) || delta < 1 || delta > 365) {
+      setError(
+        'La prochaine vérification doit être comprise entre 1 et 365 jours.',
+      )
+      return
+    }
+    setError(null)
+    onConfirm({
+      date: today,
+      nextCheckDate: nextDate,
+      saveIntervalDays: saveAsDefault ? delta : null,
+    })
   }
 
   return (
@@ -52,19 +79,15 @@ function FirstCheckDateContent({
             type="button"
             className="btn btn-primary"
             style={{ flex: 1 }}
-            onClick={() =>
-              onConfirm({
-                date: today,
-                nextCheckDate: nextDate,
-                saveIntervalDays: saveAsDefault ? selectedDays : null,
-              })
-            }
+            onClick={handleConfirm}
           >
             Valider le rappel
           </button>
         </>
       }
     >
+      {error ? <div className="alert-error">{error}</div> : null}
+
       <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
         Choisissez quand vérifier à nouveau le terreau. Ce rappel sert uniquement
         à contrôler l’humidité, jamais à arroser automatiquement.
@@ -92,26 +115,23 @@ function FirstCheckDateContent({
           type="date"
           className="input"
           min={addDays(today, 1)}
+          max={addDays(today, 365)}
           value={nextDate}
           onChange={(e) => {
             const val = e.target.value
+            setNextDate(val)
+            setError(null)
             if (val) {
-              setNextDate(val)
-              const delta = Math.max(
-                1,
-                Math.round(
-                  (new Date(`${val}T12:00:00Z`).getTime() -
-                    new Date(`${today}T12:00:00Z`).getTime()) /
-                    86400000,
-                ),
-              )
-              setSelectedDays(delta)
+              const delta = diffDays(today, val)
+              setSelectedDays(Math.max(1, delta))
             }
           }}
         />
-        <span className="field-hint">
-          Prochaine vérification : {formatFullDate(nextDate)}
-        </span>
+        {nextDate ? (
+          <span className="field-hint">
+            Prochaine vérification : {formatFullDate(nextDate)}
+          </span>
+        ) : null}
       </label>
 
       <label className="checkbox-row">
@@ -158,6 +178,21 @@ function PostponeCheckContent({
   const today = getTodayParis()
   const [days, setDays] = useState<number>(2)
   const [customDate, setCustomDate] = useState<string>(addDays(today, 2))
+  const [error, setError] = useState<string | null>(null)
+
+  const handleConfirm = () => {
+    if (!customDate) {
+      setError('Indiquez une date de report valide.')
+      return
+    }
+    const delta = diffDays(today, customDate)
+    if (!Number.isFinite(delta) || delta < 1 || delta > 365) {
+      setError('Le report doit être compris entre 1 et 365 jours.')
+      return
+    }
+    setError(null)
+    onConfirm({ days: delta, nextCheckDate: customDate })
+  }
 
   return (
     <BottomSheet
@@ -173,13 +208,17 @@ function PostponeCheckContent({
             type="button"
             className="btn btn-primary"
             style={{ flex: 1 }}
-            onClick={() => onConfirm({ days, nextCheckDate: customDate })}
+            onClick={handleConfirm}
           >
-            Reporter au {formatFullDate(customDate)}
+            {customDate
+              ? `Reporter au ${formatFullDate(customDate)}`
+              : 'Confirmer le report'}
           </button>
         </>
       }
     >
+      {error ? <div className="alert-error">{error}</div> : null}
+
       <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
         Le contrôle d’aujourd’hui sera enregistré sans modifier la date du
         dernier arrosage.
@@ -194,6 +233,7 @@ function PostponeCheckContent({
               type="button"
               className={`choice-chip ${customDate === addDays(today, d) ? 'active' : ''}`}
               onClick={() => {
+                setError(null)
                 setDays(d)
                 setCustomDate(addDays(today, d))
               }}
@@ -210,23 +250,21 @@ function PostponeCheckContent({
           type="date"
           className="input"
           min={addDays(today, 1)}
+          max={addDays(today, 365)}
           value={customDate}
           onChange={(e) => {
             const val = e.target.value
+            setCustomDate(val)
+            setError(null)
             if (val) {
-              setCustomDate(val)
-              const delta = Math.max(
-                1,
-                Math.round(
-                  (new Date(`${val}T12:00:00Z`).getTime() -
-                    new Date(`${today}T12:00:00Z`).getTime()) /
-                    86400000,
-                ),
-              )
-              setDays(delta)
+              const delta = diffDays(today, val)
+              setDays(Math.max(1, delta))
             }
           }}
         />
+        <span className="field-hint">
+          Report de {days} jour{days > 1 ? 's' : ''} (max 365 jours).
+        </span>
       </label>
     </BottomSheet>
   )
@@ -262,6 +300,27 @@ function EventEditContent({
   const [date, setDate] = useState(event.date)
   const [note, setNote] = useState(event.note ?? '')
   const [type, setType] = useState<PlantEvent['type']>(event.type)
+  const [error, setError] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  const handleSave = () => {
+    if (!date) {
+      setError('Indiquez une date valide.')
+      return
+    }
+    const trimmedNote = note.trim()
+    if (trimmedNote.length > 1000) {
+      setError('La note ne doit pas dépasser 1000 caractères.')
+      return
+    }
+    setError(null)
+    onSave({
+      ...event,
+      type,
+      date,
+      note: trimmedNote || undefined,
+    })
+  }
 
   return (
     <BottomSheet
@@ -269,33 +328,48 @@ function EventEditContent({
       title={`Corriger l’événement — ${plantName}`}
       onClose={onClose}
       footer={
-        <>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => onDelete(event.id)}
-          >
-            Supprimer
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ flex: 1 }}
-            onClick={() =>
-              onSave({
-                ...event,
-                type,
-                date,
-                note: note.trim() || undefined,
-              })
-            }
-          >
-            Enregistrer
-          </button>
-        </>
+        confirmDelete ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setConfirmDelete(false)}
+            >
+              Annuler
+            </button>
+            <button
+              type="button"
+              className="btn btn-danger"
+              style={{ flex: 1 }}
+              onClick={() => onDelete(event.id)}
+            >
+              Confirmer la suppression
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => setConfirmDelete(true)}
+            >
+              Supprimer
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ flex: 1 }}
+              onClick={handleSave}
+            >
+              Enregistrer
+            </button>
+          </>
+        )
       }
     >
       <div className="form-stack">
+        {error ? <div className="alert-error">{error}</div> : null}
+
         <label className="field">
           <span className="field-label">Type d’événement</span>
           <select
@@ -324,6 +398,7 @@ function EventEditContent({
           <span className="field-label">Note facultative</span>
           <textarea
             className="textarea"
+            maxLength={1000}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Ex. Eau filtrée, terreau sec en surface…"
