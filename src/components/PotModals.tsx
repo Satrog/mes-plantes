@@ -15,6 +15,7 @@ interface PotItemModalProps {
   open: boolean
   item: PotItem | null
   plants: Plant[]
+  defaultStatus?: 'to_buy' | 'available'
   onClose: () => void
   onSave: (values: {
     category: PotCategory
@@ -30,6 +31,7 @@ interface PotItemModalProps {
 function PotItemModalContent({
   item,
   plants,
+  defaultStatus,
   onClose,
   onSave,
   onDelete,
@@ -43,7 +45,9 @@ function PotItemModalContent({
   const [quantityStr, setQuantityStr] = useState(
     item ? String(item.quantity) : '1',
   )
-  const [status, setStatus] = useState<PotItemStatus>(item?.status ?? 'to_buy')
+  const [status, setStatus] = useState<PotItemStatus>(
+    item?.status ?? defaultStatus ?? 'to_buy',
+  )
   const [plantId, setPlantId] = useState(item?.plantId ?? '')
   const [notes, setNotes] = useState(item?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
@@ -259,9 +263,10 @@ export function PotItemModal(props: PotItemModalProps) {
   if (!props.open) return null
   return (
     <PotItemModalContent
-      key={props.item?.id ?? 'new-pot-item'}
+      key={props.item?.id ?? `new-pot-item-${props.defaultStatus ?? 'to_buy'}`}
       item={props.item}
       plants={props.plants}
+      defaultStatus={props.defaultStatus}
       onClose={props.onClose}
       onSave={props.onSave}
       onDelete={props.onDelete}

@@ -16,6 +16,7 @@
 - **Primaire botanique (`--green` / `--green-hover` / `--leaf` / `--sage-soft`) :** `#1E4D3B` / `#163B2D` / `#3D7A5A` / `#E5EFE8`
 - **Pot à réserve (`--teal` / `--teal-soft`) :** `#1D5B61` / `#E4F0F1`
 - **Attention / À vérifier (`--terracotta` / `--terracotta-soft`) :** `#A84A24` / `#FBECE4`
+- **Cette semaine / J+1→J+7 (`--amber` / `--amber-soft` / `--amber-border`) :** `#7C4F15` / `#FBF4E4` / `#E6CFA3` (contraste AA+ 6.43:1)
 - **Danger (`--danger` / `--danger-soft`) :** `#A5302A` / `#FCEBEA`
 - **Ombres organiques (`--shadow-sm` / `--shadow-md`) :** `0 2px 10px rgba(30, 50, 38, 0.045)` / `0 10px 28px rgba(30, 50, 38, 0.1)`
 
@@ -30,7 +31,10 @@
 - [x] `BottomSheet` (tiroir bas sur mobile, modale centrée sur desktop, focus trap, `Escape`, restauration du focus et scroll lock)
 - [x] `PlantAvatar` + `BotanicalLeafArtwork` (18 illustrations SVG botaniques multicouches par espèce + repli `onError`)
 - [x] `CareSpotIllustration` (4 illustrations éditoriales Exposition / Arrosage / Rempotage / Engrais)
-- [x] `CareAccordions` (accordéons vert forêt & terre cuite *Au quotidien* / *SOS*)
+- [x] `CareAccordions` + `InteractiveSosDiagnostic` + `CareRhythmChecklist` (diagnostic SOS guidé 1–2 taps et checklists de rythmes dynamiques)
+- [x] `PlantQuickGauges` (`full` dans `PlantDetailModal` et `micro` eau/lumière dans les tuiles Herbier)
+- [x] Mon herbier compact (`.herbier-controls` grille 2 rangées mobile / barre unifiée desktop), pilules de filtres par pièce réelle (`.filter-pill-room` avec icône `MapPin` et compteur), et tuiles Herbier 3 états scannables (*À vérifier* `--terracotta`, *Cette semaine* `--amber`, *Tranquille* `--green-soft`)
+- [x] Atelier pots sans doublon : Rempotages séparés (*Prêts* / *À préparer* / *Terminés* replié) avec bandeau statut matériel (`.repotting-material-banner`), Inventaire centré stock (*Disponibles* + lien discret vers *Achats* + *Utilisés* replié), et bandeau rempotage actif dans `PlantDetailModal` (`.detail-repotting-banner`)
 - [x] Sélecteur d’espèce visuel (`.illustration-picker`) dans `PlantFormModal`
 - [x] Liste compacte *Prochaines vérifications* (`.upcoming-row`) dans `TodayView` avec micro-interaction douce d’arrosage
-- [x] Boutons (`.btn-primary`, `.btn-secondary`, `.btn-teal`, `.btn-danger`, `.btn-ghost`), badges (`.chip`), barre de recherche pilule (`.search-pill-input`), contrôles segmentés (`.segmented`), toast avec annulation (`.toast`)
+- [x] Boutons (`.btn-primary`, `.btn-secondary`, `.btn-teal`, `.btn-danger`, `.btn-ghost`), badges (`.chip`, `.chip-week`), barre de recherche pilule (`.search-pill-input`), contrôles segmentés (`.segmented`), toast avec annulation (`.toast`)

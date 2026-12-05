@@ -1,10 +1,12 @@
 import {
   Archive,
   ArchiveRestore,
+  ArrowRight,
   BookOpen,
   ChevronDown,
   Droplets,
   GlassWater,
+  Package,
   PawPrint,
   Pencil,
   Plus,
@@ -18,7 +20,7 @@ import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
 } from '../data/careGuides'
-import type { Plant, PlantEvent } from '../types/models'
+import type { Plant, PlantEvent, RepottingPlan } from '../types/models'
 import {
   formatFullDate,
   formatNextCheckLabel,
@@ -38,6 +40,7 @@ interface PlantDetailModalProps {
   plant: Plant | null
   photoUrl: string | null
   events: PlantEvent[]
+  repottings?: RepottingPlan[]
   onClose: () => void
   onEdit: (plant: Plant) => void
   onToggleArchive: (plant: Plant) => void
@@ -50,6 +53,7 @@ interface PlantDetailModalProps {
     event: { type: PlantEvent['type']; date: string; note: string },
   ) => void
   onOpenCareGuide?: () => void
+  onOpenPots?: () => void
 }
 
 function eventTypeLabel(type: PlantEvent['type']): string {
@@ -69,6 +73,7 @@ interface PlantDetailContentProps {
   plant: Plant
   photoUrl: string | null
   events: PlantEvent[]
+  repottings?: RepottingPlan[]
   onWatered: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
   onReservoirFilled: (plant: Plant) => void
@@ -78,18 +83,21 @@ interface PlantDetailContentProps {
     event: { type: PlantEvent['type']; date: string; note: string },
   ) => void
   onOpenCareGuide?: () => void
+  onOpenPots?: () => void
 }
 
 function PlantDetailContent({
   plant,
   photoUrl,
   events,
+  repottings,
   onWatered,
   onSoilHumid,
   onReservoirFilled,
   onEditEvent,
   onAddManualEvent,
   onOpenCareGuide,
+  onOpenPots,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide' | 'sos'>(
     'tracking',
@@ -114,6 +122,13 @@ function PlantDetailContent({
       const cmp = b.date.localeCompare(a.date)
       return cmp !== 0 ? cmp : b.createdAt.localeCompare(a.createdAt)
     })
+
+  const activeRepotting =
+    (repottings ?? [])
+      .filter((r) => r.plantId === plant.id && r.status !== 'done')
+      .sort((a, b) =>
+        a.status === 'ready' ? -1 : b.status === 'ready' ? 1 : 0,
+      )[0] ?? null
 
   const handleAddManual = () => {
     if (!manualDate) {
@@ -229,6 +244,40 @@ function PlantDetailContent({
 
       {detailTab === 'tracking' ? (
         <>
+          {activeRepotting ? (
+            <div
+              className={`detail-repotting-banner ${
+                activeRepotting.status === 'ready' ? 'ready' : 'to-prepare'
+              }`}
+            >
+              <div className="detail-repotting-info">
+                <Package size={15} aria-hidden="true" />
+                <span>
+                  Rempotage prévu
+                  {activeRepotting.targetDiameterCm != null
+                    ? ` · Ø ${activeRepotting.targetDiameterCm} cm`
+                    : ''}
+                  {' · '}
+                  <strong>
+                    {activeRepotting.status === 'ready'
+                      ? 'Prêt'
+                      : 'À préparer'}
+                  </strong>
+                </span>
+              </div>
+              {onOpenPots ? (
+                <button
+                  type="button"
+                  className="detail-repotting-link"
+                  onClick={onOpenPots}
+                >
+                  Atelier pots
+                  <ArrowRight size={13} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           {!plant.archived ? (
             <div className="card-actions" style={{ marginTop: 0 }}>
               <button
@@ -586,6 +635,7 @@ export function PlantDetailModal({
   plant,
   photoUrl,
   events,
+  repottings,
   onClose,
   onEdit,
   onToggleArchive,
@@ -595,6 +645,7 @@ export function PlantDetailModal({
   onEditEvent,
   onAddManualEvent,
   onOpenCareGuide,
+  onOpenPots,
 }: PlantDetailModalProps) {
   return (
     <BottomSheet
@@ -640,12 +691,14 @@ export function PlantDetailModal({
           plant={plant}
           photoUrl={photoUrl}
           events={events}
+          repottings={repottings}
           onWatered={onWatered}
           onSoilHumid={onSoilHumid}
           onReservoirFilled={onReservoirFilled}
           onEditEvent={onEditEvent}
           onAddManualEvent={onAddManualEvent}
           onOpenCareGuide={onOpenCareGuide}
+          onOpenPots={onOpenPots}
         />
       ) : null}
     </BottomSheet>

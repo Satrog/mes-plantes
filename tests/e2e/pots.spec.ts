@@ -26,8 +26,11 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
 
     await expect(subTabs.getByRole('tab', { name: 'Achats (2)' })).toBeVisible()
     await expect(
-      page.getByRole('heading', { level: 3, name: 'Pot de culture · Ø 16 cm' }),
+      page.getByRole('button', { name: /2 articles dans Achats/i }),
     ).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 3, name: 'Pot de culture · Ø 16 cm' }),
+    ).toHaveCount(0)
 
     // Deuxième article disponible
     await page.getByRole('button', { name: 'Article', exact: true }).click()
@@ -84,6 +87,7 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
     const m1 = page.getByRole('dialog', { name: 'Ajouter un article' })
     await m1.getByRole('button', { name: 'Pot de culture' }).click()
     await m1.getByLabel('Diamètre (cm)').fill('14')
+    await m1.getByRole('button', { name: 'Disponible' }).click()
     await m1.getByRole('button', { name: 'Enregistrer' }).click()
 
     await page.getByRole('button', { name: 'Article', exact: true }).click()
@@ -92,6 +96,13 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
     await m2.getByLabel('Diamètre (cm)').fill('14')
     await m2.getByRole('button', { name: 'Disponible' }).click()
     await m2.getByRole('button', { name: 'Enregistrer' }).click()
+
+    await page.getByRole('button', { name: 'Article', exact: true }).click()
+    const m3 = page.getByRole('dialog', { name: 'Ajouter un article' })
+    await m3.getByRole('button', { name: 'Cache-pot' }).click()
+    await m3.getByLabel('Diamètre (cm)').fill('14')
+    await m3.getByRole('button', { name: 'À acheter' }).click()
+    await m3.getByRole('button', { name: 'Enregistrer' }).click()
 
     await page.getByRole('button', { name: 'Soucoupes' }).click()
     await expect(
@@ -102,7 +113,8 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
     ).toBeHidden()
 
     await page.getByRole('button', { name: 'Tous' }).click()
-    await page.getByRole('button', { name: 'Passer en disponible (acheté)' }).click()
+    await page.getByRole('button', { name: /1 article dans Achats/i }).click()
+    await page.getByRole('button', { name: 'Acheté' }).click()
     await expect(page.getByRole('status')).toContainText('Article passé en disponible.')
   })
 
@@ -210,15 +222,18 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
       'Rempotage de Plante ZZ enregistré (pot Ø 18 cm).',
     )
 
-    // Vérifier dans Inventaire : Soucoupe reste disponible, Cache-pot reste à acheter, Pot de culture est utilisé
+    // Vérifier dans Inventaire : Soucoupe reste disponible, Cache-pot reste dans Achats, Pot de culture est utilisé
     await page.getByRole('tab', { name: 'Inventaire' }).click()
     await expect(
       page.getByRole('heading', { level: 3, name: 'Soucoupe · Ø 18 cm' }),
     ).toBeVisible()
     await expect(
-      page.getByRole('heading', { level: 3, name: 'Cache-pot · Ø 20 cm' }),
+      page.getByRole('button', { name: /1 article dans Achats/i }),
     ).toBeVisible()
-    await page.getByRole('button', { name: 'Afficher' }).click()
+    await expect(
+      page.getByRole('heading', { level: 3, name: 'Cache-pot · Ø 20 cm' }),
+    ).toHaveCount(0)
+    await page.getByRole('button', { name: 'Utilisés (1)' }).click()
     await expect(
       page.getByRole('heading', { level: 3, name: 'Pot de culture · Ø 18 cm' }),
     ).toBeVisible()
@@ -255,7 +270,7 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
 
     await page.getByRole('tab', { name: 'Inventaire' }).click()
     await expect(page.getByText('Quantité : 2')).toBeVisible()
-    await page.getByRole('button', { name: 'Afficher' }).click()
+    await page.getByRole('button', { name: 'Utilisés (1)' }).click()
     await expect(page.getByText('Quantité : 1')).toBeVisible()
   })
 

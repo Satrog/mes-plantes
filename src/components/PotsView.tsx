@@ -1,6 +1,9 @@
 import {
+  AlertCircle,
+  ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Copy,
   PackageCheck,
   Pencil,
@@ -19,6 +22,7 @@ import type {
 import { copyToClipboard } from '../utils/clipboard'
 import { formatFullDate } from '../utils/dates'
 import { potCategoryLabel, potCategoryPlural } from '../utils/labels'
+import { getRepottingMaterialStatus } from '../utils/viewHelpers'
 import {
   CompleteRepottingModal,
   PotItemModal,
@@ -93,8 +97,12 @@ export function PotsView({
   )
   const [categoryFilter, setCategoryFilter] = useState<'all' | PotCategory>('all')
   const [showUsedItems, setShowUsedItems] = useState(false)
+  const [showDoneRepottings, setShowDoneRepottings] = useState(false)
 
   const [editingItem, setEditingItem] = useState<PotItem | null>(null)
+  const [itemDefaultStatus, setItemDefaultStatus] = useState<
+    'to_buy' | 'available'
+  >('available')
   const [showItemModal, setShowItemModal] = useState(false)
 
   const [editingPlan, setEditingPlan] = useState<RepottingPlan | null>(null)
@@ -107,11 +115,10 @@ export function PotsView({
   const getItemsToConsumeForPlan = (plan: RepottingPlan): PotItem[] =>
     selectConsumedPotItems(plan, potItems)
 
-  // Inventory grouping
+  // Inventory grouping (stock only: available + used, no duplicated to_buy list)
   const filteredInventory = potItems.filter(
     (i) => categoryFilter === 'all' || i.category === categoryFilter,
   )
-  const toBuyItems = filteredInventory.filter((i) => i.status === 'to_buy')
   const availableItems = filteredInventory.filter((i) => i.status === 'available')
   const usedItems = filteredInventory.filter((i) => i.status === 'used')
 
@@ -192,15 +199,26 @@ export function PotsView({
     )
   }
 
-  const orderedRepottings = [...repottings].sort((a, b) => {
-    const rank: Record<RepottingStatus, number> = {
-      ready: 0,
-      to_prepare: 1,
-      done: 2,
-    }
-    if (rank[a.status] !== rank[b.status]) return rank[a.status] - rank[b.status]
-    return (a.plannedDate ?? '9999').localeCompare(b.plannedDate ?? '9999')
-  })
+  const sortPlansByDate = (list: RepottingPlan[]) =>
+    [...list].sort((a, b) =>
+      (a.plannedDate ?? '9999').localeCompare(b.plannedDate ?? '9999'),
+    )
+
+  const readyRepottings = sortPlansByDate(
+    repottings.filter((r) => r.status === 'ready'),
+  )
+  const toPrepareRepottings = sortPlansByDate(
+    repottings.filter((r) => r.status === 'to_prepare'),
+  )
+  const doneRepottings = [...repottings]
+    .filter((r) => r.status === 'done')
+    .sort((a, b) =>
+      (b.completedDate ?? b.updatedAt).localeCompare(
+        a.completedDate ?? a.updatedAt,
+      ),
+    )
+  const activeRepottingsCount =
+    readyRepottings.length + toPrepareRepottings.length
 
   const renderInventoryCard = (item: PotItem) => {
     const plant = item.plantId ? plantById.get(item.plantId) : null
@@ -216,18 +234,10 @@ export function PotsView({
               <span className="chip">Quantité : {item.quantity}</span>
               <span
                 className={`chip ${
-                  item.status === 'to_buy'
-                    ? 'chip-due'
-                    : item.status === 'available'
-                      ? 'chip-green'
-                      : 'chip-muted'
+                  item.status === 'available' ? 'chip-green' : 'chip-muted'
                 }`}
               >
-                {item.status === 'to_buy'
-                  ? 'À acheter'
-                  : item.status === 'available'
-                    ? 'Disponible'
-                    : 'Utilisé'}
+                {item.status === 'available' ? 'Disponible' : 'Utilisé'}
               </span>
               {plant ? <span className="chip">{plant.name}</span> : null}
             </div>
@@ -239,22 +249,182 @@ export function PotsView({
             aria-label="Modifier cet article"
             onClick={() => {
               setEditingItem(item)
+              setItemDefaultStatus('available')
               setShowItemModal(true)
             }}
           >
-            <Pencil size={15} />
+            <Pencil size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </article>
+    )
+  }
+
+  const renderRepottingCard = (plan: RepottingPlan) => {
+    const plant = plantById.get(plan.plantId)
+    const linkedItems = potItems.filter((i) => plan.linkedItemIds.includes(i.id))
+    const materialStatus =
+      plan.status !== 'done'
+        ? getRepottingMaterialStatus(plan, potItems)
+        : null
+
+    return (
+      <article
+        key={plan.id}
+        className={`card ${plan.status === 'ready' ? 'repotting-card-ready' : ''}`}
+      >
+        <div className="pot-row">
+          <div className="pot-row-main">
+            <h3 className="pot-title">
+              {plant?.name ?? 'Plante supprimée'}
+            </h3>
+            <div className="meta-row">
+              <span
+                className={`chip ${
+                  plan.status === 'done'
+                    ? 'chip-green'
+                    : plan.status === 'ready'
+                      ? 'chip-teal'
+                      : 'chip-due'
+                }`}
+              >
+                {repottingStatusLabel(plan.status)}
+              </span>
+              <span className="chip">
+                Pot actuel :{' '}
+                {plan.currentPotInfo ||
+                  (plant?.potDiameterCm != null
+                    ? `Ø ${plant.potDiameterCm} cm`
+                    : 'À mesurer')}
+              </span>
+              <span className="chip">
+                Cible :{' '}
+                {plan.targetDiameterCm != null
+                  ? `Ø ${plan.targetDiameterCm} cm`
+                  : 'À mesurer'}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="icon-btn icon-btn-sm"
+            aria-label="Modifier ce rempotage"
+            onClick={() => {
+              setEditingPlan(plan)
+              setShowPlanModal(true)
+            }}
+          >
+            <Pencil size={15} aria-hidden="true" />
           </button>
         </div>
 
-        {item.status === 'to_buy' ? (
-          <div style={{ marginTop: 10 }}>
+        {materialStatus ? (
+          <div
+            className={`repotting-material-banner ${materialStatus.kind}`}
+            data-material-status={materialStatus.kind}
+          >
+            <div className="repotting-material-main">
+              {materialStatus.kind === 'complete' ? (
+                <>
+                  <PackageCheck size={15} aria-hidden="true" />
+                  <span>Matériel complet ✓</span>
+                </>
+              ) : materialStatus.kind === 'missing' ? (
+                <>
+                  <AlertCircle size={15} aria-hidden="true" />
+                  <span>
+                    Manque {materialStatus.missingCount}{' '}
+                    {materialStatus.missingCount > 1 ? 'articles' : 'article'} à
+                    acheter
+                  </span>
+                </>
+              ) : (
+                <span>Aucun article associé pour l’instant</span>
+              )}
+            </div>
+            {materialStatus.kind === 'missing' ? (
+              <button
+                type="button"
+                className="repotting-material-link"
+                onClick={() => setSubTab('shopping')}
+              >
+                Achats
+                <ArrowRight size={13} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="pot-sub" style={{ marginTop: 8 }}>
+          {plan.status === 'done' && plan.completedDate ? (
+            <div>
+              <strong>Fait le :</strong> {formatFullDate(plan.completedDate)}
+            </div>
+          ) : plan.plannedDate ? (
+            <div>
+              <strong>Date prévue :</strong> {formatFullDate(plan.plannedDate)}
+            </div>
+          ) : null}
+
+          {plan.neededItemsNote ? (
+            <div>
+              <strong>Articles nécessaires :</strong> {plan.neededItemsNote}
+            </div>
+          ) : null}
+
+          {linkedItems.length > 0 ? (
+            <div className="meta-row" style={{ marginTop: 6 }}>
+              {linkedItems.map((it) => (
+                <span
+                  key={it.id}
+                  className={`chip ${
+                    it.status === 'to_buy'
+                      ? 'chip-due'
+                      : it.status === 'available'
+                        ? 'chip-green'
+                        : 'chip-muted'
+                  }`}
+                >
+                  {potCategoryLabel(it.category)}{' '}
+                  {it.diameterCm != null ? `Ø ${it.diameterCm} cm` : 'À mesurer'}{' '}
+                  ·{' '}
+                  {it.status === 'available'
+                    ? 'Dispo'
+                    : it.status === 'to_buy'
+                      ? 'À acheter'
+                      : 'Utilisé'}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
+          {plan.notes ? <div style={{ marginTop: 4 }}>{plan.notes}</div> : null}
+        </div>
+
+        {plan.status !== 'done' ? (
+          <div className="status-pills-row">
             <button
               type="button"
-              className="btn btn-secondary btn-sm btn-block"
-              onClick={() => onMarkPotAvailable(item)}
+              className={`btn btn-sm ${plan.status === 'to_prepare' ? 'btn-secondary' : 'btn-ghost'}`}
+              onClick={() => onChangeRepottingStatus(plan, 'to_prepare')}
             >
-              <PackageCheck size={15} />
-              Passer en disponible (acheté)
+              À préparer
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${plan.status === 'ready' ? 'btn-teal' : 'btn-secondary'}`}
+              onClick={() => onChangeRepottingStatus(plan, 'ready')}
+            >
+              Prêt
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              style={{ flex: 1 }}
+              onClick={() => setCompletingPlan(plan)}
+            >
+              <CheckCircle2 size={15} aria-hidden="true" />
+              Marquer comme fait
             </button>
           </div>
         ) : null}
@@ -272,7 +442,7 @@ export function PotsView({
           className={`segmented-btn ${subTab === 'repottings' ? 'active' : ''}`}
           onClick={() => setSubTab('repottings')}
         >
-          Rempotages ({repottings.filter((r) => r.status !== 'done').length})
+          Rempotages ({activeRepottingsCount})
         </button>
         <button
           type="button"
@@ -309,12 +479,12 @@ export function PotsView({
                 setShowPlanModal(true)
               }}
             >
-              <Plus size={15} />
+              <Plus size={15} aria-hidden="true" />
               Nouveau rempotage
             </button>
           </div>
 
-          {orderedRepottings.length === 0 ? (
+          {repottings.length === 0 ? (
             <div className="empty-state">
               <h3>Aucun rempotage prévu</h3>
               <p>
@@ -323,135 +493,65 @@ export function PotsView({
               </p>
             </div>
           ) : (
-            <div className="cards-grid">
-              {orderedRepottings.map((plan) => {
-                const plant = plantById.get(plan.plantId)
-                const linkedItems = potItems.filter((i) =>
-                  plan.linkedItemIds.includes(i.id),
-                )
-                return (
-                  <article key={plan.id} className="card">
-                    <div className="pot-row">
-                      <div className="pot-row-main">
-                        <h3 className="pot-title">
-                          {plant?.name ?? 'Plante supprimée'}
-                        </h3>
-                        <div className="meta-row">
-                          <span
-                            className={`chip ${
-                              plan.status === 'done'
-                                ? 'chip-green'
-                                : plan.status === 'ready'
-                                  ? 'chip-teal'
-                                  : 'chip-due'
-                            }`}
-                          >
-                            {repottingStatusLabel(plan.status)}
-                          </span>
-                          <span className="chip">
-                            Pot actuel :{' '}
-                            {plan.currentPotInfo ||
-                              (plant?.potDiameterCm != null
-                                ? `Ø ${plant.potDiameterCm} cm`
-                                : 'À mesurer')}
-                          </span>
-                          <span className="chip">
-                            Cible :{' '}
-                            {plan.targetDiameterCm != null
-                              ? `Ø ${plan.targetDiameterCm} cm`
-                              : 'À mesurer'}
-                          </span>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-sm"
-                        aria-label="Modifier ce rempotage"
-                        onClick={() => {
-                          setEditingPlan(plan)
-                          setShowPlanModal(true)
-                        }}
-                      >
-                        <Pencil size={15} />
-                      </button>
+            <div className="pots-sections-stack">
+              {activeRepottingsCount === 0 ? (
+                <div className="empty-state" style={{ padding: 16 }}>
+                  <h3>Aucun rempotage en cours</h3>
+                  <p>
+                    Tous vos rempotages prévus sont terminés. Ajoutez-en un
+                    nouveau pour la prochaine saison.
+                  </p>
+                </div>
+              ) : null}
+
+              {readyRepottings.length > 0 ? (
+                <section className="rhythm-group">
+                  <div className="rhythm-group-header">
+                    <span className="rhythm-group-label pots-group-label-ready">
+                      Prêts ({readyRepottings.length})
+                    </span>
+                  </div>
+                  <div className="cards-grid">
+                    {readyRepottings.map(renderRepottingCard)}
+                  </div>
+                </section>
+              ) : null}
+
+              {toPrepareRepottings.length > 0 ? (
+                <section className="rhythm-group">
+                  <div className="rhythm-group-header">
+                    <span className="rhythm-group-label">
+                      À préparer ({toPrepareRepottings.length})
+                    </span>
+                  </div>
+                  <div className="cards-grid">
+                    {toPrepareRepottings.map(renderRepottingCard)}
+                  </div>
+                </section>
+              ) : null}
+
+              {doneRepottings.length > 0 ? (
+                <div className="rhythm-group">
+                  <button
+                    type="button"
+                    className="rhythm-later-toggle"
+                    aria-expanded={showDoneRepottings}
+                    onClick={() => setShowDoneRepottings((prev) => !prev)}
+                  >
+                    <span>Terminés ({doneRepottings.length})</span>
+                    <ChevronDown
+                      size={16}
+                      aria-hidden="true"
+                      className={`rhythm-later-chevron ${showDoneRepottings ? 'rotated' : ''}`}
+                    />
+                  </button>
+                  {showDoneRepottings ? (
+                    <div className="cards-grid">
+                      {doneRepottings.map(renderRepottingCard)}
                     </div>
-
-                    <div className="pot-sub" style={{ marginTop: 8 }}>
-                      {plan.status === 'done' && plan.completedDate ? (
-                        <div>
-                          <strong>Fait le :</strong>{' '}
-                          {formatFullDate(plan.completedDate)}
-                        </div>
-                      ) : plan.plannedDate ? (
-                        <div>
-                          <strong>Date prévue :</strong>{' '}
-                          {formatFullDate(plan.plannedDate)}
-                        </div>
-                      ) : null}
-
-                      {plan.neededItemsNote ? (
-                        <div>
-                          <strong>Articles nécessaires :</strong>{' '}
-                          {plan.neededItemsNote}
-                        </div>
-                      ) : null}
-
-                      {linkedItems.length > 0 ? (
-                        <div className="meta-row" style={{ marginTop: 6 }}>
-                          {linkedItems.map((it) => (
-                            <span key={it.id} className="chip">
-                              {potCategoryLabel(it.category)}{' '}
-                              {it.diameterCm != null
-                                ? `Ø ${it.diameterCm} cm`
-                                : 'À mesurer'}{' '}
-                              ·{' '}
-                              {it.status === 'available'
-                                ? 'Dispo'
-                                : it.status === 'to_buy'
-                                  ? 'À acheter'
-                                  : 'Utilisé'}
-                            </span>
-                          ))}
-                        </div>
-                      ) : null}
-
-                      {plan.notes ? (
-                        <div style={{ marginTop: 4 }}>{plan.notes}</div>
-                      ) : null}
-                    </div>
-
-                    {plan.status !== 'done' ? (
-                      <div className="status-pills-row">
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${plan.status === 'to_prepare' ? 'btn-secondary' : 'btn-ghost'}`}
-                          onClick={() =>
-                            onChangeRepottingStatus(plan, 'to_prepare')
-                          }
-                        >
-                          À préparer
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${plan.status === 'ready' ? 'btn-teal' : 'btn-secondary'}`}
-                          onClick={() => onChangeRepottingStatus(plan, 'ready')}
-                        >
-                          Prêt
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          style={{ flex: 1 }}
-                          onClick={() => setCompletingPlan(plan)}
-                        >
-                          <CheckCircle2 size={15} />
-                          Marquer comme fait
-                        </button>
-                      </div>
-                    ) : null}
-                  </article>
-                )
-              })}
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )}
         </>
@@ -461,7 +561,12 @@ export function PotsView({
         <>
           <h2 className="sr-only">Inventaire des pots et accessoires</h2>
           <div className="toolbar-row">
-            <div className="filter-row">
+            <div
+              className="filter-row"
+              style={{ flex: 1, minWidth: 0 }}
+              role="group"
+              aria-label="Filtrer par catégorie"
+            >
               {(
                 [
                   ['all', 'Tous'],
@@ -474,6 +579,7 @@ export function PotsView({
                   key={val}
                   type="button"
                   className={`filter-pill ${categoryFilter === val ? 'active' : ''}`}
+                  aria-pressed={categoryFilter === val}
                   onClick={() => setCategoryFilter(val)}
                 >
                   {label}
@@ -485,35 +591,30 @@ export function PotsView({
               className="btn btn-primary btn-sm"
               onClick={() => {
                 setEditingItem(null)
+                setItemDefaultStatus('available')
                 setShowItemModal(true)
               }}
             >
-              <Plus size={15} />
+              <Plus size={15} aria-hidden="true" />
               Article
             </button>
           </div>
 
-          <section className="section-block">
-            <div className="section-header">
-              <h3 className="section-title">
-                À acheter
-                <span
-                  className={`count-pill ${toBuyItems.length > 0 ? 'attention' : ''}`}
-                >
-                  {toBuyItems.length}
+          {totalToBuyCount > 0 ? (
+            <button
+              type="button"
+              className="pots-shopping-link-banner"
+              onClick={() => setSubTab('shopping')}
+            >
+              <span className="pots-shopping-link-main">
+                <ShoppingBag size={15} aria-hidden="true" />
+                <span>
+                  {totalToBuyCount}{' '}
+                  {totalToBuyCount > 1 ? 'articles' : 'article'} dans Achats →
                 </span>
-              </h3>
-            </div>
-            {toBuyItems.length === 0 ? (
-              <div className="empty-state" style={{ padding: 14 }}>
-                <p>Aucun article à acheter dans cette catégorie.</p>
-              </div>
-            ) : (
-              <div className="cards-grid">
-                {toBuyItems.map(renderInventoryCard)}
-              </div>
-            )}
-          </section>
+              </span>
+            </button>
+          ) : null}
 
           <section className="section-block">
             <div className="section-header">
@@ -524,7 +625,7 @@ export function PotsView({
             </div>
             {availableItems.length === 0 ? (
               <div className="empty-state" style={{ padding: 14 }}>
-                <p>Aucun article disponible enregistré.</p>
+                <p>Aucun article disponible enregistré dans cette catégorie.</p>
               </div>
             ) : (
               <div className="cards-grid">
@@ -534,26 +635,26 @@ export function PotsView({
           </section>
 
           {usedItems.length > 0 ? (
-            <section className="section-block">
-              <div className="section-header">
-                <h3 className="section-title">
-                  Utilisés lors d’un rempotage
-                  <span className="count-pill">{usedItems.length}</span>
-                </h3>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  onClick={() => setShowUsedItems((p) => !p)}
-                >
-                  {showUsedItems ? 'Masquer' : 'Afficher'}
-                </button>
-              </div>
+            <div className="rhythm-group">
+              <button
+                type="button"
+                className="rhythm-later-toggle"
+                aria-expanded={showUsedItems}
+                onClick={() => setShowUsedItems((p) => !p)}
+              >
+                <span>Utilisés ({usedItems.length})</span>
+                <ChevronDown
+                  size={16}
+                  aria-hidden="true"
+                  className={`rhythm-later-chevron ${showUsedItems ? 'rotated' : ''}`}
+                />
+              </button>
               {showUsedItems ? (
                 <div className="cards-grid">
                   {usedItems.map(renderInventoryCard)}
                 </div>
               ) : null}
-            </section>
+            </div>
           ) : null}
         </>
       ) : null}
@@ -571,10 +672,11 @@ export function PotsView({
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setEditingItem(null)
+                  setItemDefaultStatus('to_buy')
                   setShowItemModal(true)
                 }}
               >
-                <Plus size={15} />
+                <Plus size={15} aria-hidden="true" />
                 Ajouter
               </button>
               <button
@@ -583,7 +685,7 @@ export function PotsView({
                 disabled={shoppingByCategory.length === 0}
                 onClick={() => void handleCopyShoppingList()}
               >
-                <Copy size={15} />
+                <Copy size={15} aria-hidden="true" />
                 Copier
               </button>
             </div>
@@ -595,6 +697,7 @@ export function PotsView({
                 size={26}
                 color="var(--green)"
                 style={{ marginBottom: 6 }}
+                aria-hidden="true"
               />
               <h3>Liste d’achats vide</h3>
               <p>
@@ -607,7 +710,10 @@ export function PotsView({
               {shoppingByCategory.map((section) => (
                 <div key={section.category} className="shopping-group-card">
                   <div className="shopping-group-header">
-                    {potCategoryPlural(section.category)}
+                    <span>{potCategoryPlural(section.category)}</span>
+                    <span className="shopping-group-total">
+                      {section.groups.reduce((sum, g) => sum + g.totalQty, 0)}
+                    </span>
                   </div>
                   {section.groups.map((g) => (
                     <div
@@ -641,7 +747,7 @@ export function PotsView({
                           }
                         }}
                       >
-                        <Check size={14} />
+                        <Check size={14} aria-hidden="true" />
                         Acheté
                       </button>
                     </div>
@@ -657,6 +763,7 @@ export function PotsView({
         open={showItemModal}
         item={editingItem}
         plants={plants}
+        defaultStatus={itemDefaultStatus}
         onClose={() => setShowItemModal(false)}
         onSave={(vals) => onSavePotItem(editingItem?.id ?? null, vals)}
         onDelete={onDeletePotItem}

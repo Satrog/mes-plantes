@@ -507,6 +507,7 @@ export function App() {
             : null
         }
         events={app.events}
+        repottings={app.repottings}
         onClose={() => setSelectedPlantId(null)}
         onEdit={(plant) => {
           setEditingPlant(plant)
@@ -524,6 +525,10 @@ export function App() {
           setSelectedPlantId(null)
           setPlantsViewMode('guide')
           setActiveTab('plants')
+        }}
+        onOpenPots={() => {
+          setSelectedPlantId(null)
+          setActiveTab('pots')
         }}
       />
 
