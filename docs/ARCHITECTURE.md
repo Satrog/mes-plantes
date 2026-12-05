@@ -23,6 +23,7 @@ mes-plantes/
 │   │   ├── BotanicalArtwork.tsx # Silhouettes de feuilles SVG + 4 illustrations d'entretien
 │   │   ├── BottomSheet.tsx      # Feuille mobile / modale centrée desktop
 │   │   ├── CareAccordions.tsx   # Accordéons « Ta plante au quotidien » & « SOS »
+│   │   ├── CommitActivityWidget.tsx # Widget pied de page repliable des derniers commits admin (hybride build + GitHub)
 │   │   ├── PlantAvatar.tsx      # Photo utilisateur ou illustration botanique dédiée
 │   │   ├── PlantDetailModal.tsx # Fiche plante (Suivi & historique + Fiche d'entretien)
 │   │   ├── PlantFormModal.tsx   # Création/édition de fiche + upload/compression photo

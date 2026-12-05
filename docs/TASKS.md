@@ -12,6 +12,12 @@
 | `FE-1` | `04-frontend` | Intégrer écrans Aujourd’hui, Plantes, Pots, Fiches d’entretien, Guide SOS et heure du dernier commit | `UI-1`, `BE-1` | `Terminé` | Build + lint 0 erreur, déployé sur Vercel |
 | `QA-1` | `05-qa-tester` | Vérifier parcours critiques iPhone 12, hors ligne Service Worker, export/import et layout PC | `FE-1` | `Terminé` | Tous parcours validés en navigateur |
 | `SEO-1` | `06-seo-copy` | Vérifier micro-copy française, balises meta/OpenGraph et accessibilité (`alt`, titres, WCAG AA) | `FE-1` | `Terminé` | Balises OpenGraph/Twitter, Fraunces serif, contrastes AA, cibles `≥ 44px`, focus trap & tests unitaires validés |
+| `FE-2` | `04-frontend` | Réintégrer le widget pied de page repliable de suivi des derniers commits admin (hybride build + GitHub) sur V1.3 | `FE-1` | `Terminé` | `oxlint` 0 erreur, tests unitaires dédiés verts, build prod + SW OK |
+| `UX-2` | `ux-ia-architect` | Auditer l’architecture d’info : distinction visuelle claire des interfaces + vue rythmes Quotidien / Hebdo / Saisonnier | `FE-2` | `À faire` | Plan actionnable validé : `< 3 s` pour savoir où aller et où l’on en est |
+| `UI-2` | `ui-design-craftsman` | Signatures visuelles distinctes par onglet, cartes plus scannables et micro-interactions « Herbier Doux » | `UX-2` | `À faire` | Contraste WCAG AA+, cibles `≥ 44px`, 0 scroll horizontal `360/390/1280` |
+| `BOT-2` | `botanical-interactive-expert` | Transformer fiches d’entretien et Guide SOS en expériences interactives (diagnostic guidé par symptôme, jauges visuelles, 0 mur de texte) | `UX-2` | `À faire` | Diagnostic interactif + repères visuels rapides sur les 18 espèces |
+| `PERF-2` | `frontend-perf-engineer` | Intégrer les vues V2 et optimiser le bundle (code-splitting / lazy-loading) sans régression hors ligne | `UI-2`, `BOT-2` | `À faire` | Chunk principal allégé, fluidité 60 fps, IndexedDB + SW + Firebase intacts |
+| `QA-2` | `qa-ux-verifier` | Valider lint, Vitest, Playwright (`360/390/1280`), a11y et rapidité des parcours quotidiens/hebdomadaires | `PERF-2` | `À faire` | 100 % tests verts et parcours quotidiens validés en 1–2 taps |
 
 ---
 
@@ -19,6 +25,7 @@
 
 - **V1.2 (`ARCH-1` / `UI-1` / `BE-1` / `FE-1` / `QA-1`) :** Application « Mes plantes » en ligne sur `https://mes-plantes-tan.vercel.app` (dépôt `Satrog/mes-plantes`). Stockage local IndexedDB + Service Worker hors ligne + synchro cloud Firebase (`la-vie-de-mes-plantes`, `firestore.rules` déployées) + Herbier botanique, fiches d’entretien, Guide SOS et layout responsive PC/iPhone 12.
 - **V1.3 (`M1` / `M2` / `M3` / `SEO-1`) :** Architecture modularisée (`src/hooks/*`), synchro cloud non destructive avec résolution de conflits, 18 illustrations SVG botaniques représentatives par espèce, direction artistique « Herbier Doux & Lumière Naturelle » (`Fraunces`, palette parchemin/canopée), accessibilité WCAG AA (`≥ 44px`, `:focus-visible`, focus trap `BottomSheet`, `prefers-reduced-motion`), balises OpenGraph/Twitter et suite de tests Vitest/Playwright.
+- **`FE-2` & préparation Escouade V2 :** Réintégration de `src/components/CommitActivityWidget.tsx` sur V1.3 (`vite.config.ts`, `vitest.config.ts`, `src/App.tsx`, `src/styles/app.css`, `tests/unit/commitActivityWidget.test.tsx`). Préparation des 5 sous-agents V2 (`ux-ia-architect`, `botanical-interactive-expert`, `ui-design-craftsman`, `frontend-perf-engineer`, `qa-ux-verifier`) et du workflow `.agent/workflows/07-ux-botanical-squad.md`.
 
 ---
 

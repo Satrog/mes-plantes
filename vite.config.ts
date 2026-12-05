@@ -4,27 +4,106 @@ import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
-function readGitMetadata(): { commitDate: string; commitSha: string } {
+const GITHUB_REPO = 'Satrog/mes-plantes'
+
+interface BuildCommitEntry {
+  sha: string
+  shortSha: string
+  author: string
+  date: string
+  message: string
+  url: string
+}
+
+function readGitMetadata(): {
+  commitDate: string
+  commitSha: string
+  recentCommits: BuildCommitEntry[]
+} {
   let commitDate = ''
   let commitSha = (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7)
+  let recentCommits: BuildCommitEntry[] = []
 
   try {
-    commitDate = execSync('git log -1 --format=%cI', {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim()
+    const rawLog = execSync(
+      'git log -n 8 --format=%H%x1f%h%x1f%an%x1f%cI%x1f%s%x1e',
+      {
+        encoding: 'utf-8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      },
+    )
+    recentCommits = rawLog
+      .split('\x1e')
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .map((entry) => {
+        const [sha = '', shortSha = '', author = '', date = '', message = ''] =
+          entry.split('\x1f')
+        const cleanSha = sha.trim()
+        const cleanShort = (shortSha || cleanSha.slice(0, 7)).trim()
+        return {
+          sha: cleanSha || cleanShort,
+          shortSha: cleanShort,
+          author: author.trim() || 'Admin',
+          date: date.trim(),
+          message: message.trim() || 'Mise à jour',
+          url: cleanSha
+            ? `https://github.com/${GITHUB_REPO}/commit/${cleanSha}`
+            : `https://github.com/${GITHUB_REPO}/commits/main`,
+        }
+      })
+      .filter((item) => Boolean(item.shortSha))
   } catch {
     // Fallback below if git is unavailable
   }
 
-  if (!commitSha) {
+  if (recentCommits.length > 0) {
+    commitDate = recentCommits[0].date
+    if (!commitSha) {
+      commitSha = recentCommits[0].shortSha
+    }
+  } else {
     try {
-      commitSha = execSync('git rev-parse --short HEAD', {
+      commitDate = execSync('git log -1 --format=%cI', {
         encoding: 'utf-8',
         stdio: ['ignore', 'pipe', 'ignore'],
       }).trim()
     } catch {
-      // Optional
+      // Fallback below if git is unavailable
+    }
+
+    if (!commitSha) {
+      try {
+        commitSha = execSync('git rev-parse --short HEAD', {
+          encoding: 'utf-8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim()
+      } catch {
+        // Optional
+      }
+    }
+
+    if (!commitDate) {
+      commitDate = new Date().toISOString()
+    }
+
+    if (commitSha) {
+      const fullSha = process.env.VERCEL_GIT_COMMIT_SHA ?? commitSha
+      const fallbackMessage =
+        (process.env.VERCEL_GIT_COMMIT_MESSAGE ?? '').split('\n')[0]?.trim() ||
+        'Dernière mise à jour déployée'
+      const fallbackAuthor =
+        (process.env.VERCEL_GIT_COMMIT_AUTHOR_NAME ?? '').trim() || 'Admin'
+      recentCommits = [
+        {
+          sha: fullSha,
+          shortSha: commitSha,
+          author: fallbackAuthor,
+          date: commitDate,
+          message: fallbackMessage,
+          url: `https://github.com/${GITHUB_REPO}/commit/${fullSha}`,
+        },
+      ]
     }
   }
 
@@ -32,7 +111,7 @@ function readGitMetadata(): { commitDate: string; commitSha: string } {
     commitDate = new Date().toISOString()
   }
 
-  return { commitDate, commitSha }
+  return { commitDate, commitSha, recentCommits }
 }
 
 function mesPlantesPwaPlugin(): Plugin {
@@ -152,5 +231,7 @@ export default defineConfig({
   define: {
     __APP_COMMIT_DATE__: JSON.stringify(gitMeta.commitDate),
     __APP_COMMIT_SHA__: JSON.stringify(gitMeta.commitSha),
+    __APP_RECENT_COMMITS__: JSON.stringify(gitMeta.recentCommits),
+    __APP_GITHUB_REPO__: JSON.stringify(GITHUB_REPO),
   },
 })

@@ -12,6 +12,7 @@ import {
   FirstCheckDateModal,
   PostponeCheckModal,
 } from './components/ActionModals'
+import { CommitActivityWidget } from './components/CommitActivityWidget'
 import { PlantDetailModal } from './components/PlantDetailModal'
 import { PlantFormModal } from './components/PlantFormModal'
 import { PlantsView, type PlantsSubView } from './components/PlantsView'
@@ -366,6 +367,7 @@ export function App() {
                 onNotify={(msg) => showToast(msg)}
               />
             ) : null}
+            <CommitActivityWidget isOffline={cloud.isOffline} />
           </>
         )}
       </main>
