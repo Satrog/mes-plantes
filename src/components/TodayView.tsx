@@ -20,6 +20,7 @@ import {
   formatShortDate,
   getTodayParis,
 } from '../utils/dates'
+import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
 
 interface TodayViewProps {
@@ -477,6 +478,8 @@ export function TodayView({
           ) : null}
         </section>
       ) : null}
+
+      <CareRhythmChecklist plants={activePlants} variant="compact" />
     </>
   )
 }

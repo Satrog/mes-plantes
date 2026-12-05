@@ -5,6 +5,9 @@ import {
   SOS_ACCORDIONS,
   type GuideAccordionItem,
 } from '../data/careGuides'
+import type { Plant } from '../types/models'
+import { CareRhythmChecklist } from './CareRhythmChecklist'
+import { InteractiveSosDiagnostic } from './InteractiveSosDiagnostic'
 
 interface AccordionSectionProps {
   title: string
@@ -74,23 +77,63 @@ function AccordionGroup({
   )
 }
 
-export function CareAccordions() {
+interface CareAccordionsProps {
+  plants?: Plant[]
+  onSoilHumid?: (plant: Plant) => void
+}
+
+export function CareAccordions({
+  plants = [],
+  onSoilHumid,
+}: CareAccordionsProps) {
+  const [showMoreGuides, setShowMoreGuides] = useState(false)
+
   return (
-    <div className="guide-columns">
-      <AccordionGroup
-        title="Ta plante au quotidien"
-        subtitle="Les bons réflexes simples pour garder un terreau sain"
-        icon="daily"
-        items={DAILY_CARE_ACCORDIONS}
-        variant="green"
-      />
-      <AccordionGroup
-        title="Que se passe-t-il ? (SOS)"
-        subtitle="Identifier vite un symptôme et réagir sans stress"
-        icon="sos"
-        items={SOS_ACCORDIONS}
-        variant="terracotta"
-      />
+    <div className="guide-interactive-stack">
+      <div className="guide-interactive-grid">
+        <InteractiveSosDiagnostic plants={plants} onSoilHumid={onSoilHumid} />
+        <CareRhythmChecklist plants={plants} variant="full" />
+      </div>
+
+      <section className="guide-more-shell" aria-label="Fiches détaillées">
+        <button
+          type="button"
+          className="guide-more-toggle"
+          aria-expanded={showMoreGuides}
+          onClick={() => setShowMoreGuides((prev) => !prev)}
+        >
+          <span className="guide-more-toggle-main">
+            <BookOpen size={16} aria-hidden="true" />
+            <span>Pour aller plus loin · Fiches détaillées</span>
+          </span>
+          <ChevronDown
+            size={17}
+            aria-hidden="true"
+            className={`accordion-chevron ${showMoreGuides ? 'rotated' : ''}`}
+          />
+        </button>
+
+        {showMoreGuides ? (
+          <div className="guide-more-panel">
+            <div className="guide-columns">
+              <AccordionGroup
+                title="Ta plante au quotidien"
+                subtitle="Les bons réflexes simples pour garder un terreau sain"
+                icon="daily"
+                items={DAILY_CARE_ACCORDIONS}
+                variant="green"
+              />
+              <AccordionGroup
+                title="Que se passe-t-il ? (SOS)"
+                subtitle="Identifier vite un symptôme et réagir sans stress"
+                icon="sos"
+                items={SOS_ACCORDIONS}
+                variant="terracotta"
+              />
+            </div>
+          </div>
+        ) : null}
+      </section>
     </div>
   )
 }

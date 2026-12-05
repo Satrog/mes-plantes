@@ -291,4 +291,43 @@ describe('careGuides catalog & species matching', () => {
     expect(genericGuide.artwork).toBe('generic')
     expect(genericGuide.family).toBe('Plante d’intérieur')
   })
+
+  it('provides structured gauges, safety badges, soilDryCue and quickRhythm (<= 55 chars) for all 18 species', () => {
+    for (const key of ARTWORK_KEYS) {
+      const guide = getCareGuideForPlant({
+        id: `species-${key}`,
+        name: key,
+        botanicalName: '',
+        illustrationKey: key,
+      })
+
+      expect([1, 2, 3]).toContain(guide.waterLevel)
+      expect([1, 2, 3]).toContain(guide.lightLevel)
+      expect([1, 2, 3]).toContain(guide.humidityLevel)
+      expect(['safe', 'toxic', 'spines']).toContain(guide.safetyBadge)
+      expect(guide.soilDryCue.trim().length).toBeGreaterThan(0)
+      expect(guide.soilDryCue.length).toBeLessThanOrEqual(30)
+
+      expect(guide.quickRhythm.daily.trim().length).toBeGreaterThan(0)
+      expect(guide.quickRhythm.daily.length).toBeLessThanOrEqual(55)
+      expect(guide.quickRhythm.weekly.trim().length).toBeGreaterThan(0)
+      expect(guide.quickRhythm.weekly.length).toBeLessThanOrEqual(55)
+      expect(guide.quickRhythm.seasonal.trim().length).toBeGreaterThan(0)
+      expect(guide.quickRhythm.seasonal.length).toBeLessThanOrEqual(55)
+
+      if (guide.safetyBadge === 'safe') {
+        expect(guide.petFriendly).toBe(true)
+      }
+      if (key === 'cactus') {
+        expect(guide.safetyBadge).toBe('spines')
+      }
+    }
+  })
+
+  it('keeps the pets-safety accordion accurate regardless of collection size', async () => {
+    const { DAILY_CARE_ACCORDIONS } = await import('../../src/data/careGuides')
+    const petsItem = DAILY_CARE_ACCORDIONS.find((item) => item.id === 'pets-safety')
+    expect(petsItem).toBeDefined()
+    expect(petsItem?.summary).not.toMatch(/Parmi vos 5 fiches de départ/i)
+  })
 })

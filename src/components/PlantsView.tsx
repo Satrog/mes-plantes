@@ -24,6 +24,7 @@ import {
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { CareAccordions } from './CareAccordions'
 import { PlantAvatar } from './PlantAvatar'
+import { PlantQuickGauges } from './PlantQuickGauges'
 
 export type PlantsSubView = 'cards' | 'recap' | 'guide'
 
@@ -364,6 +365,7 @@ export function PlantsView({
                         </span>
                       ) : null}
                     </div>
+                    <PlantQuickGauges plant={plant} variant="micro" />
                     <div
                       className={`botanical-tile-pill ${status.isDue ? 'due' : ''}`}
                     >
@@ -531,7 +533,7 @@ export function PlantsView({
       ) : (
         <>
           <h2 className="sr-only">Guide d’entretien et SOS</h2>
-          <CareAccordions />
+          <CareAccordions plants={activePlants} />
         </>
       )}
     </>

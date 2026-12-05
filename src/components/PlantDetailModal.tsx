@@ -2,6 +2,7 @@ import {
   Archive,
   ArchiveRestore,
   BookOpen,
+  ChevronDown,
   Droplets,
   GlassWater,
   PawPrint,
@@ -29,7 +30,9 @@ import {
   CareSpotIllustration,
 } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
+import { InteractiveSosDiagnostic } from './InteractiveSosDiagnostic'
 import { PlantAvatar } from './PlantAvatar'
+import { PlantQuickGauges } from './PlantQuickGauges'
 
 interface PlantDetailModalProps {
   plant: Plant | null
@@ -88,7 +91,10 @@ function PlantDetailContent({
   onAddManualEvent,
   onOpenCareGuide,
 }: PlantDetailContentProps) {
-  const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
+  const [detailTab, setDetailTab] = useState<'tracking' | 'guide' | 'sos'>(
+    'tracking',
+  )
+  const [showGuideDetails, setShowGuideDetails] = useState(false)
   const [showManualAdd, setShowManualAdd] = useState(false)
   const [manualType, setManualType] = useState<PlantEvent['type']>('watered')
   const [manualDate, setManualDate] = useState(getTodayParis())
@@ -209,6 +215,15 @@ function PlantDetailContent({
           onClick={() => setDetailTab('guide')}
         >
           Fiche d’entretien
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={detailTab === 'sos'}
+          className={`segmented-btn ${detailTab === 'sos' ? 'active' : ''}`}
+          onClick={() => setDetailTab('sos')}
+        >
+          SOS
         </button>
       </div>
 
@@ -423,94 +438,118 @@ function PlantDetailContent({
             )}
           </div>
         </>
-      ) : (
-        /* Editorial Care Guide Tab inspired by botanical fiches d'entretien */
+      ) : detailTab === 'guide' ? (
+        /* Interactive 10-second Quick Gauges + Collapsible Editorial Details */
         <div className="form-stack" style={{ gap: 14 }}>
-          <div className="botanist-story-card">
-            <div className="botanist-story-badge">
-              <Sparkles size={13} aria-hidden="true" />
-              Repères botaniques (à adapter à votre appartement)
+          <PlantQuickGauges plant={plant} variant="full" />
+
+          <button
+            type="button"
+            className="detail-expand-toggle"
+            aria-expanded={showGuideDetails}
+            onClick={() => setShowGuideDetails((prev) => !prev)}
+          >
+            <span>
+              {showGuideDetails
+                ? 'Masquer les détails'
+                : 'Voir les détails (exposition, arrosage, identité)'}
+            </span>
+            <ChevronDown
+              size={17}
+              aria-hidden="true"
+              className={`accordion-chevron ${showGuideDetails ? 'rotated' : ''}`}
+            />
+          </button>
+
+          {showGuideDetails ? (
+            <div className="form-stack" style={{ gap: 12 }}>
+              <div className="botanist-story-card">
+                <div className="botanist-story-badge">
+                  <Sparkles size={13} aria-hidden="true" />
+                  Repères botaniques (à adapter à votre appartement)
+                </div>
+                <p className="botanist-story-text">{guide.story}</p>
+                <div className="meta-row" style={{ marginTop: 8 }}>
+                  <span className="chip chip-green">{guide.wateringPace}</span>
+                  <span className="chip">
+                    <Thermometer size={11} aria-hidden="true" />
+                    {guide.temperature}
+                  </span>
+                </div>
+              </div>
+
+              {/* The 4 signature illustrated care blocks */}
+              <div className="care-blocks-stack">
+                <article className="care-block-card">
+                  <CareSpotIllustration kind="exposition" />
+                  <div className="care-block-body">
+                    <h3 className="care-block-heading">EXPOSITION</h3>
+                    <p className="care-block-text">{guide.exposition}</p>
+                  </div>
+                </article>
+
+                <article className="care-block-card">
+                  <CareSpotIllustration kind="arrosage" />
+                  <div className="care-block-body">
+                    <h3 className="care-block-heading">ARROSAGE</h3>
+                    <p className="care-block-text">{guide.arrosage}</p>
+                    <p className="care-block-tip">
+                      <strong>Conseil :</strong> {guide.arrosageTip}
+                    </p>
+                  </div>
+                </article>
+
+                <article className="care-block-card">
+                  <CareSpotIllustration kind="rempotage" />
+                  <div className="care-block-body">
+                    <h3 className="care-block-heading">REMPOTAGE</h3>
+                    <p className="care-block-text">{guide.rempotage}</p>
+                  </div>
+                </article>
+
+                <article className="care-block-card">
+                  <CareSpotIllustration kind="engrais" />
+                  <div className="care-block-body">
+                    <h3 className="care-block-heading">ENGRAIS</h3>
+                    <p className="care-block-text">{guide.engrais}</p>
+                  </div>
+                </article>
+              </div>
+
+              {/* Botanical Identity Spec Sheet */}
+              <div className="card">
+                <h3 className="care-block-heading" style={{ marginBottom: 10 }}>
+                  IDENTITÉ BOTANIQUE
+                </h3>
+                <dl className="botanical-spec-list">
+                  <div className="spec-row">
+                    <dt>Nom scientifique</dt>
+                    <dd>{plant.botanicalName || 'Non renseigné'}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Famille</dt>
+                    <dd>{guide.family}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Origine</dt>
+                    <dd>{guide.origin}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Hygrométrie</dt>
+                    <dd>{guide.humidity}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Substrat conseillé</dt>
+                    <dd>{guide.substrate}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Animaux</dt>
+                    <dd>{guide.toxicityLabel}</dd>
+                  </div>
+                </dl>
+              </div>
             </div>
-            <p className="botanist-story-text">{guide.story}</p>
-            <div className="meta-row" style={{ marginTop: 8 }}>
-              <span className="chip chip-green">{guide.wateringPace}</span>
-              <span className="chip">
-                <Thermometer size={11} aria-hidden="true" />
-                {guide.temperature}
-              </span>
-            </div>
-          </div>
-
-          {/* The 4 signature illustrated care blocks */}
-          <div className="care-blocks-stack">
-            <article className="care-block-card">
-              <CareSpotIllustration kind="exposition" />
-              <div className="care-block-body">
-                <h3 className="care-block-heading">EXPOSITION</h3>
-                <p className="care-block-text">{guide.exposition}</p>
-              </div>
-            </article>
-
-            <article className="care-block-card">
-              <CareSpotIllustration kind="arrosage" />
-              <div className="care-block-body">
-                <h3 className="care-block-heading">ARROSAGE</h3>
-                <p className="care-block-text">{guide.arrosage}</p>
-                <p className="care-block-tip">
-                  <strong>Conseil :</strong> {guide.arrosageTip}
-                </p>
-              </div>
-            </article>
-
-            <article className="care-block-card">
-              <CareSpotIllustration kind="rempotage" />
-              <div className="care-block-body">
-                <h3 className="care-block-heading">REMPOTAGE</h3>
-                <p className="care-block-text">{guide.rempotage}</p>
-              </div>
-            </article>
-
-            <article className="care-block-card">
-              <CareSpotIllustration kind="engrais" />
-              <div className="care-block-body">
-                <h3 className="care-block-heading">ENGRAIS</h3>
-                <p className="care-block-text">{guide.engrais}</p>
-              </div>
-            </article>
-          </div>
-
-          {/* Botanical Identity Spec Sheet */}
-          <div className="card">
-            <h3 className="care-block-heading" style={{ marginBottom: 10 }}>
-              IDENTITÉ BOTANIQUE
-            </h3>
-            <dl className="botanical-spec-list">
-              <div className="spec-row">
-                <dt>Nom scientifique</dt>
-                <dd>{plant.botanicalName || 'Non renseigné'}</dd>
-              </div>
-              <div className="spec-row">
-                <dt>Famille</dt>
-                <dd>{guide.family}</dd>
-              </div>
-              <div className="spec-row">
-                <dt>Origine</dt>
-                <dd>{guide.origin}</dd>
-              </div>
-              <div className="spec-row">
-                <dt>Hygrométrie</dt>
-                <dd>{guide.humidity}</dd>
-              </div>
-              <div className="spec-row">
-                <dt>Substrat conseillé</dt>
-                <dd>{guide.substrate}</dd>
-              </div>
-              <div className="spec-row">
-                <dt>Animaux</dt>
-                <dd>{guide.toxicityLabel}</dd>
-              </div>
-            </dl>
-          </div>
+          ) : null}
 
           <button
             type="button"
@@ -520,6 +559,23 @@ function PlantDetailContent({
             <BookOpen size={16} aria-hidden="true" />
             Voir le guide SOS général →
           </button>
+        </div>
+      ) : (
+        <div className="form-stack" style={{ gap: 14 }}>
+          <InteractiveSosDiagnostic
+            lockedPlant={plant}
+            onSoilHumid={!plant.archived ? onSoilHumid : undefined}
+          />
+          {onOpenCareGuide ? (
+            <button
+              type="button"
+              className="btn btn-secondary btn-block"
+              onClick={() => onOpenCareGuide()}
+            >
+              <BookOpen size={16} aria-hidden="true" />
+              Voir le guide SOS général →
+            </button>
+          ) : null}
         </div>
       )}
     </>
