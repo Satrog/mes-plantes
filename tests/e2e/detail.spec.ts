@@ -23,6 +23,8 @@ test.describe('F-Detail — Fiche plante, historique manuel & Guide SOS', () => 
     ).toBeVisible()
 
     await dialog.getByRole('tab', { name: 'Fiche d’entretien' }).click()
+    await expect(dialog.getByText('En 10 secondes')).toBeVisible()
+    await dialog.getByRole('button', { name: /Voir les détails/i }).click()
     await expect(dialog.getByRole('heading', { name: 'EXPOSITION' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'ARROSAGE' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: 'REMPOTAGE' })).toBeVisible()
@@ -113,6 +115,8 @@ test.describe('F-Detail — Fiche plante, historique manuel & Guide SOS', () => 
     await gotoApp(page)
     await navigateToTab(page, 'plants')
     await page.getByRole('tab', { name: 'Guide SOS' }).click()
+    await expect(page.getByRole('heading', { name: 'Quel signe vois-tu ?' })).toBeVisible()
+    await page.getByRole('button', { name: /Pour aller plus loin/i }).click()
 
     const fingerBtn = page.getByRole('button', { name: /Tester le terreau au doigt/ })
     await expect(fingerBtn).toHaveAttribute('aria-expanded', 'false')
@@ -122,7 +126,9 @@ test.describe('F-Detail — Fiche plante, historique manuel & Guide SOS', () => 
     await fingerBtn.click()
     await expect(fingerBtn).toHaveAttribute('aria-expanded', 'false')
 
-    const yellowBtn = page.getByRole('button', { name: /Feuilles jaunes/ })
+    const yellowBtn = page
+      .locator('.guide-more-panel')
+      .getByRole('button', { name: 'Feuilles jaunes', exact: true })
     await yellowBtn.click()
     await expect(yellowBtn).toHaveAttribute('aria-expanded', 'true')
     await expect(page.getByText('sénescence')).toBeVisible()
@@ -146,7 +152,7 @@ test.describe('F-Detail — Fiche plante, historique manuel & Guide SOS', () => 
     await expect(
       page.getByRole('tab', { name: 'Guide SOS' }),
     ).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('heading', { name: 'Que se passe-t-il ? (SOS)' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Quel signe vois-tu ?' })).toBeVisible()
   })
 
   test('@tier2 @m1 masque les actions rapides pour une plante archivée dans sa fiche', async ({

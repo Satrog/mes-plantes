@@ -39,8 +39,11 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(page.getByRole('button', { name: 'Copier le récap' })).toBeEnabled()
     await expect(page.getByRole('heading', { level: 3, name: 'Emplacement à définir' })).toBeVisible()
 
-    // Guide SOS
+    // Guide SOS (V2 : diagnostic interactif + rythmes d’entretien + fiches détaillées repliables)
     await modeTabs.getByRole('tab', { name: 'Guide SOS' }).click()
+    await expect(page.getByRole('heading', { name: 'Quel signe vois-tu ?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Rythmes d’entretien' })).toBeVisible()
+    await page.getByRole('button', { name: /Pour aller plus loin/i }).click()
     await expect(page.getByRole('heading', { name: 'Ta plante au quotidien' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Que se passe-t-il ? (SOS)' })).toBeVisible()
   })
@@ -169,6 +172,8 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(detail.locator('img')).toHaveCount(0)
     await expect(detail.locator('.plant-detail-stage svg')).toBeVisible()
     await detail.getByRole('tab', { name: 'Fiche d’entretien' }).click()
+    await expect(detail).toContainText('En 10 secondes')
+    await detail.getByRole('button', { name: /Voir les détails/i }).click()
     await expect(detail).toContainText(/Orchidacées/i)
   })
 
@@ -189,6 +194,7 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(detail.locator('.plant-detail-stage svg')).toBeVisible()
     await detail.getByRole('tab', { name: 'Fiche d’entretien' }).click()
     await expect(detail).toContainText('Monstera deliciosa')
+    await detail.getByRole('button', { name: /Voir les détails/i }).click()
     await expect(detail).toContainText('Aracées')
   })
 

@@ -10,7 +10,7 @@ import {
   Sprout,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant, PotItem, RepottingPlan } from '../types/models'
 import {
@@ -76,43 +76,68 @@ export function TodayView({
   }
 
   const today = getTodayParis()
-  const activePlants = plants.filter((p) => !p.archived)
 
-  const duePlants = activePlants
-    .filter((p) => !p.nextCheckDate || p.nextCheckDate <= today)
-    .sort((a, b) => {
-      if (!a.nextCheckDate && b.nextCheckDate) return -1
-      if (a.nextCheckDate && !b.nextCheckDate) return 1
-      if (a.nextCheckDate && b.nextCheckDate) {
-        const cmp = a.nextCheckDate.localeCompare(b.nextCheckDate)
-        if (cmp !== 0) return cmp
-      }
-      return a.name.localeCompare(b.name, 'fr')
-    })
+  const {
+    activePlants,
+    duePlants,
+    upcomingPlants,
+    thisWeekPlants,
+    laterPlants,
+  } = useMemo(() => {
+    const active = plants.filter((p) => !p.archived)
 
-  const upcomingPlants = activePlants
-    .filter((p) => p.nextCheckDate && p.nextCheckDate > today)
-    .sort((a, b) => {
-      const cmp = (a.nextCheckDate ?? '').localeCompare(b.nextCheckDate ?? '')
-      return cmp !== 0 ? cmp : a.name.localeCompare(b.name, 'fr')
-    })
+    const due = active
+      .filter((p) => !p.nextCheckDate || p.nextCheckDate <= today)
+      .sort((a, b) => {
+        if (!a.nextCheckDate && b.nextCheckDate) return -1
+        if (a.nextCheckDate && !b.nextCheckDate) return 1
+        if (a.nextCheckDate && b.nextCheckDate) {
+          const cmp = a.nextCheckDate.localeCompare(b.nextCheckDate)
+          if (cmp !== 0) return cmp
+        }
+        return a.name.localeCompare(b.name, 'fr')
+      })
 
-  const thisWeekPlants = upcomingPlants.filter(
-    (p) => p.nextCheckDate && diffDays(today, p.nextCheckDate) <= 7,
-  )
-  const laterPlants = upcomingPlants.filter(
-    (p) => p.nextCheckDate && diffDays(today, p.nextCheckDate) > 7,
-  )
+    const upcoming = active
+      .filter((p) => p.nextCheckDate && p.nextCheckDate > today)
+      .sort((a, b) => {
+        const cmp = (a.nextCheckDate ?? '').localeCompare(b.nextCheckDate ?? '')
+        return cmp !== 0 ? cmp : a.name.localeCompare(b.name, 'fr')
+      })
 
-  const readyRepottingsCount = repottings.filter(
-    (r) => r.status === 'ready',
-  ).length
-  const openRepottingsCount = repottings.filter(
-    (r) => r.status !== 'done',
-  ).length
-  const toBuyCount = potItems
-    .filter((i) => i.status === 'to_buy')
-    .reduce((sum, i) => sum + i.quantity, 0)
+    const thisWeek = upcoming.filter(
+      (p) => p.nextCheckDate && diffDays(today, p.nextCheckDate) <= 7,
+    )
+    const later = upcoming.filter(
+      (p) => p.nextCheckDate && diffDays(today, p.nextCheckDate) > 7,
+    )
+
+    return {
+      activePlants: active,
+      duePlants: due,
+      upcomingPlants: upcoming,
+      thisWeekPlants: thisWeek,
+      laterPlants: later,
+    }
+  }, [plants, today])
+
+  const { readyRepottingsCount, openRepottingsCount, toBuyCount } = useMemo(() => {
+    let ready = 0
+    let open = 0
+    for (const r of repottings) {
+      if (r.status === 'ready') ready += 1
+      if (r.status !== 'done') open += 1
+    }
+    let toBuy = 0
+    for (const item of potItems) {
+      if (item.status === 'to_buy') toBuy += item.quantity
+    }
+    return {
+      readyRepottingsCount: ready,
+      openRepottingsCount: open,
+      toBuyCount: toBuy,
+    }
+  }, [repottings, potItems])
 
   const laterIsExpanded = showLater || thisWeekPlants.length === 0
 

@@ -6,18 +6,22 @@ import {
   SlidersHorizontal,
   WifiOff,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   EventEditModal,
   FirstCheckDateModal,
   PostponeCheckModal,
 } from './components/ActionModals'
 import { CommitActivityWidget } from './components/CommitActivityWidget'
-import { PlantDetailModal } from './components/PlantDetailModal'
-import { PlantFormModal } from './components/PlantFormModal'
-import { PlantsView, type PlantsSubView } from './components/PlantsView'
-import { PotsView } from './components/PotsView'
-import { SettingsModal } from './components/SettingsModal'
+import type { PlantsSubView } from './components/PlantsView'
 import { TodayView } from './components/TodayView'
 import { useCloudSync } from './hooks/useCloudSync'
 import { useModalHistory } from './hooks/useModalHistory'
@@ -25,6 +29,34 @@ import { usePlantsApp } from './hooks/usePlantsApp'
 import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
 import { addDays, formatHeaderDateParis } from './utils/dates'
+
+const loadPlantsView = () => import('./components/PlantsView')
+const loadPotsView = () => import('./components/PotsView')
+const loadPlantDetailModal = () => import('./components/PlantDetailModal')
+const loadPlantFormModal = () => import('./components/PlantFormModal')
+const loadSettingsModal = () => import('./components/SettingsModal')
+
+const PlantsView = lazy(() =>
+  loadPlantsView().then((m) => ({ default: m.PlantsView })),
+)
+const PotsView = lazy(() =>
+  loadPotsView().then((m) => ({ default: m.PotsView })),
+)
+const PlantDetailModal = lazy(() =>
+  loadPlantDetailModal().then((m) => ({ default: m.PlantDetailModal })),
+)
+const PlantFormModal = lazy(() =>
+  loadPlantFormModal().then((m) => ({ default: m.PlantFormModal })),
+)
+const SettingsModal = lazy(() =>
+  loadSettingsModal().then((m) => ({ default: m.SettingsModal })),
+)
+
+const VIEW_FALLBACK = (
+  <div className="empty-state" role="status" aria-live="polite">
+    <p>Chargement…</p>
+  </div>
+)
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today')
@@ -83,6 +115,30 @@ export function App() {
   useEffect(() => {
     mirrorCloudRef.current = cloud.mirrorCloud
   }, [cloud.mirrorCloud])
+
+  // Warm up deferred views/modals after initial paint while online so offline
+  // transitions and tab switches stay instantaneous even before SW activation.
+  useEffect(() => {
+    if (app.loading || typeof window === 'undefined') return
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
+
+    const prefetchAll = () => {
+      void loadPlantsView().catch(() => {})
+      void loadPotsView().catch(() => {})
+      void loadPlantDetailModal().catch(() => {})
+      void loadPlantFormModal().catch(() => {})
+      void loadSettingsModal().catch(() => {})
+      void import('./components/CareAccordions').catch(() => {})
+    }
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const idleId = window.requestIdleCallback(prefetchAll, { timeout: 1200 })
+      return () => window.cancelIdleCallback(idleId)
+    }
+
+    const timerId = window.setTimeout(prefetchAll, 200)
+    return () => window.clearTimeout(timerId)
+  }, [app.loading])
 
   const selectedPlant = useMemo(
     () => app.plants.find((p) => p.id === selectedPlantId) ?? null,
@@ -259,6 +315,8 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'plants' ? 'active' : ''}`}
                 aria-current={activeTab === 'plants' ? 'page' : undefined}
+                onMouseEnter={() => void loadPlantsView().catch(() => {})}
+                onFocus={() => void loadPlantsView().catch(() => {})}
                 onClick={() => setActiveTab('plants')}
               >
                 <Leaf size={17} />
@@ -269,6 +327,8 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'pots' ? 'active' : ''}`}
                 aria-current={activeTab === 'pots' ? 'page' : undefined}
+                onMouseEnter={() => void loadPotsView().catch(() => {})}
+                onFocus={() => void loadPotsView().catch(() => {})}
                 onClick={() => setActiveTab('pots')}
               >
                 <Package size={17} />
@@ -301,6 +361,8 @@ export function App() {
               <button
                 type="button"
                 className="icon-btn"
+                onMouseEnter={() => void loadSettingsModal().catch(() => {})}
+                onFocus={() => void loadSettingsModal().catch(() => {})}
                 onClick={() => setShowSettings(true)}
                 aria-label="Synchro, sauvegarde et aide iPhone"
               >
@@ -391,42 +453,46 @@ export function App() {
             ) : null}
 
             {activeTab === 'plants' ? (
-              <PlantsView
-                plants={app.plants}
-                photoUrls={cloud.photoUrls}
-                viewMode={plantsViewMode}
-                onViewModeChange={setPlantsViewMode}
-                onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
-                onAddPlant={() => {
-                  setEditingPlant(null)
-                  setShowPlantForm(true)
-                }}
-                onNotify={(msg) => showToast(msg)}
-              />
+              <Suspense fallback={VIEW_FALLBACK}>
+                <PlantsView
+                  plants={app.plants}
+                  photoUrls={cloud.photoUrls}
+                  viewMode={plantsViewMode}
+                  onViewModeChange={setPlantsViewMode}
+                  onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
+                  onAddPlant={() => {
+                    setEditingPlant(null)
+                    setShowPlantForm(true)
+                  }}
+                  onNotify={(msg) => showToast(msg)}
+                />
+              </Suspense>
             ) : null}
 
             {activeTab === 'pots' ? (
-              <PotsView
-                plants={app.plants}
-                potItems={app.potItems}
-                repottings={app.repottings}
-                onSavePotItem={(id, vals) => void app.handleSavePotItem(id, vals)}
-                onDeletePotItem={(id) => void app.handleDeletePotItem(id)}
-                onMarkPotAvailable={(item) =>
-                  void app.handleMarkPotAvailable(item)
-                }
-                onSaveRepotting={(id, vals) =>
-                  void app.handleSaveRepotting(id, vals)
-                }
-                onDeleteRepotting={(id) => void app.handleDeleteRepotting(id)}
-                onChangeRepottingStatus={(plan, st) =>
-                  void app.handleChangeRepottingStatus(plan, st)
-                }
-                onCompleteRepotting={(plan, p) =>
-                  void app.handleCompleteRepotting(plan, p)
-                }
-                onNotify={(msg) => showToast(msg)}
-              />
+              <Suspense fallback={VIEW_FALLBACK}>
+                <PotsView
+                  plants={app.plants}
+                  potItems={app.potItems}
+                  repottings={app.repottings}
+                  onSavePotItem={(id, vals) => void app.handleSavePotItem(id, vals)}
+                  onDeletePotItem={(id) => void app.handleDeletePotItem(id)}
+                  onMarkPotAvailable={(item) =>
+                    void app.handleMarkPotAvailable(item)
+                  }
+                  onSaveRepotting={(id, vals) =>
+                    void app.handleSaveRepotting(id, vals)
+                  }
+                  onDeleteRepotting={(id) => void app.handleDeleteRepotting(id)}
+                  onChangeRepottingStatus={(plan, st) =>
+                    void app.handleChangeRepottingStatus(plan, st)
+                  }
+                  onCompleteRepotting={(plan, p) =>
+                    void app.handleCompleteRepotting(plan, p)
+                  }
+                  onNotify={(msg) => showToast(msg)}
+                />
+              </Suspense>
             ) : null}
             <CommitActivityWidget isOffline={cloud.isOffline} />
           </>
@@ -499,50 +565,58 @@ export function App() {
         </div>
       ) : null}
 
-      <PlantDetailModal
-        plant={selectedPlant}
-        photoUrl={
-          selectedPlant?.photoId
-            ? cloud.photoUrls[selectedPlant.photoId] ?? null
-            : null
-        }
-        events={app.events}
-        repottings={app.repottings}
-        onClose={() => setSelectedPlantId(null)}
-        onEdit={(plant) => {
-          setEditingPlant(plant)
-          setShowPlantForm(true)
-        }}
-        onToggleArchive={(plant) => void app.handleToggleArchive(plant)}
-        onWatered={handleWatered}
-        onSoilHumid={(plant) => setPostponePlant(plant)}
-        onReservoirFilled={handleReservoirFilled}
-        onEditEvent={(ev) => setEditingEvent(ev)}
-        onAddManualEvent={(plant, payload) =>
-          void app.handleAddManualEvent(plant, payload)
-        }
-        onOpenCareGuide={() => {
-          setSelectedPlantId(null)
-          setPlantsViewMode('guide')
-          setActiveTab('plants')
-        }}
-        onOpenPots={() => {
-          setSelectedPlantId(null)
-          setActiveTab('pots')
-        }}
-      />
+      {selectedPlant ? (
+        <Suspense fallback={null}>
+          <PlantDetailModal
+            plant={selectedPlant}
+            photoUrl={
+              selectedPlant.photoId
+                ? cloud.photoUrls[selectedPlant.photoId] ?? null
+                : null
+            }
+            events={app.events}
+            repottings={app.repottings}
+            onClose={() => setSelectedPlantId(null)}
+            onEdit={(plant) => {
+              setEditingPlant(plant)
+              setShowPlantForm(true)
+            }}
+            onToggleArchive={(plant) => void app.handleToggleArchive(plant)}
+            onWatered={handleWatered}
+            onSoilHumid={(plant) => setPostponePlant(plant)}
+            onReservoirFilled={handleReservoirFilled}
+            onEditEvent={(ev) => setEditingEvent(ev)}
+            onAddManualEvent={(plant, payload) =>
+              void app.handleAddManualEvent(plant, payload)
+            }
+            onOpenCareGuide={() => {
+              setSelectedPlantId(null)
+              setPlantsViewMode('guide')
+              setActiveTab('plants')
+            }}
+            onOpenPots={() => {
+              setSelectedPlantId(null)
+              setActiveTab('pots')
+            }}
+          />
+        </Suspense>
+      ) : null}
 
-      <PlantFormModal
-        open={showPlantForm}
-        plant={editingPlant}
-        existingPhotoUrl={
-          editingPlant?.photoId
-            ? cloud.photoUrls[editingPlant.photoId] ?? null
-            : null
-        }
-        onClose={() => setShowPlantForm(false)}
-        onSubmit={(values) => app.handleSavePlantForm(values, editingPlant)}
-      />
+      {showPlantForm ? (
+        <Suspense fallback={null}>
+          <PlantFormModal
+            open={showPlantForm}
+            plant={editingPlant}
+            existingPhotoUrl={
+              editingPlant?.photoId
+                ? cloud.photoUrls[editingPlant.photoId] ?? null
+                : null
+            }
+            onClose={() => setShowPlantForm(false)}
+            onSubmit={(values) => app.handleSavePlantForm(values, editingPlant)}
+          />
+        </Suspense>
+      ) : null}
 
       <FirstCheckDateModal
         plant={firstCheckModal?.plant ?? null}
@@ -582,30 +656,38 @@ export function App() {
         onDelete={(eventId) => void app.handleDeleteEvent(eventId)}
       />
 
-      <SettingsModal
-        open={showSettings}
-        isOffline={cloud.isOffline}
-        cloudUser={cloud.cloudUser}
-        syncState={cloud.syncState}
-        syncError={cloud.syncError}
-        cloudInitStatus={cloud.cloudInitStatus}
-        conflictSummary={cloud.conflictSummary}
-        resolvingConflict={cloud.resolvingConflict}
-        counts={{
-          plants: app.plants.length,
-          events: app.events.length,
-          photos: app.photos.length,
-          potItems: app.potItems.length,
-          repottings: app.repottings.length,
-        }}
-        onClose={() => setShowSettings(false)}
-        onSyncNow={cloud.handleSyncNow}
-        onResolveCloudConflict={cloud.resolveCloudConflict}
-        onExport={app.handleExportBackup}
-        onConfirmImport={(backup) =>
-          app.handleConfirmImport(backup, cloud.cloudUser, cloud.cloudInitStatus)
-        }
-      />
+      {showSettings ? (
+        <Suspense fallback={null}>
+          <SettingsModal
+            open={showSettings}
+            isOffline={cloud.isOffline}
+            cloudUser={cloud.cloudUser}
+            syncState={cloud.syncState}
+            syncError={cloud.syncError}
+            cloudInitStatus={cloud.cloudInitStatus}
+            conflictSummary={cloud.conflictSummary}
+            resolvingConflict={cloud.resolvingConflict}
+            counts={{
+              plants: app.plants.length,
+              events: app.events.length,
+              photos: app.photos.length,
+              potItems: app.potItems.length,
+              repottings: app.repottings.length,
+            }}
+            onClose={() => setShowSettings(false)}
+            onSyncNow={cloud.handleSyncNow}
+            onResolveCloudConflict={cloud.resolveCloudConflict}
+            onExport={app.handleExportBackup}
+            onConfirmImport={(backup) =>
+              app.handleConfirmImport(
+                backup,
+                cloud.cloudUser,
+                cloud.cloudInitStatus,
+              )
+            }
+          />
+        </Suspense>
+      ) : null}
     </div>
   )
 }

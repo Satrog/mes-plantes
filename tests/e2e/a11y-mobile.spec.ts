@@ -249,6 +249,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     expect(cardBg).toBeTruthy()
 
     await navigateToTab(page, 'plants')
+    await expect(page.locator('.botanical-tile-latin').first()).toBeVisible()
 
     const ratios = await page.evaluate((todayCardBg) => {
       const parseRgb = (css: string): [number, number, number] => {
@@ -384,5 +385,73 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
         expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1)
       }
     }
+  })
+
+  test('@tier2 @v2 garantit >= 44px et zéro débordement à 360px sur tous les nouveaux contrôles V2', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_360)
+    await gotoApp(page)
+
+    const assertMinHeight = async (locator: ReturnType<typeof page.locator>) => {
+      await expect(locator).toBeVisible()
+      const box = await locator.boundingBox()
+      expect(box).not.toBeNull()
+      expect(box!.height).toBeGreaterThanOrEqual(44)
+    }
+
+    const assertNoOverflow = async () => {
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(0)
+    }
+
+    // 1. Aujourd’hui : Pulse tiles, Humide +2 j, bouton subtil autre délai, Tour hebdo, CommitActivityWidget
+    await assertMinHeight(page.locator('.pulse-tile').first())
+    await assertMinHeight(page.getByRole('button', { name: /Cette semaine/i }))
+    await assertMinHeight(page.getByRole('button', { name: /Saison & pots/i }))
+    await assertMinHeight(page.getByRole('button', { name: 'Humide +2 j' }).first())
+    await assertMinHeight(page.locator('.btn-inline-subtle').first())
+    await assertMinHeight(page.getByRole('button', { name: /Tour hebdo/i }))
+
+    // Déclencher Humide +2 j (1 tap) et un rappel > 7 j pour vérifier .rhythm-later-toggle
+    await page.getByRole('button', { name: 'Humide +2 j' }).first().click()
+    await page.getByRole('button', { name: 'Arrosée' }).first().click()
+    const firstModal = page.getByRole('dialog')
+    await firstModal.getByRole('button', { name: 'Dans 10 j' }).click()
+    await firstModal.getByRole('button', { name: 'Valider le rappel' }).click()
+    await assertMinHeight(page.locator('.rhythm-later-toggle'))
+    await assertNoOverflow()
+
+    // CommitActivityWidget (déplié)
+    const commitToggle = page.locator('.commit-widget-toggle')
+    if ((await commitToggle.count()) > 0) {
+      await assertMinHeight(commitToggle)
+      await commitToggle.click()
+      await assertMinHeight(page.locator('.commit-action-btn'))
+      await assertMinHeight(page.locator('.commit-action-link'))
+      await assertNoOverflow()
+    }
+
+    // 2. Mon herbier : filtres pièces (créer 1 plante placée) + Guide SOS interactif
+    await navigateToTab(page, 'plants')
+    await page.getByRole('button', { name: 'Ajouter' }).click()
+    const addDlg = page.getByRole('dialog', { name: 'Ajouter une plante' })
+    await addDlg.getByLabel('Nom courant *').fill('Pothos salon')
+    await addDlg.getByLabel('Pièce ou emplacement').fill('Salon')
+    await addDlg.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(addDlg).toBeHidden()
+
+    await assertMinHeight(page.locator('.filter-pill-room').first())
+    await assertNoOverflow()
+
+    await page.getByRole('tab', { name: 'Guide SOS' }).click()
+    await assertMinHeight(page.locator('.sos-symptom-btn').first())
+    await page.getByRole('button', { name: /Feuilles jaunes/i }).click()
+    await assertMinHeight(page.locator('.sos-branch-btn').first())
+    await page.getByRole('button', { name: /Terreau encore humide/i }).click()
+    await assertMinHeight(page.getByRole('button', { name: /Pour aller plus loin/i }))
+    await assertNoOverflow()
   })
 })

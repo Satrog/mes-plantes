@@ -55,6 +55,17 @@ export async function navigateToTab(
   const btn = nav.getByRole('button', { name: namePattern })
   await btn.click()
   await expect(btn).toHaveAttribute('aria-current', 'page')
+  if (tab === 'today') {
+    await expect(getDueSection(page)).toBeVisible()
+  } else if (tab === 'plants') {
+    await expect(
+      page.getByRole('tablist', { name: 'Mode d’affichage' }),
+    ).toBeVisible()
+  } else {
+    await expect(
+      page.getByRole('tablist', { name: 'Sections pots' }),
+    ).toBeVisible()
+  }
 }
 
 export function getDueSection(page: Page): Locator {

@@ -117,6 +117,19 @@ test.describe('F-Settings-Offline — Sauvegarde JSON, À propos & hors ligne', 
     context,
   }) => {
     await gotoApp(page)
+    await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) return
+      await navigator.serviceWorker.ready
+      if (!navigator.serviceWorker.controller) {
+        await new Promise<void>((resolve) => {
+          navigator.serviceWorker.addEventListener(
+            'controllerchange',
+            () => resolve(),
+            { once: true },
+          )
+        })
+      }
+    })
 
     await context.setOffline(true)
     await expect(page.getByText('Hors ligne', { exact: true })).toBeVisible()

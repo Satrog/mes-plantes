@@ -9,7 +9,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
@@ -23,9 +23,13 @@ import {
 } from '../utils/dates'
 import { getHerbierTileStatus } from '../utils/viewHelpers'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
-import { CareAccordions } from './CareAccordions'
 import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
+
+const loadCareAccordions = () => import('./CareAccordions')
+const CareAccordions = lazy(() =>
+  loadCareAccordions().then((m) => ({ default: m.CareAccordions })),
+)
 
 export type PlantsSubView = 'cards' | 'recap' | 'guide'
 
@@ -220,6 +224,8 @@ export function PlantsView({
           role="tab"
           aria-selected={viewMode === 'guide'}
           className={`segmented-btn ${viewMode === 'guide' ? 'active' : ''}`}
+          onMouseEnter={() => void loadCareAccordions().catch(() => {})}
+          onFocus={() => void loadCareAccordions().catch(() => {})}
           onClick={() => setViewMode('guide')}
         >
           Guide SOS
@@ -640,7 +646,15 @@ export function PlantsView({
       ) : (
         <>
           <h2 className="sr-only">Guide d’entretien et SOS</h2>
-          <CareAccordions plants={activePlants} />
+          <Suspense
+            fallback={
+              <div className="empty-state" role="status" aria-live="polite">
+                <p>Chargement du guide…</p>
+              </div>
+            }
+          >
+            <CareAccordions plants={activePlants} />
+          </Suspense>
         </>
       )}
     </>

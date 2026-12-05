@@ -93,6 +93,7 @@ test.describe('Tier 4 — Parcours utilisateur réalistes de bout en bout', () =
     await page.reload()
     const upcoming = getUpcomingSection(page)
     await expect(upcoming).toBeVisible()
+    await upcoming.getByRole('button', { name: /Plus tard \(> 7 j\)/ }).click()
     for (const name of [
       'Plante ZZ',
       'Anthurium cristal',
@@ -168,7 +169,7 @@ test.describe('Tier 4 — Parcours utilisateur réalistes de bout en bout', () =
 
     // Vérifier les 3 articles dans Utilisés
     await page.getByRole('tab', { name: 'Inventaire' }).click()
-    await page.getByRole('button', { name: 'Afficher' }).click()
+    await page.getByRole('button', { name: 'Utilisés (3)' }).click()
     await expect(page.getByText('Utilisé', { exact: true })).toHaveCount(3)
 
     // Vérifier fiche Philodendron mise à jour

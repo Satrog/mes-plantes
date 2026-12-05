@@ -10,7 +10,7 @@ import {
   Plus,
   ShoppingBag,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { selectConsumedPotItems } from '../db/storage'
 import type {
   Plant,
@@ -110,20 +110,28 @@ export function PotsView({
 
   const [completingPlan, setCompletingPlan] = useState<RepottingPlan | null>(null)
 
-  const plantById = new Map(plants.map((p) => [p.id, p]))
+  const plantById = useMemo(
+    () => new Map(plants.map((p) => [p.id, p])),
+    [plants],
+  )
 
   const getItemsToConsumeForPlan = (plan: RepottingPlan): PotItem[] =>
     selectConsumedPotItems(plan, potItems)
 
   // Inventory grouping (stock only: available + used, no duplicated to_buy list)
-  const filteredInventory = potItems.filter(
-    (i) => categoryFilter === 'all' || i.category === categoryFilter,
-  )
-  const availableItems = filteredInventory.filter((i) => i.status === 'available')
-  const usedItems = filteredInventory.filter((i) => i.status === 'used')
+  const { availableItems, usedItems } = useMemo(() => {
+    const available: PotItem[] = []
+    const used: PotItem[] = []
+    for (const item of potItems) {
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) continue
+      if (item.status === 'available') available.push(item)
+      else if (item.status === 'used') used.push(item)
+    }
+    return { availableItems: available, usedItems: used }
+  }, [potItems, categoryFilter])
 
   // Shopping list grouped by category and diameter
-  const shoppingByCategory = (() => {
+  const shoppingByCategory = useMemo(() => {
     const categories: PotCategory[] = ['grow_pot', 'cache_pot', 'saucer']
     return categories
       .map((category) => {
@@ -171,11 +179,15 @@ export function PotsView({
         return { category, groups }
       })
       .filter((entry) => entry.groups.length > 0)
-  })()
+  }, [potItems, plantById])
 
-  const totalToBuyCount = potItems
-    .filter((i) => i.status === 'to_buy')
-    .reduce((sum, i) => sum + i.quantity, 0)
+  const totalToBuyCount = useMemo(
+    () =>
+      potItems
+        .filter((i) => i.status === 'to_buy')
+        .reduce((sum, i) => sum + i.quantity, 0),
+    [potItems],
+  )
 
   const handleCopyShoppingList = async () => {
     const lines: string[] = ['LISTE D’ACHATS — MES PLANTES', '']
@@ -199,24 +211,33 @@ export function PotsView({
     )
   }
 
-  const sortPlansByDate = (list: RepottingPlan[]) =>
-    [...list].sort((a, b) =>
-      (a.plannedDate ?? '9999').localeCompare(b.plannedDate ?? '9999'),
-    )
+  const { readyRepottings, toPrepareRepottings, doneRepottings } = useMemo(() => {
+    const sortPlansByDate = (list: RepottingPlan[]) =>
+      [...list].sort((a, b) =>
+        (a.plannedDate ?? '9999').localeCompare(b.plannedDate ?? '9999'),
+      )
 
-  const readyRepottings = sortPlansByDate(
-    repottings.filter((r) => r.status === 'ready'),
-  )
-  const toPrepareRepottings = sortPlansByDate(
-    repottings.filter((r) => r.status === 'to_prepare'),
-  )
-  const doneRepottings = [...repottings]
-    .filter((r) => r.status === 'done')
-    .sort((a, b) =>
-      (b.completedDate ?? b.updatedAt).localeCompare(
-        a.completedDate ?? a.updatedAt,
-      ),
+    const ready = sortPlansByDate(
+      repottings.filter((r) => r.status === 'ready'),
     )
+    const toPrepare = sortPlansByDate(
+      repottings.filter((r) => r.status === 'to_prepare'),
+    )
+    const done = repottings
+      .filter((r) => r.status === 'done')
+      .sort((a, b) =>
+        (b.completedDate ?? b.updatedAt).localeCompare(
+          a.completedDate ?? a.updatedAt,
+        ),
+      )
+
+    return {
+      readyRepottings: ready,
+      toPrepareRepottings: toPrepare,
+      doneRepottings: done,
+    }
+  }, [repottings])
+
   const activeRepottingsCount =
     readyRepottings.length + toPrepareRepottings.length
 

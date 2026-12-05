@@ -179,6 +179,7 @@ test.describe('Tier 3 — Interactions croisées inter-fonctionnalités (Pairwis
     await page.getByRole('button', { name: 'Article' }).click()
     const itemDlg = page.getByRole('dialog', { name: 'Ajouter un article' })
     await itemDlg.getByLabel('Diamètre (cm)').fill('17')
+    await itemDlg.getByRole('button', { name: 'À acheter' }).click()
     await itemDlg.getByRole('button', { name: 'Enregistrer' }).click()
 
     await page.getByRole('tab', { name: /Rempotages/ }).click()
@@ -247,6 +248,7 @@ test.describe('Tier 3 — Interactions croisées inter-fonctionnalités (Pairwis
     await page.getByRole('button', { name: /Plante fétiche/ }).click()
     const detail = page.getByRole('dialog', { name: 'Plante fétiche' })
     await detail.getByRole('tab', { name: 'Fiche d’entretien' }).click()
+    await detail.getByRole('button', { name: /Voir les détails/i }).click()
     await expect(detail).toContainText(/Néphrolépidacées|frondes plumeuses/i)
   })
 
@@ -266,8 +268,13 @@ test.describe('Tier 3 — Interactions croisées inter-fonctionnalités (Pairwis
       'aria-selected',
       'true',
     )
+    await page.getByRole('button', { name: /Pointes brunes/i }).click()
+    await expect(page.getByText(/Air trop sec/i)).toBeVisible()
+    await page.getByRole('button', { name: /Pour aller plus loin/i }).click()
     await page.getByRole('button', { name: /Pointes sèches ou brunes/ }).click()
-    await expect(page.getByText('radiateurs')).toBeVisible()
+    await expect(
+      page.locator('.guide-more-panel').getByText('radiateurs'),
+    ).toBeVisible()
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

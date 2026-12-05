@@ -180,8 +180,8 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() =>
           caches
-            .match('./index.html')
-            .then((r) => r || caches.match('./'))
+            .match('./index.html', { ignoreVary: true })
+            .then((r) => r || caches.match('./', { ignoreVary: true }))
             .then(
               (r) =>
                 r ||
@@ -197,7 +197,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request, { ignoreVary: true }).then((cached) => {
       if (cached) return cached;
       return fetch(request)
         .then((response) => {
@@ -228,6 +228,41 @@ const gitMeta = readGitMetadata()
 
 export default defineConfig({
   plugins: [react(), mesPlantesPwaPlugin()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'firebase-core',
+              test: /node_modules[\\/]@firebase[\\/](app|util|component|logger|webchannel-wrapper)[\\/]/,
+              priority: 50,
+            },
+            {
+              name: 'firebase-firestore',
+              test: /node_modules[\\/](@firebase[\\/]firestore|firebase[\\/]firestore)/,
+              priority: 40,
+            },
+            {
+              name: 'firebase-auth',
+              test: /node_modules[\\/](@firebase[\\/]auth|firebase[\\/]auth)/,
+              priority: 35,
+            },
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'icons-vendor',
+              test: /node_modules[\\/]lucide-react[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
+    },
+  },
   define: {
     __APP_COMMIT_DATE__: JSON.stringify(gitMeta.commitDate),
     __APP_COMMIT_SHA__: JSON.stringify(gitMeta.commitSha),
