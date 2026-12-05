@@ -30,7 +30,10 @@ export interface BackupFixture {
 export async function gotoApp(page: Page): Promise<void> {
   await page.goto('/')
   await expect(
-    page.getByRole('heading', { level: 1, name: /Mes plantes|Pots et rempotages/ }),
+    page.getByRole('heading', {
+      level: 1,
+      name: /Aujourd’hui|Mon herbier|Atelier pots|Mes plantes|Pots et rempotages/,
+    }),
   ).toBeVisible()
   await expect(page.getByText('Chargement de vos plantes…')).toBeHidden()
 }
@@ -48,7 +51,7 @@ export async function navigateToTab(
 ): Promise<void> {
   const nav = getVisibleNav(page)
   const namePattern =
-    tab === 'today' ? /Aujourd’hui/ : tab === 'plants' ? /^Plantes$/ : /^Pots$/
+    tab === 'today' ? /Aujourd’hui/ : tab === 'plants' ? /^Plantes$/ : /^Pots/
   const btn = nav.getByRole('button', { name: namePattern })
   await btn.click()
   await expect(btn).toHaveAttribute('aria-current', 'page')

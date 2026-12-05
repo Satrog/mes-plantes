@@ -1,18 +1,23 @@
 import {
+  CalendarDays,
   CheckCircle2,
+  ChevronDown,
+  Clock,
   Droplets,
   GlassWater,
   MapPin,
+  Package,
   Sprout,
   X,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
-import type { Plant } from '../types/models'
+import type { Plant, PotItem, RepottingPlan } from '../types/models'
 import {
   diffDays,
   formatNextCheckLabel,
   formatRelativePast,
+  formatShortDate,
   getTodayParis,
 } from '../utils/dates'
 import { PlantAvatar } from './PlantAvatar'
@@ -20,26 +25,36 @@ import { PlantAvatar } from './PlantAvatar'
 interface TodayViewProps {
   plants: Plant[]
   photoUrls: Record<string, string>
+  repottings?: RepottingPlan[]
+  potItems?: PotItem[]
   showStarterBanner: boolean
   onDismissStarterBanner: () => void
   onSelectPlant: (plant: Plant) => void
   onWatered: (plant: Plant) => void
+  onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
   onReservoirFilled: (plant: Plant) => void
+  onOpenPots?: () => void
 }
 
 export function TodayView({
   plants,
   photoUrls,
+  repottings = [],
+  potItems = [],
   showStarterBanner,
   onDismissStarterBanner,
   onSelectPlant,
   onWatered,
+  onQuickHumid,
   onSoilHumid,
   onReservoirFilled,
+  onOpenPots,
 }: TodayViewProps) {
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
+  const [showLater, setShowLater] = useState(false)
   const pulseTimerRef = useRef<number | null>(null)
+  const weekSectionRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     return () => {
@@ -81,6 +96,25 @@ export function TodayView({
       return cmp !== 0 ? cmp : a.name.localeCompare(b.name, 'fr')
     })
 
+  const thisWeekPlants = upcomingPlants.filter(
+    (p) => p.nextCheckDate && diffDays(today, p.nextCheckDate) <= 7,
+  )
+  const laterPlants = upcomingPlants.filter(
+    (p) => p.nextCheckDate && diffDays(today, p.nextCheckDate) > 7,
+  )
+
+  const readyRepottingsCount = repottings.filter(
+    (r) => r.status === 'ready',
+  ).length
+  const openRepottingsCount = repottings.filter(
+    (r) => r.status !== 'done',
+  ).length
+  const toBuyCount = potItems
+    .filter((i) => i.status === 'to_buy')
+    .reduce((sum, i) => sum + i.quantity, 0)
+
+  const laterIsExpanded = showLater || thisWeekPlants.length === 0
+
   const renderDueCard = (plant: Plant) => {
     const status = formatNextCheckLabel(plant.nextCheckDate, today)
     const photoUrl = plant.photoId ? photoUrls[plant.photoId] ?? null : null
@@ -91,7 +125,7 @@ export function TodayView({
 
     const lastReservoirText =
       plant.wateringMode === 'reservoir' && plant.lastReservoirFillDate
-        ? `Réserve remplie : ${formatRelativePast(plant.lastReservoirFillDate, today)}`
+        ? `Réserve ${formatRelativePast(plant.lastReservoirFillDate, today)}`
         : null
 
     return (
@@ -106,7 +140,7 @@ export function TodayView({
               photoUrl={photoUrl}
               name={plant.name}
               artwork={getArtworkKeyForPlant(plant)}
-              size={60}
+              size={56}
             />
             <div className="plant-info">
               <div className="plant-name-row">
@@ -123,7 +157,7 @@ export function TodayView({
                   className={`chip ${plant.location ? '' : 'chip-muted'}`}
                 >
                   <MapPin size={12} aria-hidden="true" />
-                  {plant.location || 'Emplacement à définir'}
+                  {plant.location || 'Pièce à définir'}
                 </span>
                 {plant.wateringMode === 'reservoir' ? (
                   <span className="chip chip-teal">Pot à réserve</span>
@@ -138,9 +172,12 @@ export function TodayView({
           </button>
         </div>
 
-        <div className="criteria-box">
-          <span className="criteria-label">Critère à vérifier</span>
-          {plant.wateringCriteria || 'Vérifier l’humidité du terreau au toucher.'}
+        <div className="criteria-box criteria-box-compact">
+          <span className="criteria-label">À vérifier</span>
+          <span className="criteria-text">
+            {plant.wateringCriteria ||
+              'Vérifier l’humidité du terreau au toucher.'}
+          </span>
         </div>
 
         <div className="card-actions">
@@ -155,14 +192,28 @@ export function TodayView({
             <Droplets size={16} aria-hidden="true" />
             Arrosée
           </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => onSoilHumid(plant)}
-          >
-            <Sprout size={16} aria-hidden="true" />
-            Terreau encore humide
-          </button>
+
+          {onQuickHumid ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onQuickHumid(plant)}
+              title="Terreau encore humide : reporter directement de 2 jours"
+            >
+              <Sprout size={16} aria-hidden="true" />
+              Humide +2 j
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onSoilHumid(plant)}
+            >
+              <Sprout size={16} aria-hidden="true" />
+              Terreau encore humide
+            </button>
+          )}
+
           {plant.wateringMode === 'reservoir' ? (
             <button
               type="button"
@@ -176,6 +227,17 @@ export function TodayView({
               Réserve remplie
             </button>
           ) : null}
+
+          {onQuickHumid ? (
+            <button
+              type="button"
+              className="btn-inline-subtle card-actions-full"
+              onClick={() => onSoilHumid(plant)}
+            >
+              <Clock size={14} aria-hidden="true" />
+              Terreau encore humide · autre délai
+            </button>
+          ) : null}
         </div>
       </article>
     )
@@ -186,6 +248,9 @@ export function TodayView({
     const daysUntil = plant.nextCheckDate
       ? Math.max(1, diffDays(today, plant.nextCheckDate))
       : 1
+    const shortDate = plant.nextCheckDate
+      ? formatShortDate(plant.nextCheckDate)
+      : null
 
     return (
       <button
@@ -202,22 +267,97 @@ export function TodayView({
         />
         <span className="upcoming-row-main">
           <span className="upcoming-row-name">{plant.name}</span>
-          {plant.location ? (
-            <span className="upcoming-row-location">
-              <MapPin size={12} aria-hidden="true" />
-              {plant.location}
-            </span>
-          ) : null}
+          <span className="upcoming-row-meta">
+            {plant.location ? (
+              <span className="upcoming-row-location">
+                <MapPin size={12} aria-hidden="true" />
+                {plant.location}
+              </span>
+            ) : null}
+            {shortDate ? (
+              <span className="upcoming-row-location">· {shortDate}</span>
+            ) : null}
+            {plant.wateringMode === 'reservoir' ? (
+              <span className="upcoming-row-reservoir">· Réserve</span>
+            ) : null}
+          </span>
         </span>
-        <span className="chip chip-green upcoming-row-pill">
-          Dans {daysUntil} j
+        <span
+          className={`chip ${daysUntil <= 2 ? 'chip-due' : 'chip-green'} upcoming-row-pill`}
+        >
+          {daysUntil === 1 ? 'Demain' : `Dans ${daysUntil} j`}
         </span>
       </button>
     )
   }
 
+  const potsSummaryValue =
+    readyRepottingsCount > 0
+      ? `${readyRepottingsCount} prêt${readyRepottingsCount > 1 ? 's' : ''}`
+      : toBuyCount > 0
+        ? `${toBuyCount} achat${toBuyCount > 1 ? 's' : ''}`
+        : openRepottingsCount > 0
+          ? `${openRepottingsCount} prévu${openRepottingsCount > 1 ? 's' : ''}`
+          : 'Calme'
+
   return (
     <>
+      <section
+        className={`pulse-strip ${duePlants.length > 0 ? 'has-due' : 'all-clear'}`}
+        aria-label="Synthèse de vos rythmes"
+      >
+        <div
+          className={`pulse-tile ${duePlants.length > 0 ? 'pulse-tile-due' : 'pulse-tile-ok'}`}
+        >
+          <span className="pulse-tile-kicker">
+            <Droplets size={13} aria-hidden="true" />
+            Aujourd’hui
+          </span>
+          <strong className="pulse-tile-value">
+            {duePlants.length > 0
+              ? `${duePlants.length} à vérifier`
+              : 'Tout vérifié'}
+          </strong>
+        </div>
+
+        <button
+          type="button"
+          className="pulse-tile pulse-tile-btn"
+          onClick={() => {
+            weekSectionRef.current?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            })
+          }}
+          disabled={upcomingPlants.length === 0}
+        >
+          <span className="pulse-tile-kicker">
+            <CalendarDays size={13} aria-hidden="true" />
+            Cette semaine
+          </span>
+          <strong className="pulse-tile-value">
+            {thisWeekPlants.length > 0
+              ? `${thisWeekPlants.length} à venir`
+              : 'Rien sous 7 j'}
+          </strong>
+        </button>
+
+        <button
+          type="button"
+          className={`pulse-tile pulse-tile-btn ${
+            readyRepottingsCount > 0 || toBuyCount > 0 ? 'pulse-tile-teal' : ''
+          }`}
+          onClick={onOpenPots}
+          disabled={!onOpenPots}
+        >
+          <span className="pulse-tile-kicker">
+            <Package size={13} aria-hidden="true" />
+            Saison & pots
+          </span>
+          <strong className="pulse-tile-value">{potsSummaryValue}</strong>
+        </button>
+      </section>
+
       {showStarterBanner ? (
         <div className="info-banner" role="note">
           <p>
@@ -260,7 +400,7 @@ export function TodayView({
             <p>
               {activePlants.length === 0
                 ? 'Ajoutez votre première plante dans l’onglet Plantes.'
-                : 'Aucune plante à contrôler aujourd’hui. Les prochaines vérifications apparaissent ci-dessous.'}
+                : 'Aucune plante à contrôler aujourd’hui. Vos prochaines vérifications sont juste en dessous.'}
             </p>
           </div>
         ) : (
@@ -271,7 +411,11 @@ export function TodayView({
       </section>
 
       {upcomingPlants.length > 0 ? (
-        <section className="section-block" aria-labelledby="upcoming-heading">
+        <section
+          ref={weekSectionRef}
+          className="section-block"
+          aria-labelledby="upcoming-heading"
+        >
           <div className="section-header">
             <h2 id="upcoming-heading" className="section-title">
               Prochaines vérifications
@@ -279,9 +423,58 @@ export function TodayView({
             </h2>
           </div>
 
-          <div className="upcoming-list">
-            {upcomingPlants.map((plant) => renderUpcomingRow(plant))}
-          </div>
+          {thisWeekPlants.length > 0 ? (
+            <div className="rhythm-group">
+              <div className="rhythm-group-header">
+                <span className="rhythm-group-label">
+                  Cette semaine (J+1 → J+7)
+                </span>
+                <span className="rhythm-group-count">
+                  {thisWeekPlants.length}
+                </span>
+              </div>
+              <div className="upcoming-list">
+                {thisWeekPlants.map((plant) => renderUpcomingRow(plant))}
+              </div>
+            </div>
+          ) : null}
+
+          {laterPlants.length > 0 ? (
+            <div className="rhythm-group">
+              {thisWeekPlants.length > 0 ? (
+                <button
+                  type="button"
+                  className="rhythm-later-toggle"
+                  aria-expanded={laterIsExpanded}
+                  onClick={() => setShowLater((prev) => !prev)}
+                >
+                  <span>
+                    Plus tard (&gt; 7 j) · {laterPlants.length} plante
+                    {laterPlants.length > 1 ? 's' : ''} tranquille
+                    {laterPlants.length > 1 ? 's' : ''}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`rhythm-later-chevron ${laterIsExpanded ? 'rotated' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : (
+                <div className="rhythm-group-header">
+                  <span className="rhythm-group-label">Plus tard (&gt; 7 j)</span>
+                  <span className="rhythm-group-count">
+                    {laterPlants.length}
+                  </span>
+                </div>
+              )}
+
+              {laterIsExpanded ? (
+                <div className="upcoming-list">
+                  {laterPlants.map((plant) => renderUpcomingRow(plant))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </section>
       ) : null}
     </>

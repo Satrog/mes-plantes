@@ -24,7 +24,7 @@ import { useModalHistory } from './hooks/useModalHistory'
 import { usePlantsApp } from './hooks/usePlantsApp'
 import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
-import { formatHeaderDateParis } from './utils/dates'
+import { addDays, formatHeaderDateParis } from './utils/dates'
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today')
@@ -150,19 +150,64 @@ export function App() {
     }
   }
 
+  const handleQuickHumid = (plant: Plant) => {
+    void app.handleConfirmPostpone(plant, {
+      days: 2,
+      nextCheckDate: addDays(app.today, 2),
+    })
+  }
+
+  const activePlantsList = useMemo(
+    () => app.plants.filter((p) => !p.archived),
+    [app.plants],
+  )
+
+  const distinctRoomsCount = useMemo(() => {
+    const rooms = new Set(
+      activePlantsList
+        .map((p) => p.location.trim().toLowerCase())
+        .filter(Boolean),
+    )
+    return rooms.size
+  }, [activePlantsList])
+
+  const readyRepottingsCount = useMemo(
+    () => app.repottings.filter((r) => r.status === 'ready').length,
+    [app.repottings],
+  )
+
+  const openRepottingsCount = useMemo(
+    () => app.repottings.filter((r) => r.status !== 'done').length,
+    [app.repottings],
+  )
+
+  const toBuyCount = useMemo(
+    () =>
+      app.potItems
+        .filter((i) => i.status === 'to_buy')
+        .reduce((sum, i) => sum + i.quantity, 0),
+    [app.potItems],
+  )
+
+  const potsAttentionCount = readyRepottingsCount + toBuyCount
+
   const headerTitle =
     activeTab === 'today'
-      ? 'Mes plantes'
+      ? 'Aujourd’hui'
       : activeTab === 'plants'
-        ? 'Mes plantes'
-        : 'Pots et rempotages'
+        ? 'Mon herbier'
+        : 'Atelier pots'
 
   const headerSubtitle =
     activeTab === 'today'
       ? formatHeaderDateParis()
       : activeTab === 'plants'
-        ? `${app.plants.filter((p) => !p.archived).length} plantes actives`
-        : 'Inventaire, achats et rempotages'
+        ? `${activePlantsList.length} plante${activePlantsList.length > 1 ? 's' : ''}${
+            distinctRoomsCount > 0
+              ? ` · ${distinctRoomsCount} pièce${distinctRoomsCount > 1 ? 's' : ''}`
+              : ''
+          }`
+        : `${openRepottingsCount} rempotage${openRepottingsCount > 1 ? 's' : ''} · ${toBuyCount} achat${toBuyCount > 1 ? 's' : ''}`
 
   const showStarterBanner =
     !app.starterBannerDismissed &&
@@ -177,11 +222,18 @@ export function App() {
         : 'Cloud'
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-tab={activeTab}>
       <header className="app-header">
         <div className="app-header-inner">
           <div className="app-header-row">
             <div className="app-header-titles">
+              <span className="app-brand-kicker" aria-hidden="true">
+                {activeTab === 'today'
+                  ? 'Rythme quotidien'
+                  : activeTab === 'plants'
+                    ? 'Collection & guides'
+                    : 'Saison & matériel'}
+              </span>
               <h1 className="app-brand">{headerTitle}</h1>
               <p className="app-subtitle">{headerSubtitle}</p>
             </div>
@@ -221,6 +273,11 @@ export function App() {
               >
                 <Package size={17} />
                 <span>Pots</span>
+                {potsAttentionCount > 0 ? (
+                  <span className="desktop-nav-badge desktop-nav-badge-teal">
+                    {potsAttentionCount}
+                  </span>
+                ) : null}
               </button>
             </nav>
 
@@ -320,12 +377,16 @@ export function App() {
               <TodayView
                 plants={app.plants}
                 photoUrls={cloud.photoUrls}
+                repottings={app.repottings}
+                potItems={app.potItems}
                 showStarterBanner={showStarterBanner}
                 onDismissStarterBanner={app.handleDismissStarterBanner}
                 onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
                 onWatered={handleWatered}
+                onQuickHumid={handleQuickHumid}
                 onSoilHumid={(plant) => setPostponePlant(plant)}
                 onReservoirFilled={handleReservoirFilled}
+                onOpenPots={() => setActiveTab('pots')}
               />
             ) : null}
 
@@ -408,6 +469,11 @@ export function App() {
         >
           <span className="nav-icon-wrap">
             <Package size={21} />
+            {potsAttentionCount > 0 ? (
+              <span className="nav-badge nav-badge-teal">
+                {potsAttentionCount}
+              </span>
+            ) : null}
           </span>
           <span>Pots</span>
         </button>

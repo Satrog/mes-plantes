@@ -2392,6 +2392,295 @@ textarea:focus-visible {
   }
 }
 
+/* =========================================================
+   V2 — Distinct Tab Signatures, Pulse Strip & 3-Horizon Rhythms
+   ========================================================= */
+.app-brand-kicker {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--green);
+  margin-bottom: 1px;
+}
+
+.app-shell[data-tab='today'] {
+  background-image: radial-gradient(
+    circle at 50% -80px,
+    rgba(220, 176, 146, 0.28),
+    transparent 58%
+  );
+}
+
+.app-shell[data-tab='today'] .app-header {
+  border-bottom: 2px solid rgba(168, 74, 36, 0.28);
+}
+
+.app-shell[data-tab='today'] .app-brand-kicker {
+  color: var(--terracotta);
+}
+
+.app-shell[data-tab='plants'] {
+  background-image: radial-gradient(
+    circle at 50% -80px,
+    rgba(164, 206, 178, 0.36),
+    transparent 60%
+  );
+}
+
+.app-shell[data-tab='plants'] .app-header {
+  border-bottom: 2px solid rgba(61, 122, 90, 0.3);
+}
+
+.app-shell[data-tab='plants'] .app-brand-kicker {
+  color: var(--leaf);
+}
+
+.app-shell[data-tab='pots'] {
+  background-image: radial-gradient(
+    circle at 50% -80px,
+    rgba(148, 198, 202, 0.34),
+    transparent 58%
+  );
+}
+
+.app-shell[data-tab='pots'] .app-header {
+  border-bottom: 2px solid rgba(29, 91, 97, 0.32);
+}
+
+.app-shell[data-tab='pots'] .app-brand,
+.app-shell[data-tab='pots'] .app-brand-kicker {
+  color: var(--teal);
+}
+
+.app-shell[data-tab='pots'] .nav-item.active {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.app-shell[data-tab='pots'] .desktop-nav-item.active {
+  color: var(--teal);
+}
+
+.nav-badge-teal,
+.desktop-nav-badge-teal {
+  background: var(--teal);
+}
+
+/* Pulse Strip (Daily / Weekly / Seasonal at a glance) */
+.pulse-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pulse-tile {
+  min-height: 58px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  min-width: 0;
+}
+
+.pulse-tile-btn {
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.pulse-tile-btn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-tint);
+}
+
+.pulse-tile-btn:disabled {
+  cursor: default;
+  opacity: 0.78;
+}
+
+.pulse-tile-due {
+  background: var(--terracotta-soft);
+  border-color: var(--terracotta-border);
+}
+
+.pulse-tile-due .pulse-tile-kicker,
+.pulse-tile-due .pulse-tile-value {
+  color: var(--terracotta);
+}
+
+.pulse-tile-ok {
+  background: var(--sage-soft);
+  border-color: var(--moss-border);
+}
+
+.pulse-tile-ok .pulse-tile-kicker,
+.pulse-tile-ok .pulse-tile-value {
+  color: var(--green);
+}
+
+.pulse-tile-teal {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+}
+
+.pulse-tile-teal .pulse-tile-kicker,
+.pulse-tile-teal .pulse-tile-value {
+  color: var(--teal);
+}
+
+.pulse-tile-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pulse-tile-value {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.2;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Compact criteria box & subtle custom-delay action */
+.criteria-box-compact {
+  padding: 8px 11px;
+}
+
+.criteria-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.btn-inline-subtle {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-inline-subtle:hover {
+  background: var(--surface-tint);
+  color: var(--text);
+}
+
+/* 3-Horizon Rhythm Groups */
+.rhythm-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rhythm-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.rhythm-group-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.rhythm-group-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.rhythm-later-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+}
+
+.rhythm-later-toggle:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.rhythm-later-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.16s ease;
+}
+
+.rhythm-later-chevron.rotated {
+  transform: rotate(180deg);
+}
+
+.upcoming-row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.upcoming-row-reservoir {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+@media (min-width: 768px) {
+  .pulse-strip {
+    gap: 12px;
+  }
+
+  .pulse-tile {
+    padding: 12px 16px;
+    min-height: 68px;
+  }
+
+  .pulse-tile-value {
+    font-size: 15px;
+  }
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,

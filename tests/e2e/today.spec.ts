@@ -190,7 +190,9 @@ test.describe('F-Today — Contrôle quotidien et rappels', () => {
     await expect(banner).toBeHidden()
 
     await page.reload()
-    await expect(page.getByRole('heading', { level: 1, name: 'Mes plantes' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Aujourd’hui' }),
+    ).toBeVisible()
     await expect(page.getByRole('note')).toBeHidden()
   })
 
