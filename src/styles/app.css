@@ -5739,6 +5739,185 @@ html:not([data-theme='light']) .tour-dot-btn.active {
   background: var(--amber);
 }
 
+/* ── V3.5 · Mes pièces & sources de lumière (fenêtre / lampe) ── */
+.rooms-modal-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rooms-modal-intro {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.rooms-form-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 13px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+}
+
+.rooms-light-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.rooms-light-btn {
+  min-height: 54px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rooms-light-btn-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.rooms-light-btn-hint {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.rooms-light-btn.active {
+  border-color: var(--green);
+  background: var(--sage-soft);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.rooms-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.rooms-list-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rooms-list-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rooms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.room-spot-card {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.room-spot-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.room-spot-titles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.room-spot-name {
+  font-size: 15px;
+  color: var(--text);
+}
+
+.room-spot-light-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.room-spot-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.room-spot-note,
+.room-spot-empty-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.room-spot-plants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.room-quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.placement-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.placement-head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.placement-saved-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 @media (min-width: 768px) {
   .origins-grid,
   .discovery-grid {

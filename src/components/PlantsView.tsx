@@ -1,5 +1,6 @@
 import {
   Copy,
+  Home,
   LayoutGrid,
   List,
   MapPin,
@@ -29,6 +30,10 @@ import { PlantQuickGauges } from './PlantQuickGauges'
 const loadCareAccordions = () => import('./CareAccordions')
 const CareAccordions = lazy(() =>
   loadCareAccordions().then((m) => ({ default: m.CareAccordions })),
+)
+const loadRoomsManagerModal = () => import('./RoomsManagerModal')
+const RoomsManagerModal = lazy(() =>
+  loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
 )
 
 export type PlantsSubView = 'cards' | 'guide'
@@ -77,6 +82,7 @@ export const PlantsView = memo(function PlantsView({
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [activeFilter, setActiveFilter] = useState<FilterKey>('active')
+  const [roomsOpen, setRoomsOpen] = useState(false)
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>(
     {},
   )
@@ -362,6 +368,17 @@ export const PlantsView = memo(function PlantsView({
                 </button>
               ) : null}
 
+              <button
+                type="button"
+                className="filter-pill filter-pill-room"
+                onPointerDown={() => void loadRoomsManagerModal().catch(() => {})}
+                onClick={() => setRoomsOpen(true)}
+                aria-label="Gérer les pièces de mon appartement et leur lumière"
+              >
+                <Home size={13} aria-hidden="true" />
+                Mes pièces
+              </button>
+
               {activePlants.length > 0 ? (
                 <button
                   type="button"
@@ -374,6 +391,17 @@ export const PlantsView = memo(function PlantsView({
               ) : null}
             </div>
           </div>
+
+          {roomsOpen ? (
+            <Suspense fallback={null}>
+              <RoomsManagerModal
+                open
+                plants={plants}
+                onClose={() => setRoomsOpen(false)}
+                onNotify={onNotify}
+              />
+            </Suspense>
+          ) : null}
 
           {displayedPlants.length === 0 ? (
             <div className="empty-state">

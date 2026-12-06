@@ -6,6 +6,7 @@ import {
   type ArtworkKey,
 } from '../data/careGuides'
 import type { Plant, WateringMode } from '../types/models'
+import { getLightSourceMeta, readRoomSpots } from '../utils/roomsStorage'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
 import { PlantAvatar } from './PlantAvatar'
@@ -41,6 +42,7 @@ function PlantFormContent({
   onClose,
   onSubmit,
 }: Omit<PlantFormModalProps, 'open'>) {
+  const [roomSpots] = useState(() => readRoomSpots())
   const [name, setName] = useState(plant?.name ?? '')
   const [botanicalName, setBotanicalName] = useState(plant?.botanicalName ?? '')
   const [illustrationKey, setIllustrationKey] = useState<ArtworkKey | null>(
@@ -305,17 +307,53 @@ function PlantFormContent({
           />
         </label>
 
-        <label className="field">
-          <span className="field-label">Pièce ou emplacement</span>
-          <input
-            type="text"
-            className="input"
-            maxLength={120}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Ex. Salon — étagère fenêtre sud"
-          />
-        </label>
+        <div className="field">
+          <label className="field" style={{ gap: 6 }}>
+            <span className="field-label">Pièce ou emplacement</span>
+            <input
+              type="text"
+              className="input"
+              maxLength={120}
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+              placeholder="Ex. Salon — étagère fenêtre sud"
+            />
+          </label>
+          {roomSpots.length > 0 ? (
+            <div
+              className="room-quick-picks"
+              role="group"
+              aria-label="Choisir une de mes pièces"
+            >
+              {roomSpots.map((spot) => {
+                const meta = getLightSourceMeta(spot.lightSource)
+                const isSelected =
+                  location.trim().toLowerCase() ===
+                  spot.name.trim().toLowerCase()
+                return (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    className={`choice-chip ${isSelected ? 'active' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      setLocation(spot.name)
+                      if (!lightNeeds.trim()) {
+                        setLightNeeds(
+                          spot.distanceNote
+                            ? `${meta.label} · ${spot.distanceNote}`
+                            : meta.defaultLightNeeds,
+                        )
+                      }
+                    }}
+                  >
+                    {spot.name} · {meta.shortLabel}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+        </div>
 
         <label className="field">
           <span className="field-label">Besoins en lumière</span>

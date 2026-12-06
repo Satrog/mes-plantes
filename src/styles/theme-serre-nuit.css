@@ -656,6 +656,19 @@ html:not([data-theme='light']) .discovery-wish-btn.is-wished {
   border-color: rgba(240, 113, 68, 0.42);
 }
 
+html:not([data-theme='light']) .rooms-form-card,
+html:not([data-theme='light']) .room-spot-card,
+html:not([data-theme='light']) .rooms-light-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(212, 238, 224, 0.14);
+}
+
+html:not([data-theme='light']) .rooms-light-btn.active {
+  background: rgba(46, 184, 134, 0.2);
+  border-color: rgba(52, 211, 153, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35);
+}
+
 html:not([data-theme='light']) .guide-group-icon.terracotta,
 html:not([data-theme='light']) .sos-badge-icon,
 html:not([data-theme='light']) .sos-branch-btn.active {

@@ -218,4 +218,38 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     )
     expect(overflow).toBeLessThanOrEqual(0)
   })
+
+  test('@tier1 @v3 crée une pièce avec lampe de croissance et l’utilise en 1 tap dans la fiche plante', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    await navigateToTab(page, 'plants')
+    await page
+      .getByRole('button', { name: /Gérer les pièces de mon appartement/i })
+      .click()
+
+    const roomsDialog = page.getByRole('dialog', { name: 'Mes pièces & lumière' })
+    await expect(roomsDialog).toBeVisible()
+    await roomsDialog.getByLabel(/Nom de la pièce/i).fill('Bureau')
+    await roomsDialog.getByRole('button', { name: /Lampe LED/i }).click()
+    await roomsDialog
+      .getByLabel(/Précision fenêtre \/ lampe/i)
+      .fill('Sous lampe LED 10 h/j')
+    await roomsDialog
+      .getByRole('button', { name: /Ajouter cette pièce/i })
+      .click()
+    await expect(roomsDialog.getByText('Sous lampe LED 10 h/j')).toBeVisible()
+    await roomsDialog.getByRole('button', { name: 'Fermer' }).click()
+
+    // Ajouter une plante en sélectionnant la pièce créée en 1 tap
+    await page.getByRole('button', { name: 'Ajouter' }).click()
+    const form = page.getByRole('dialog', { name: 'Ajouter une plante' })
+    await form.getByRole('button', { name: /Bureau · Lampe LED/i }).click()
+    await expect(form.getByLabel('Pièce ou emplacement')).toHaveValue('Bureau')
+    await expect(form.getByLabel('Besoins en lumière')).toHaveValue(
+      /Sous lampe LED 10 h\/j/i,
+    )
+  })
 })

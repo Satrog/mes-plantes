@@ -3,12 +3,14 @@ import {
   CheckCircle2,
   ChevronRight,
   Cloud,
+  Home,
+  LampDesk,
   MapPin,
   Sun,
   SunMedium,
   XCircle,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { getArtworkKeyForPlant, type GaugeLevel } from '../data/careGuides'
 import type { Plant } from '../types/models'
 import {
@@ -16,7 +18,18 @@ import {
   ROOM_LIGHT_OPTIONS,
   type PlacementEntry,
 } from '../utils/lightPlacement'
+import {
+  getLightSourceMeta,
+  readRoomSpots,
+  subscribeRoomSpots,
+  type RoomSpot,
+} from '../utils/roomsStorage'
 import { PlantAvatar } from './PlantAvatar'
+
+const loadRoomsManagerModal = () => import('./RoomsManagerModal')
+const RoomsManagerModal = lazy(() =>
+  loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
+)
 
 interface LightPlacementAssistantProps {
   plants: Plant[]
@@ -36,17 +49,35 @@ export function LightPlacementAssistant({
   onSelectPlant,
 }: LightPlacementAssistantProps) {
   const [selectedLight, setSelectedLight] = useState<GaugeLevel>(2)
+  const [roomSpots, setRoomSpots] = useState<RoomSpot[]>(() => readRoomSpots())
+  const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null)
+  const [roomsOpen, setRoomsOpen] = useState(false)
+
+  useEffect(() => {
+    return subscribeRoomSpots(() => {
+      setRoomSpots(readRoomSpots())
+    })
+  }, [])
+
+  const selectedSpot = useMemo(
+    () => roomSpots.find((s) => s.id === selectedSpotId) ?? null,
+    [roomSpots, selectedSpotId],
+  )
+
+  const effectiveLight: GaugeLevel = selectedSpot
+    ? getLightSourceMeta(selectedSpot.lightSource).lightLevel
+    : selectedLight
 
   const activePlants = useMemo(
     () => plants.filter((p) => !p.archived),
     [plants],
   )
   const groups = useMemo(
-    () => evaluateLightPlacement(activePlants, selectedLight),
-    [activePlants, selectedLight],
+    () => evaluateLightPlacement(activePlants, effectiveLight),
+    [activePlants, effectiveLight],
   )
   const selectedOption =
-    ROOM_LIGHT_OPTIONS.find((opt) => opt.level === selectedLight) ??
+    ROOM_LIGHT_OPTIONS.find((opt) => opt.level === effectiveLight) ??
     ROOM_LIGHT_OPTIONS[1]
 
   const renderGroup = (
@@ -66,43 +97,40 @@ export function LightPlacementAssistant({
     return (
       <div className={`placement-group placement-group-${key}`}>
         <div className="placement-group-head">
-          <span className="placement-group-title">
-            <Icon size={15} aria-hidden="true" />
-            {title}
-          </span>
+          <Icon size={15} aria-hidden="true" />
+          <span>{title}</span>
           <span className="placement-group-count">{entries.length}</span>
         </div>
 
-        <div className="placement-list">
+        <div className="placement-items">
           {entries.map(({ plant, tip }) => {
             const photoUrl = plant.photoId
               ? (photoUrls[plant.photoId] ?? null)
               : null
-
             const content = (
               <>
                 <PlantAvatar
                   photoUrl={photoUrl}
                   name={plant.name}
                   artwork={getArtworkKeyForPlant(plant)}
-                  size={34}
+                  size={38}
                 />
-                <span className="placement-item-body">
-                  <span className="placement-item-top">
+                <div className="placement-item-body">
+                  <div className="placement-item-top">
                     <span className="placement-item-name">{plant.name}</span>
-                    {plant.location ? (
+                    {plant.location.trim() ? (
                       <span className="placement-item-room">
                         <MapPin size={11} aria-hidden="true" />
-                        {plant.location}
+                        {plant.location.trim()}
                       </span>
                     ) : null}
-                  </span>
-                  <span className="placement-item-tip">{tip}</span>
-                </span>
+                  </div>
+                  <p className="placement-item-tip">{tip}</p>
+                </div>
                 {onSelectPlant ? (
                   <ChevronRight
-                    size={15}
-                    className="placement-item-chevron"
+                    size={16}
+                    className="placement-item-arrow"
                     aria-hidden="true"
                   />
                 ) : null}
@@ -134,20 +162,62 @@ export function LightPlacementAssistant({
       className="placement-assistant"
       aria-labelledby="placement-assistant-heading"
     >
-      <div className="placement-head">
-        <span className="placement-head-icon" aria-hidden="true">
-          <SunMedium size={18} />
-        </span>
-        <div>
-          <h3 id="placement-assistant-heading" className="placement-title">
-            Où placer mes plantes ?
-          </h3>
-          <p className="placement-sub">
-            Choisissez la lumière d’un coin de votre appartement pour voir
-            instantanément quelles plantes s’y plairont.
-          </p>
+      <div className="placement-head placement-head-row">
+        <div className="placement-head-main">
+          <span className="placement-head-icon" aria-hidden="true">
+            <SunMedium size={18} />
+          </span>
+          <div>
+            <h3 id="placement-assistant-heading" className="placement-title">
+              Où placer mes plantes ?
+            </h3>
+            <p className="placement-sub">
+              Testez un niveau de lumière ou l’une de vos pièces (fenêtre /
+              lampe) pour savoir quelles plantes s’y plairont.
+            </p>
+          </div>
         </div>
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onPointerDown={() => void loadRoomsManagerModal().catch(() => {})}
+          onClick={() => setRoomsOpen(true)}
+        >
+          <Home size={14} aria-hidden="true" />
+          Mes pièces
+        </button>
       </div>
+
+      {roomSpots.length > 0 ? (
+        <div
+          className="placement-saved-rooms"
+          role="group"
+          aria-label="Tester une de mes pièces enregistrées"
+        >
+          {roomSpots.map((spot) => {
+            const meta = getLightSourceMeta(spot.lightSource)
+            const active = selectedSpot?.id === spot.id
+            return (
+              <button
+                key={spot.id}
+                type="button"
+                className={`filter-pill ${active ? 'active' : ''}`}
+                aria-pressed={active}
+                onClick={() =>
+                  setSelectedSpotId(active ? null : spot.id)
+                }
+              >
+                {spot.lightSource === 'grow_lamp' ? (
+                  <LampDesk size={13} aria-hidden="true" />
+                ) : (
+                  <MapPin size={13} aria-hidden="true" />
+                )}
+                {spot.name} · {meta.shortLabel}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
 
       <div
         className="placement-light-picker"
@@ -155,14 +225,17 @@ export function LightPlacementAssistant({
         aria-label="Niveau de lumière de l’emplacement"
       >
         {ROOM_LIGHT_OPTIONS.map((option) => {
-          const active = option.level === selectedLight
+          const active = !selectedSpot && option.level === selectedLight
           return (
             <button
               key={option.level}
               type="button"
               className={`placement-light-btn ${active ? 'active' : ''}`}
               aria-pressed={active}
-              onClick={() => setSelectedLight(option.level)}
+              onClick={() => {
+                setSelectedSpotId(null)
+                setSelectedLight(option.level)
+              }}
             >
               <span className="placement-light-icon">
                 {renderLightIcon(option.level)}
@@ -174,7 +247,20 @@ export function LightPlacementAssistant({
       </div>
 
       <p className="placement-hint" role="status" aria-live="polite">
-        <strong>{selectedOption.label} :</strong> {selectedOption.hint}
+        {selectedSpot ? (
+          <>
+            <strong>
+              {selectedSpot.name} (
+              {getLightSourceMeta(selectedSpot.lightSource).label}) :
+            </strong>{' '}
+            {selectedSpot.distanceNote ||
+              getLightSourceMeta(selectedSpot.lightSource).hint}
+          </>
+        ) : (
+          <>
+            <strong>{selectedOption.label} :</strong> {selectedOption.hint}
+          </>
+        )}
       </p>
 
       {activePlants.length === 0 ? (
@@ -189,6 +275,16 @@ export function LightPlacementAssistant({
           {renderGroup('avoid', 'À éviter ici', groups.avoid)}
         </div>
       )}
+
+      {roomsOpen ? (
+        <Suspense fallback={null}>
+          <RoomsManagerModal
+            open
+            plants={plants}
+            onClose={() => setRoomsOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </section>
   )
 }
