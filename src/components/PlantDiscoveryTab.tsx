@@ -39,14 +39,15 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
   onQuickAddSuggestion,
 }: PlantDiscoveryTabProps) {
   const [filter, setFilter] = useState<DiscoveryTabFilter>('all')
+  const [includeOwned, setIncludeOwned] = useState(false)
   const [addingKey, setAddingKey] = useState<string | null>(null)
   const [wishlist, setWishlist] = useState<WishlistSpeciesKey[]>(() =>
     readWishlist(),
   )
 
   const allSuggestions = useMemo(
-    () => getRecommendedSpecies(plants, 'all'),
-    [plants],
+    () => getRecommendedSpecies(plants, 'all', includeOwned),
+    [plants, includeOwned],
   )
 
   const wishlistSet = useMemo(() => new Set(wishlist), [wishlist])
@@ -60,8 +61,8 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
     if (filter === 'wishlist') {
       return allSuggestions.filter((item) => wishlistSet.has(item.key))
     }
-    return getRecommendedSpecies(plants, filter)
-  }, [allSuggestions, plants, filter, wishlistSet])
+    return getRecommendedSpecies(plants, filter, includeOwned)
+  }, [allSuggestions, plants, filter, wishlistSet, includeOwned])
 
   const toggleWishlist = (key: WishlistSpeciesKey) => {
     setWishlist((prev) => {
@@ -141,6 +142,14 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           />
           Mes envies{wishedCount > 0 ? ` (${wishedCount})` : ''}
         </button>
+        <button
+          type="button"
+          className={`filter-pill ${includeOwned ? 'active' : ''}`}
+          aria-pressed={includeOwned}
+          onClick={() => setIncludeOwned((prev) => !prev)}
+        >
+          Inclure mes espèces
+        </button>
       </div>
 
       {suggestions.length === 0 ? (
@@ -153,7 +162,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           <p>
             {filter === 'wishlist'
               ? 'Touchez le cœur sur une plante qui vous tente pour la garder de côté jusqu’à votre prochaine visite en jardinerie.'
-              : 'Essayez un autre filtre ou ajoutez une plante personnalisée dans votre herbier.'}
+              : 'Activez « Inclure mes espèces » pour ajouter un nouvel exemplaire ou essayez un autre filtre.'}
           </p>
         </div>
       ) : (
@@ -170,9 +179,15 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
                   <div className="discovery-titles">
                     <div className="discovery-name-row">
                       <h3 className="discovery-name">{item.label}</h3>
-                      <span className="chip chip-week">
-                        {item.origin.vibeTag}
-                      </span>
+                      {item.ownedCount > 0 ? (
+                        <span className="chip chip-week">
+                          Déjà ×{item.ownedCount}
+                        </span>
+                      ) : (
+                        <span className="chip chip-week">
+                          {item.origin.vibeTag}
+                        </span>
+                      )}
                     </div>
                     <p className="discovery-latin">{item.botanicalName}</p>
                     <div className="discovery-badges">

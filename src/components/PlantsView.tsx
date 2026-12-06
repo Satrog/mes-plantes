@@ -10,13 +10,22 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { Suspense, lazy, memo, useDeferredValue, useMemo, useState } from 'react'
+import {
+  Suspense,
+  lazy,
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
 } from '../data/careGuides'
 import type { Plant } from '../types/models'
 import { copyToClipboard } from '../utils/clipboard'
+import { readCuttings, subscribeCuttings } from '../utils/cuttingsStorage'
 import {
   formatNextCheckLabel,
   formatRecapNextCheck,
@@ -24,6 +33,7 @@ import {
 } from '../utils/dates'
 import { getHerbierTileStatus } from '../utils/viewHelpers'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
+import type { PromoteCuttingPayload } from './CuttingsTab'
 import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
 
@@ -31,12 +41,16 @@ const loadCareAccordions = () => import('./CareAccordions')
 const CareAccordions = lazy(() =>
   loadCareAccordions().then((m) => ({ default: m.CareAccordions })),
 )
+const loadCuttingsTab = () => import('./CuttingsTab')
+const CuttingsTab = lazy(() =>
+  loadCuttingsTab().then((m) => ({ default: m.CuttingsTab })),
+)
 const loadRoomsManagerModal = () => import('./RoomsManagerModal')
 const RoomsManagerModal = lazy(() =>
   loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
 )
 
-export type PlantsSubView = 'cards' | 'guide'
+export type PlantsSubView = 'cards' | 'cuttings' | 'guide'
 
 interface PlantsViewProps {
   plants: Plant[]
@@ -47,6 +61,11 @@ interface PlantsViewProps {
   onNotify: (message: string) => void
   viewMode?: PlantsSubView
   onViewModeChange?: (mode: PlantsSubView) => void
+  initialCuttingMotherId?: string | null
+  onClearInitialCuttingMother?: () => void
+  onPromoteCuttingToPlant?: (
+    payload: PromoteCuttingPayload,
+  ) => void | Promise<void>
 }
 
 type FilterKey =
@@ -66,6 +85,9 @@ export const PlantsView = memo(function PlantsView({
   onNotify,
   viewMode: controlledViewMode,
   onViewModeChange,
+  initialCuttingMotherId,
+  onClearInitialCuttingMother,
+  onPromoteCuttingToPlant,
 }: PlantsViewProps) {
   const [internalViewMode, setInternalViewMode] =
     useState<PlantsSubView>('cards')
@@ -83,6 +105,17 @@ export const PlantsView = memo(function PlantsView({
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [activeFilter, setActiveFilter] = useState<FilterKey>('active')
   const [roomsOpen, setRoomsOpen] = useState(false)
+  const [activeCuttingsCount, setActiveCuttingsCount] = useState(
+    () => readCuttings().filter((c) => c.stage !== 'potted').length,
+  )
+
+  useEffect(() => {
+    return subscribeCuttings(() => {
+      setActiveCuttingsCount(
+        readCuttings().filter((c) => c.stage !== 'potted').length,
+      )
+    })
+  }, [])
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>(
     {},
   )
@@ -219,6 +252,18 @@ export const PlantsView = memo(function PlantsView({
           onClick={() => setViewMode('cards')}
         >
           Herbier ({activePlants.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'cuttings'}
+          className={`segmented-btn ${viewMode === 'cuttings' ? 'active' : ''}`}
+          onPointerDown={() => void loadCuttingsTab().catch(() => {})}
+          onMouseEnter={() => void loadCuttingsTab().catch(() => {})}
+          onFocus={() => void loadCuttingsTab().catch(() => {})}
+          onClick={() => setViewMode('cuttings')}
+        >
+          Boutures{activeCuttingsCount > 0 ? ` (${activeCuttingsCount})` : ''}
         </button>
         <button
           type="button"
@@ -593,6 +638,23 @@ export const PlantsView = memo(function PlantsView({
             </div>
           )}
         </>
+      ) : viewMode === 'cuttings' ? (
+        <Suspense
+          fallback={
+            <div className="empty-state" role="status" aria-live="polite">
+              <p>Ouverture de l’atelier boutures…</p>
+            </div>
+          }
+        >
+          <CuttingsTab
+            plants={plants}
+            today={today}
+            initialMotherPlantId={initialCuttingMotherId}
+            onClearInitialMother={onClearInitialCuttingMother}
+            onPromoteCuttingToPlant={onPromoteCuttingToPlant}
+            onNotify={onNotify}
+          />
+        </Suspense>
       ) : (
         <>
           <h2 className="sr-only">SOS et lumière</h2>

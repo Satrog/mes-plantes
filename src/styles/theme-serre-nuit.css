@@ -669,6 +669,31 @@ html:not([data-theme='light']) .rooms-light-btn.active {
   box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.35);
 }
 
+html:not([data-theme='light']) .cuttings-hero,
+html:not([data-theme='light']) .cuttings-archive-details {
+  background-color: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html:not([data-theme='light']) .cutting-art {
+  background: radial-gradient(circle at 45% 35%, rgba(52, 211, 153, 0.2), #101A16 82%);
+  border: 1px solid rgba(212, 238, 224, 0.12);
+}
+
+html:not([data-theme='light']) .cutting-stage-btn,
+html:not([data-theme='light']) .cutting-tip-inline,
+html:not([data-theme='light']) .cutting-condition-box {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(212, 238, 224, 0.12);
+}
+
+html:not([data-theme='light']) .cutting-stage-btn.active {
+  background: var(--green);
+  border-color: var(--leaf);
+  color: #061A13;
+}
+
 html:not([data-theme='light']) .guide-group-icon.terracotta,
 html:not([data-theme='light']) .sos-badge-icon,
 html:not([data-theme='light']) .sos-branch-btn.active {

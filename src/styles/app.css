@@ -5918,7 +5918,358 @@ html:not([data-theme='light']) .tour-dot-btn.active {
   gap: 6px;
 }
 
+/* ── V3.6 · Atelier Boutures & Multi-exemplaires ──────────── */
+.detail-multi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.detail-multi-actions .btn {
+  flex: 1;
+  min-width: 140px;
+}
+
+.origin-copies-row {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.origin-copy-btn {
+  margin-top: 0;
+}
+
+.cuttings-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cuttings-hero {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cuttings-hero-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.cuttings-hero-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--sage-soft);
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cuttings-hero-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--text);
+}
+
+.cuttings-hero-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.cutting-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cutting-form-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cuttings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cuttings-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cuttings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cutting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cutting-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cutting-art {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--sage-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cutting-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.cutting-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cutting-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.cutting-meta {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.cutting-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.cutting-stage-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cutting-stage-btn.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #ffffff;
+}
+
+.cutting-tip-inline {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.cutting-tip-inline svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--green);
+}
+
+.cutting-notes {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.cutting-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cuttings-archive-details {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 10px 12px;
+}
+
+.cuttings-archive-details summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.cutting-guide-card,
+.cutting-conditions-card,
+.cutting-checklist-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cutting-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cutting-guide-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cutting-guide-sub {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.cutting-guide-select {
+  min-width: 170px;
+}
+
+.cutting-guide-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cutting-guide-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cutting-guide-body p {
+  margin: 0;
+}
+
+.cutting-guide-tip {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--sage-soft);
+  border: 1px solid var(--moss-border);
+  color: var(--text);
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.cutting-guide-tip svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--green);
+}
+
+.cutting-conditions-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.cutting-condition-box {
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cutting-condition-box strong {
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.cutting-condition-box p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.cutting-forgotten-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.cutting-forgotten-list strong {
+  color: var(--text);
+}
+
 @media (min-width: 768px) {
+  .cutting-conditions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .origins-grid,
   .discovery-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

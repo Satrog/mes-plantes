@@ -252,4 +252,43 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
       /Sous lampe LED 10 h\/j/i,
     )
   })
+
+  test('@tier1 @v3 duplique une plante (multi-exemplaires) et suit une bouture dans Plantes → Boutures', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    // 1. Dupliquer Plante ZZ depuis sa fiche -> crée Plante ZZ #2
+    await navigateToTab(page, 'plants')
+    await page.getByRole('button', { name: /Plante ZZ/ }).click()
+    const detail = page.getByRole('dialog', { name: 'Plante ZZ' })
+    await detail
+      .getByRole('button', { name: /Ajouter un autre exemplaire/i })
+      .click()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
+
+    // 2. Origines regroupe les 2 Plante ZZ avec le badge ×2 exemplaires
+    await navigateToTab(page, 'origins')
+    await expect(page.getByText('×2 exemplaires')).toBeVisible()
+
+    // 3. Onglet Boutures dans Plantes : créer une bouture et vérifier les guides
+    await navigateToTab(page, 'plants')
+    await page.getByRole('tab', { name: /Boutures/i }).click()
+    await expect(
+      page.getByText('Atelier boutures & multiplication'),
+    ).toBeVisible()
+    await expect(
+      page.getByText('Les 5 points qu’on oublie souvent'),
+    ).toBeVisible()
+
+    await page.getByRole('button', { name: /Nouvelle bouture/i }).click()
+    await page.getByRole('button', { name: /Lancer le suivi/i }).click()
+    await expect(page.getByRole('tab', { name: 'Boutures (1)' })).toBeVisible()
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
 })

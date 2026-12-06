@@ -4,12 +4,14 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
+  CopyPlus,
   Droplets,
   GlassWater,
   Package,
   PawPrint,
   Pencil,
   Plus,
+  Scissors,
   ShieldAlert,
   Sparkles,
   Sprout,
@@ -55,6 +57,8 @@ interface PlantDetailModalProps {
   ) => void
   onOpenCareGuide?: () => void
   onOpenPots?: () => void
+  onDuplicatePlant?: (plant: Plant) => void
+  onStartCutting?: (plant: Plant) => void
 }
 
 function eventTypeLabel(type: PlantEvent['type']): string {
@@ -86,6 +90,8 @@ interface PlantDetailContentProps {
   ) => void
   onOpenCareGuide?: () => void
   onOpenPots?: () => void
+  onDuplicatePlant?: (plant: Plant) => void
+  onStartCutting?: (plant: Plant) => void
 }
 
 function PlantDetailContent({
@@ -101,6 +107,8 @@ function PlantDetailContent({
   onAddManualEvent,
   onOpenCareGuide,
   onOpenPots,
+  onDuplicatePlant,
+  onStartCutting,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
   const [showGuideDetails, setShowGuideDetails] = useState(false)
@@ -308,6 +316,30 @@ function PlantDetailContent({
                   <GlassWater size={16} aria-hidden="true" />
                   Réserve remplie
                 </button>
+              ) : null}
+              {onStartCutting || onDuplicatePlant ? (
+                <div className="detail-multi-actions card-actions-full">
+                  {onStartCutting ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => onStartCutting(plant)}
+                    >
+                      <Scissors size={14} aria-hidden="true" />
+                      Bouturer
+                    </button>
+                  ) : null}
+                  {onDuplicatePlant ? (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => onDuplicatePlant(plant)}
+                    >
+                      <CopyPlus size={14} aria-hidden="true" />
+                      Ajouter un autre exemplaire
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
               {onQuickHumid ? (
                 <button
@@ -659,6 +691,8 @@ export function PlantDetailModal({
   onAddManualEvent,
   onOpenCareGuide,
   onOpenPots,
+  onDuplicatePlant,
+  onStartCutting,
 }: PlantDetailModalProps) {
   return (
     <BottomSheet
@@ -713,6 +747,8 @@ export function PlantDetailModal({
           onAddManualEvent={onAddManualEvent}
           onOpenCareGuide={onOpenCareGuide}
           onOpenPots={onOpenPots}
+          onDuplicatePlant={onDuplicatePlant}
+          onStartCutting={onStartCutting}
         />
       ) : null}
     </BottomSheet>

@@ -28,6 +28,7 @@ import {
   PostponeCheckModal,
 } from './components/ActionModals'
 import { CommitActivityWidget } from './components/CommitActivityWidget'
+import type { PromoteCuttingPayload } from './components/CuttingsTab'
 import type { PlantsSubView } from './components/PlantsView'
 import { TodayView } from './components/TodayView'
 import { useCloudSync } from './hooks/useCloudSync'
@@ -36,6 +37,7 @@ import { usePlantsApp } from './hooks/usePlantsApp'
 import { useTheme } from './hooks/useTheme'
 import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
+import { buildNextCopyName } from './utils/cuttingsStorage'
 import { addDays, formatHeaderDateParis } from './utils/dates'
 import { getTodayKicker } from './utils/editorial'
 import type { PlantSuggestion } from './utils/plantDiscovery'
@@ -385,12 +387,29 @@ export function App() {
     [savePlantForm],
   )
 
+  const [cuttingMotherPlantId, setCuttingMotherPlantId] = useState<
+    string | null
+  >(null)
+
+  const handleClearInitialCuttingMother = useCallback(() => {
+    setCuttingMotherPlantId(null)
+  }, [])
+
+  const plantsNamesRef = useRef<string[]>([])
+  useEffect(() => {
+    plantsNamesRef.current = app.plants.map((p) => p.name)
+  }, [app.plants])
+
   const handleQuickAddSuggestion = useCallback(
     async (suggestion: PlantSuggestion) => {
       try {
+        const nextName = buildNextCopyName(
+          suggestion.label,
+          plantsNamesRef.current,
+        )
         await savePlantForm(
           {
-            name: suggestion.label,
+            name: nextName,
             botanicalName: suggestion.botanicalName,
             illustrationKey: suggestion.key,
             location: '',
@@ -411,6 +430,62 @@ export function App() {
       }
     },
     [savePlantForm, handleSelectTab, showToast],
+  )
+
+  const handleDuplicatePlant = useCallback(
+    (plant: Plant) => {
+      const nextName = buildNextCopyName(plant.name, plantsNamesRef.current)
+      setSelectedPlantId(null)
+      void savePlantForm(
+        {
+          name: nextName,
+          botanicalName: plant.botanicalName,
+          illustrationKey: plant.illustrationKey ?? null,
+          location: plant.location,
+          lightNeeds: plant.lightNeeds,
+          wateringCriteria: plant.wateringCriteria,
+          wateringMode: plant.wateringMode,
+          checkIntervalDays: plant.checkIntervalDays,
+          potDiameterCm: plant.potDiameterCm,
+          notes: plant.notes,
+          photoChange: { kind: 'keep' },
+        },
+        null,
+      )
+    },
+    [savePlantForm],
+  )
+
+  const handleStartCutting = useCallback(
+    (plant: Plant) => {
+      setSelectedPlantId(null)
+      setCuttingMotherPlantId(plant.id)
+      setPlantsViewMode('cuttings')
+      handleSelectTab('plants')
+    },
+    [handleSelectTab],
+  )
+
+  const handlePromoteCuttingToPlant = useCallback(
+    async (payload: PromoteCuttingPayload) => {
+      await savePlantForm(
+        {
+          name: payload.name,
+          botanicalName: payload.botanicalName,
+          illustrationKey: payload.illustrationKey,
+          location: payload.location,
+          lightNeeds: payload.lightNeeds,
+          wateringCriteria: payload.wateringCriteria,
+          wateringMode: 'classic',
+          checkIntervalDays: null,
+          potDiameterCm: null,
+          notes: payload.notes,
+          photoChange: { kind: 'keep' },
+        },
+        null,
+      )
+    },
+    [savePlantForm],
   )
 
   const handleSavePotItem = useCallback(
@@ -817,6 +892,11 @@ export function App() {
                     onSelectPlant={handleSelectPlant}
                     onAddPlant={handleOpenAddPlant}
                     onNotify={showToast}
+                    initialCuttingMotherId={cuttingMotherPlantId}
+                    onClearInitialCuttingMother={
+                      handleClearInitialCuttingMother
+                    }
+                    onPromoteCuttingToPlant={handlePromoteCuttingToPlant}
                   />
                 </Suspense>
               </KeepAliveTabPanel>
@@ -1001,6 +1081,8 @@ export function App() {
               setSelectedPlantId(null)
               handleSelectTab('pots')
             }}
+            onDuplicatePlant={handleDuplicatePlant}
+            onStartCutting={handleStartCutting}
           />
         </Suspense>
       ) : null}
