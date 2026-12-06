@@ -304,53 +304,68 @@ export function App() {
     handleSelectTab('pots')
   }, [handleSelectTab])
 
+  const {
+    commitCheckAction,
+    getWaterNextDate,
+    today: appToday,
+    handleConfirmPostpone,
+    handleSavePlantForm: savePlantForm,
+    handleSavePotItem: savePotItem,
+    handleDeletePotItem: deletePotItem,
+    handleMarkPotAvailable: markPotAvailable,
+    handleSaveRepotting: saveRepotting,
+    handleDeleteRepotting: deleteRepotting,
+    handleChangeRepottingStatus: changeRepottingStatus,
+    handleCompleteRepotting: completeRepotting,
+  } = app
+
   const handleWatered = useCallback(
     (plant: Plant) => {
       if (plant.checkIntervalDays != null) {
-        void app.commitCheckAction({
+        void commitCheckAction({
           plant,
           actionType: 'watered',
-          date: app.today,
-          nextCheckDate: app.getWaterNextDate(plant.checkIntervalDays),
+          date: appToday,
+          nextCheckDate: getWaterNextDate(plant.checkIntervalDays),
           saveIntervalDays: null,
         })
       } else {
         setFirstCheckModal({ plant, actionType: 'watered' })
       }
     },
-    [app.commitCheckAction, app.getWaterNextDate, app.today],
+    [commitCheckAction, getWaterNextDate, appToday],
   )
 
   const handleReservoirFilled = useCallback(
     (plant: Plant) => {
       if (plant.checkIntervalDays != null) {
-        void app.commitCheckAction({
+        void commitCheckAction({
           plant,
           actionType: 'reservoir_filled',
-          date: app.today,
-          nextCheckDate: app.getWaterNextDate(plant.checkIntervalDays),
+          date: appToday,
+          nextCheckDate: getWaterNextDate(plant.checkIntervalDays),
           saveIntervalDays: null,
         })
       } else {
         setFirstCheckModal({ plant, actionType: 'reservoir_filled' })
       }
     },
-    [app.commitCheckAction, app.getWaterNextDate, app.today],
+    [commitCheckAction, getWaterNextDate, appToday],
   )
 
   const handleQuickHumid = useCallback(
     (plant: Plant) => {
-      void app.handleConfirmPostpone(plant, {
+      void handleConfirmPostpone(plant, {
         days: 2,
-        nextCheckDate: addDays(app.today, 2),
+        nextCheckDate: addDays(appToday, 2),
       })
     },
-    [app.handleConfirmPostpone, app.today],
+    [handleConfirmPostpone, appToday],
   )
 
   const handleAdjustInterval = useCallback(
     (plant: Plant, suggestedDays: number) => {
-      void app.handleSavePlantForm(
+      void savePlantForm(
         {
           name: plant.name,
           botanicalName: plant.botanicalName,
@@ -367,13 +382,13 @@ export function App() {
         plant,
       )
     },
-    [app.handleSavePlantForm],
+    [savePlantForm],
   )
 
   const handleQuickAddSuggestion = useCallback(
     async (suggestion: PlantSuggestion) => {
       try {
-        await app.handleSavePlantForm(
+        await savePlantForm(
           {
             name: suggestion.label,
             botanicalName: suggestion.botanicalName,
@@ -395,62 +410,62 @@ export function App() {
         showToast('Impossible d’ajouter cette plante pour le moment.')
       }
     },
-    [app.handleSavePlantForm, handleSelectTab, showToast],
+    [savePlantForm, handleSelectTab, showToast],
   )
 
   const handleSavePotItem = useCallback(
-    (id: string | null, vals: Parameters<typeof app.handleSavePotItem>[1]) => {
-      void app.handleSavePotItem(id, vals)
+    (id: string | null, vals: Parameters<typeof savePotItem>[1]) => {
+      void savePotItem(id, vals)
     },
-    [app.handleSavePotItem],
+    [savePotItem],
   )
 
   const handleDeletePotItem = useCallback(
     (id: string) => {
-      void app.handleDeletePotItem(id)
+      void deletePotItem(id)
     },
-    [app.handleDeletePotItem],
+    [deletePotItem],
   )
 
   const handleMarkPotAvailable = useCallback(
-    (item: Parameters<typeof app.handleMarkPotAvailable>[0]) => {
-      void app.handleMarkPotAvailable(item)
+    (item: Parameters<typeof markPotAvailable>[0]) => {
+      void markPotAvailable(item)
     },
-    [app.handleMarkPotAvailable],
+    [markPotAvailable],
   )
 
   const handleSaveRepotting = useCallback(
-    (id: string | null, vals: Parameters<typeof app.handleSaveRepotting>[1]) => {
-      void app.handleSaveRepotting(id, vals)
+    (id: string | null, vals: Parameters<typeof saveRepotting>[1]) => {
+      void saveRepotting(id, vals)
     },
-    [app.handleSaveRepotting],
+    [saveRepotting],
   )
 
   const handleDeleteRepotting = useCallback(
     (id: string) => {
-      void app.handleDeleteRepotting(id)
+      void deleteRepotting(id)
     },
-    [app.handleDeleteRepotting],
+    [deleteRepotting],
   )
 
   const handleChangeRepottingStatus = useCallback(
     (
-      plan: Parameters<typeof app.handleChangeRepottingStatus>[0],
-      st: Parameters<typeof app.handleChangeRepottingStatus>[1],
+      plan: Parameters<typeof changeRepottingStatus>[0],
+      st: Parameters<typeof changeRepottingStatus>[1],
     ) => {
-      void app.handleChangeRepottingStatus(plan, st)
+      void changeRepottingStatus(plan, st)
     },
-    [app.handleChangeRepottingStatus],
+    [changeRepottingStatus],
   )
 
   const handleCompleteRepotting = useCallback(
     (
-      plan: Parameters<typeof app.handleCompleteRepotting>[0],
-      p: Parameters<typeof app.handleCompleteRepotting>[1],
+      plan: Parameters<typeof completeRepotting>[0],
+      p: Parameters<typeof completeRepotting>[1],
     ) => {
-      void app.handleCompleteRepotting(plan, p)
+      void completeRepotting(plan, p)
     },
-    [app.handleCompleteRepotting],
+    [completeRepotting],
   )
 
   const activePlantsList = useMemo(
