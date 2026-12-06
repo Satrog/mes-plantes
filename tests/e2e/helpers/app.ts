@@ -35,7 +35,9 @@ export async function gotoApp(page: Page): Promise<void> {
       name: /Aujourd’hui|Mon herbier|Atelier pots|Mes plantes|Pots et rempotages/,
     }),
   ).toBeVisible()
-  await expect(page.getByText('Chargement de vos plantes…')).toBeHidden()
+  await expect(
+    page.getByText(/Chargement de vos plantes…|Réveil de l’herbier…/),
+  ).toBeHidden()
 }
 
 export function getVisibleNav(page: Page): Locator {
