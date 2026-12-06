@@ -630,6 +630,7 @@ export function App() {
             }}
             onToggleArchive={(plant) => void app.handleToggleArchive(plant)}
             onWatered={handleWatered}
+            onQuickHumid={handleQuickHumid}
             onSoilHumid={(plant) => setPostponePlant(plant)}
             onReservoirFilled={handleReservoirFilled}
             onEditEvent={(ev) => setEditingEvent(ev)}

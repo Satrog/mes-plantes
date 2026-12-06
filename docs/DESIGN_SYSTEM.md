@@ -1,24 +1,17 @@
 # Design System — « Mes plantes » (`DESIGN_SYSTEM.md`)
 
-> Statut : `Actif (V1.3 — Herbier Doux & Lumière Naturelle)` — Implémenté dans `index.html` et `src/styles/app.css`
+> Statut : `Actif (V3 — Serre de Nuit : Émeraude & Cuivre + mode clair)` — Implémenté dans `index.html`, `src/styles/app.css` et `src/styles/theme-serre-nuit.css`
 
 ## 1. Direction visuelle
-- **Ton et style (« Herbier Doux & Lumière Naturelle ») :** Sobre, organique et éditorial botanique ; papier parchemin chaud avec léger halo solaire (`radial-gradient`), vert canopée profond, feuillage vivant, sauge douce et accents terre cuite pour l’attention (« À vérifier »).
-- **Mobile-first (`360px` / `390×844`) :** Zéro défilement horizontal, cibles tactiles `≥ 44×44 px` sur tous les contrôles interactifs, champs `16 px` (anti-zoom iOS Safari), bande de filtres horizontale fluide sur mobile, grilles `.form-grid-2` empilées sous `420 px`, respect de `env(safe-area-inset-*)`, navigation principale en bas à une main.
+- **Thème par défaut (« Serre de Nuit — Émeraude & Cuivre ») :** Mode sombre botanique profond (`#0D1512`), cartes *Verre & Botanique* (`#15211C`) avec liseré lumineux, vert chlorophylle (`#34D399` / `#2EB886`), cuivre-terracotta (`#F07144`) pour les alertes, or-miel (`#F5B942`) pour les repères, sarcelle (`#2DD4BF`) pour la réserve et l’Atelier pots, halos d’ambiance par onglet et barre de navigation mobile flottante en pilule.
+- **Mode clair optionnel (`html[data-theme="light"]`) :** Palette parchemin chaud (`#F6F1E7`), surfaces `#FFFDF8`, vert canopée `#1E4D3B`, basculable en 1 tap depuis l’en-tête ou `SettingsModal` (`useTheme`, persisté dans `localStorage`).
+- **Mobile-first (`360px` / `390×844`) :** Zéro défilement horizontal, cibles tactiles `≥ 44×44 px` sur tous les contrôles interactifs, champs `16 px` (anti-zoom iOS Safari), grilles `.form-grid-2` empilées sous `420 px`, respect de `env(safe-area-inset-*)`, barre de navigation flottante à une main.
 - **Adaptation ordinateur (`≥ 768 px` / `≥ 1080 px`) :** Conteneur centré `max-width: 1120 px`, navigation en haut dans l’en-tête, grilles 2 à 4 colonnes, modales centrées (`680 px`) avec blocs d’entretien 2×2.
-- **Accessibilité (WCAG AA+) :** Contrastes vérifiés (`--text-muted` `#5B6760` ≥ 4.5:1 sur `#F6F1E7` et `#FFFDF8`), `:focus-visible` global, hiérarchie de titres `h1 → h2 → h3`, boutons natifs, `BottomSheet` avec focus initial, focus trap (`Tab` / `Shift+Tab`), fermeture `Escape` sur la modale supérieure, restauration du focus, verrouillage de scroll compté, et support `@media (prefers-reduced-motion: reduce)`.
+- **Accessibilité (WCAG AA+) :** Contrastes vérifiés en sombre (`--text-muted` `#93ABA0` ≥ 6.5:1) et en clair (`#5B6760` ≥ 4.5:1), encre foncée `#061A13` / `#160904` sur accents lumineux en sombre, `:focus-visible` global, hiérarchie `h1 → h2 → h3`, `BottomSheet` focus trap + `Escape`, et support `@media (prefers-reduced-motion: reduce)`.
 
-## 2. Tokens de couleurs (`src/styles/app.css`)
-- **Fond principal (`--bg`) :** `#F6F1E7` (parchemin chaud)
-- **Surfaces (`--surface` / `--surface-tint` / `--surface-muted`) :** `#FFFDF8` / `#F1ECE0` / `#EBE4D5`
-- **Bordures (`--border` / `--border-strong` / `--moss-border`) :** `#E2DACB` / `#CEC3AE` / `#C5D8CB`
-- **Texte (`--text` / `--text-secondary` / `--text-muted`) :** `#1C2420` / `#4D5953` / `#5B6760` (contraste AA ≥ 4.5:1)
-- **Primaire botanique (`--green` / `--green-hover` / `--leaf` / `--sage-soft`) :** `#1E4D3B` / `#163B2D` / `#3D7A5A` / `#E5EFE8`
-- **Pot à réserve (`--teal` / `--teal-soft`) :** `#1D5B61` / `#E4F0F1`
-- **Attention / À vérifier (`--terracotta` / `--terracotta-soft`) :** `#A84A24` / `#FBECE4`
-- **Cette semaine / J+1→J+7 (`--amber` / `--amber-soft` / `--amber-border`) :** `#7C4F15` / `#FBF4E4` / `#E6CFA3` (contraste AA+ 6.43:1)
-- **Danger (`--danger` / `--danger-soft`) :** `#A5302A` / `#FCEBEA`
-- **Ombres organiques (`--shadow-sm` / `--shadow-md`) :** `0 2px 10px rgba(30, 50, 38, 0.045)` / `0 10px 28px rgba(30, 50, 38, 0.1)`
+## 2. Tokens de couleurs (`src/styles/theme-serre-nuit.css` & `src/styles/app.css`)
+- **Serre de Nuit (défaut) :** `--bg: #0D1512`, `--surface: #15211C`, `--text: #EEF5F0`, `--text-secondary: #BDD0C4`, `--text-muted: #93ABA0`, `--green: #2EB886`, `--leaf: #34D399`, `--terracotta: #F07144`, `--honey/--amber: #F5B942`, `--teal: #2DD4BF`.
+- **Mode clair (`data-theme="light"`) :** `--bg: #F6F1E7`, `--surface: #FFFDF8`, `--text: #1C2420`, `--text-secondary: #4D5953`, `--text-muted: #5B6760`, `--green: #1E4D3B`, `--terracotta: #A84A24`, `--amber: #7C4F15`, `--teal: #1D5B61`.
 
 ## 3. Typographie, Rayons & Breakpoints
 - **Titres & noms botaniques (`--font-display`) :** `'Fraunces', 'New York', 'Iowan Old Style', Georgia, 'Times New Roman', serif` (chargée via Google Fonts `display=swap` avec repli hors ligne natif) — appliquée à `.app-brand`, `.sheet-title`, `.section-title`, `.empty-state h2/h3`, `.plant-detail-name`, `.plant-name`, `.botanical-tile-name` et `.upcoming-row-name`.

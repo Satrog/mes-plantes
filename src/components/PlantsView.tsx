@@ -31,7 +31,7 @@ const CareAccordions = lazy(() =>
   loadCareAccordions().then((m) => ({ default: m.CareAccordions })),
 )
 
-export type PlantsSubView = 'cards' | 'recap' | 'guide'
+export type PlantsSubView = 'cards' | 'guide'
 
 interface PlantsViewProps {
   plants: Plant[]
@@ -45,7 +45,6 @@ interface PlantsViewProps {
 
 type FilterKey =
   | 'active'
-  | 'due'
   | 'beginner'
   | 'pet_friendly'
   | 'reservoir'
@@ -131,9 +130,7 @@ export function PlantsView({
     const q = searchQuery.trim().toLowerCase()
 
     return base.filter((plant) => {
-      if (effectiveFilter === 'due') {
-        if (plant.nextCheckDate && plant.nextCheckDate > today) return false
-      } else if (effectiveFilter === 'beginner') {
+      if (effectiveFilter === 'beginner') {
         if (getCareGuideForPlant(plant).level !== 'Débutant') return false
       } else if (effectiveFilter === 'pet_friendly') {
         if (!getCareGuideForPlant(plant).petFriendly) return false
@@ -158,7 +155,7 @@ export function PlantsView({
         .toLowerCase()
       return haystack.includes(q)
     })
-  }, [effectiveFilter, activePlants, archivedPlants, searchQuery, today])
+  }, [effectiveFilter, activePlants, archivedPlants, searchQuery])
 
   const groupedByLocation = useMemo(() => {
     const map = new Map<string, Plant[]>()
@@ -208,16 +205,7 @@ export function PlantsView({
           className={`segmented-btn ${viewMode === 'cards' ? 'active' : ''}`}
           onClick={() => setViewMode('cards')}
         >
-          Fiches ({activePlants.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'recap'}
-          className={`segmented-btn ${viewMode === 'recap' ? 'active' : ''}`}
-          onClick={() => setViewMode('recap')}
-        >
-          Récap tableau
+          Herbier ({activePlants.length})
         </button>
         <button
           type="button"
@@ -228,7 +216,7 @@ export function PlantsView({
           onFocus={() => void loadCareAccordions().catch(() => {})}
           onClick={() => setViewMode('guide')}
         >
-          Guide SOS
+          SOS & Lumière
         </button>
       </div>
 
@@ -315,14 +303,6 @@ export function PlantsView({
               >
                 Toutes ({activePlants.length})
               </button>
-              <button
-                type="button"
-                className={`filter-pill ${effectiveFilter === 'due' ? 'active' : ''}`}
-                aria-pressed={effectiveFilter === 'due'}
-                onClick={() => setActiveFilter('due')}
-              >
-                À vérifier
-              </button>
 
               {roomFilters.map((room) => {
                 const roomKey: FilterKey = `room:${room.normalized}`
@@ -372,6 +352,17 @@ export function PlantsView({
                   onClick={() => setActiveFilter('archived')}
                 >
                   Archivées ({archivedPlants.length})
+                </button>
+              ) : null}
+
+              {activePlants.length > 0 ? (
+                <button
+                  type="button"
+                  className="filter-pill"
+                  onClick={() => void handleCopyRecap()}
+                >
+                  <Copy size={13} aria-hidden="true" />
+                  Copier le mémo
                 </button>
               ) : null}
             </div>
@@ -567,84 +558,9 @@ export function PlantsView({
             </div>
           )}
         </>
-      ) : viewMode === 'recap' ? (
-        <>
-          <h2 className="sr-only">Récapitulatif par emplacement</h2>
-
-          <div className="toolbar-row">
-            <p
-              style={{
-                margin: 0,
-                fontSize: 13,
-                color: 'var(--text-secondary)',
-                flex: 1,
-                minWidth: 160,
-              }}
-            >
-              Votre mémo par pièce, prêt à copier ou afficher.
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => void handleCopyRecap()}
-              disabled={activePlants.length === 0}
-            >
-              <Copy size={15} aria-hidden="true" />
-              Copier le récap
-            </button>
-          </div>
-
-          {groupedByLocation.length === 0 ? (
-            <div className="empty-state">
-              <h3>Aucune plante active</h3>
-              <p>Ajoutez des plantes pour générer le récapitulatif.</p>
-            </div>
-          ) : (
-            <div className="recap-grid">
-              {groupedByLocation.map(([location, group]) => (
-                <section key={location} className="recap-group">
-                  <h3 className="recap-group-title">{location}</h3>
-                  <div className="recap-list">
-                    {group.map((plant) => {
-                      const nextInfo = formatNextCheckLabel(
-                        plant.nextCheckDate,
-                        today,
-                      )
-                      return (
-                        <button
-                          key={plant.id}
-                          type="button"
-                          className="recap-row"
-                          onClick={() => onSelectPlant(plant)}
-                        >
-                          <div className="recap-row-head">
-                            <span className="recap-plant-name">{plant.name}</span>
-                            <span
-                              className={`recap-next ${nextInfo.isDue ? 'due' : ''}`}
-                            >
-                              {formatRecapNextCheck(plant.nextCheckDate, today)}
-                            </span>
-                          </div>
-                          <div className="recap-line-detail">
-                            <strong>Lumière :</strong>{' '}
-                            {plant.lightNeeds || 'Non renseignée'}
-                          </div>
-                          <div className="recap-line-detail">
-                            <strong>Arrosage :</strong>{' '}
-                            {plant.wateringCriteria || 'Non renseigné'}
-                          </div>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
-        </>
       ) : (
         <>
-          <h2 className="sr-only">Guide d’entretien et SOS</h2>
+          <h2 className="sr-only">SOS et lumière</h2>
           <Suspense
             fallback={
               <div className="empty-state" role="status" aria-live="polite">

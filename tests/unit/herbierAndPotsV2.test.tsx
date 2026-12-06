@@ -377,14 +377,11 @@ describe('UI-2 — Atelier pots (PotsView)', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Inventaire' }))
 
-    // No duplicated to_buy card in Inventaire; shows link to Achats instead
+    // No duplicated to_buy card or redundant banner in Inventaire (Achats tab shows the count)
     expect(
       screen.queryByRole('heading', { level: 3, name: 'Cache-pot · Ø 22 cm' }),
     ).toBeNull()
-    const shoppingShortcut = screen.getByRole('button', {
-      name: /1 article dans Achats/i,
-    })
-    expect(shoppingShortcut).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: /Achats \(1\)/i })).toBeInTheDocument()
 
     // Available stock shown directly
     expect(
@@ -403,8 +400,8 @@ describe('UI-2 — Atelier pots (PotsView)', () => {
       screen.getByRole('heading', { level: 3, name: 'Soucoupe · Ø 14 cm' }),
     ).toBeInTheDocument()
 
-    // Shortcut navigates to Achats tab and 1-tap Acheté works
-    fireEvent.click(shoppingShortcut)
+    // Navigate to Achats tab and 1-tap Acheté works
+    fireEvent.click(screen.getByRole('tab', { name: 'Achats (1)' }))
     expect(screen.getByRole('tab', { name: 'Achats (1)' })).toHaveAttribute(
       'aria-selected',
       'true',

@@ -264,28 +264,24 @@ describe('CareRhythmChecklist', () => {
 })
 
 describe('CareAccordions & PlantDetailModal BOT-2 integrations', () => {
-  it('shows interactive SOS & Rhythm checklist first and keeps detailed accordions collapsed by default', () => {
+  it('shows interactive SOS & LightPlacementAssistant without duplicated rhythm checklist or static accordions', () => {
     const maranta = makePlant({ id: 'p-m', name: 'Maranta', illustrationKey: 'maranta' })
     render(<CareAccordions plants={[maranta]} />)
 
     expect(screen.getByText('Quel signe vois-tu ?')).toBeInTheDocument()
-    expect(screen.getByText('Rythmes d’entretien')).toBeInTheDocument()
+    expect(screen.getByText('Où placer mes plantes ?')).toBeInTheDocument()
+    expect(screen.queryByText('Rythmes d’entretien')).toBeNull()
     expect(screen.queryByText('Ta plante au quotidien')).toBeNull()
-
-    fireEvent.click(
-      screen.getByRole('button', { name: /Pour aller plus loin/i }),
-    )
-    expect(screen.getByText('Ta plante au quotidien')).toBeInTheDocument()
   })
 
-  it('shows PlantQuickGauges, collapsible details, and contextual SOS tab inside PlantDetailModal', () => {
+  it('shows PlantQuickGauges, collapsible details, and shortcut to SOS & Lumière inside PlantDetailModal', () => {
     const plant = makePlant({
       id: 'p-anth',
       name: 'Anthurium cristal',
       botanicalName: 'Anthurium crystallinum',
       illustrationKey: 'anthurium',
     })
-
+    const onOpenCareGuide = vi.fn()
     render(
       <PlantDetailModal
         plant={plant}
@@ -299,7 +295,7 @@ describe('CareAccordions & PlantDetailModal BOT-2 integrations', () => {
         onReservoirFilled={vi.fn()}
         onEditEvent={vi.fn()}
         onAddManualEvent={vi.fn()}
-        onOpenCareGuide={vi.fn()}
+        onOpenCareGuide={onOpenCareGuide}
       />,
     )
 
@@ -310,9 +306,8 @@ describe('CareAccordions & PlantDetailModal BOT-2 integrations', () => {
     fireEvent.click(screen.getByRole('button', { name: /Voir les détails/i }))
     expect(screen.getByText('IDENTITÉ BOTANIQUE')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: 'SOS' }))
-    expect(
-      screen.getByText(/Diagnostic rapide pour Anthurium cristal/i),
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'SOS' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Ouvrir SOS & Lumière/i }))
+    expect(onOpenCareGuide).toHaveBeenCalledTimes(1)
   })
 })

@@ -32,7 +32,6 @@ import {
   CareSpotIllustration,
 } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
-import { InteractiveSosDiagnostic } from './InteractiveSosDiagnostic'
 import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
 
@@ -45,6 +44,7 @@ interface PlantDetailModalProps {
   onEdit: (plant: Plant) => void
   onToggleArchive: (plant: Plant) => void
   onWatered: (plant: Plant) => void
+  onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
   onReservoirFilled: (plant: Plant) => void
   onEditEvent: (event: PlantEvent) => void
@@ -75,6 +75,7 @@ interface PlantDetailContentProps {
   events: PlantEvent[]
   repottings?: RepottingPlan[]
   onWatered: (plant: Plant) => void
+  onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
   onReservoirFilled: (plant: Plant) => void
   onEditEvent: (event: PlantEvent) => void
@@ -92,6 +93,7 @@ function PlantDetailContent({
   events,
   repottings,
   onWatered,
+  onQuickHumid,
   onSoilHumid,
   onReservoirFilled,
   onEditEvent,
@@ -99,9 +101,7 @@ function PlantDetailContent({
   onOpenCareGuide,
   onOpenPots,
 }: PlantDetailContentProps) {
-  const [detailTab, setDetailTab] = useState<'tracking' | 'guide' | 'sos'>(
-    'tracking',
-  )
+  const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
   const [showGuideDetails, setShowGuideDetails] = useState(false)
   const [showManualAdd, setShowManualAdd] = useState(false)
   const [manualType, setManualType] = useState<PlantEvent['type']>('watered')
@@ -231,15 +231,6 @@ function PlantDetailContent({
         >
           Fiche d’entretien
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={detailTab === 'sos'}
-          className={`segmented-btn ${detailTab === 'sos' ? 'active' : ''}`}
-          onClick={() => setDetailTab('sos')}
-        >
-          SOS
-        </button>
       </div>
 
       {detailTab === 'tracking' ? (
@@ -288,14 +279,25 @@ function PlantDetailContent({
                 <Droplets size={16} aria-hidden="true" />
                 Arrosée
               </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => onSoilHumid(plant)}
-              >
-                <Sprout size={16} aria-hidden="true" />
-                Terreau humide
-              </button>
+              {onQuickHumid ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => onQuickHumid(plant)}
+                >
+                  <Sprout size={16} aria-hidden="true" />
+                  Humide +2 j
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => onSoilHumid(plant)}
+                >
+                  <Sprout size={16} aria-hidden="true" />
+                  Terreau humide
+                </button>
+              )}
               {plant.wateringMode === 'reservoir' ? (
                 <button
                   type="button"
@@ -304,6 +306,15 @@ function PlantDetailContent({
                 >
                   <GlassWater size={16} aria-hidden="true" />
                   Réserve remplie
+                </button>
+              ) : null}
+              {onQuickHumid ? (
+                <button
+                  type="button"
+                  className="btn-inline-subtle card-actions-full"
+                  onClick={() => onSoilHumid(plant)}
+                >
+                  Terreau humide · autre délai
                 </button>
               ) : null}
             </div>
@@ -487,7 +498,7 @@ function PlantDetailContent({
             )}
           </div>
         </>
-      ) : detailTab === 'guide' ? (
+      ) : (
         /* Interactive 10-second Quick Gauges + Collapsible Editorial Details */
         <div className="form-stack" style={{ gap: 14 }}>
           <PlantQuickGauges plant={plant} variant="full" />
@@ -600,21 +611,6 @@ function PlantDetailContent({
             </div>
           ) : null}
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-block"
-            onClick={() => onOpenCareGuide?.()}
-          >
-            <BookOpen size={16} aria-hidden="true" />
-            Voir le guide SOS général →
-          </button>
-        </div>
-      ) : (
-        <div className="form-stack" style={{ gap: 14 }}>
-          <InteractiveSosDiagnostic
-            lockedPlant={plant}
-            onSoilHumid={!plant.archived ? onSoilHumid : undefined}
-          />
           {onOpenCareGuide ? (
             <button
               type="button"
@@ -622,7 +618,7 @@ function PlantDetailContent({
               onClick={() => onOpenCareGuide()}
             >
               <BookOpen size={16} aria-hidden="true" />
-              Voir le guide SOS général →
+              Ouvrir SOS & Lumière →
             </button>
           ) : null}
         </div>
@@ -640,6 +636,7 @@ export function PlantDetailModal({
   onEdit,
   onToggleArchive,
   onWatered,
+  onQuickHumid,
   onSoilHumid,
   onReservoirFilled,
   onEditEvent,
@@ -693,6 +690,7 @@ export function PlantDetailModal({
           events={events}
           repottings={repottings}
           onWatered={onWatered}
+          onQuickHumid={onQuickHumid}
           onSoilHumid={onSoilHumid}
           onReservoirFilled={onReservoirFilled}
           onEditEvent={onEditEvent}

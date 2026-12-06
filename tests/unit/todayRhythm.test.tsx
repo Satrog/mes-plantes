@@ -86,9 +86,8 @@ describe('TodayView — Pulse, rythmes 3 horizons et report express', () => {
       />,
     )
 
-    expect(screen.getByText('1 à vérifier')).toBeInTheDocument()
-    expect(screen.getByText('1 à venir')).toBeInTheDocument()
-    expect(screen.getByText('1 prêt')).toBeInTheDocument()
+    expect(screen.getByText('1 terreau à sentir')).toBeInTheDocument()
+    expect(screen.getByText('2/3')).toBeInTheDocument()
 
     // Cette semaine visible directement, Plus tard replié par défaut quand Cette semaine est non vide
     expect(screen.getByText('Cette semaine (J+1 → J+7)')).toBeInTheDocument()
@@ -99,9 +98,6 @@ describe('TodayView — Pulse, rythmes 3 horizons et report express', () => {
       screen.getByRole('button', { name: /Plus tard \(> 7 j\)/i }),
     )
     expect(screen.getByText('Plante ZZ')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: /Saison & pots/i }))
-    expect(onOpenPots).toHaveBeenCalledTimes(1)
   })
 
   it('déclenche Humide +2 j en 1 tap et laisse accès au délai personnalisé', () => {

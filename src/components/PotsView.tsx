@@ -621,22 +621,6 @@ export function PotsView({
             </button>
           </div>
 
-          {totalToBuyCount > 0 ? (
-            <button
-              type="button"
-              className="pots-shopping-link-banner"
-              onClick={() => setSubTab('shopping')}
-            >
-              <span className="pots-shopping-link-main">
-                <ShoppingBag size={15} aria-hidden="true" />
-                <span>
-                  {totalToBuyCount}{' '}
-                  {totalToBuyCount > 1 ? 'articles' : 'article'} dans Achats →
-                </span>
-              </span>
-            </button>
-          ) : null}
-
           <section className="section-block">
             <div className="section-header">
               <h3 className="section-title">

@@ -119,7 +119,7 @@ describe('Editorial & Jungle Hero (V2.2-A)', () => {
     expect(screen.getByText('Jungle sereine')).toBeTruthy()
     expect(screen.getByText('2/2')).toBeTruthy()
     expect(screen.getByText('1 geste aujourd’hui')).toBeTruthy()
-    expect(screen.getByText('1 soin sur 7 j')).toBeTruthy()
+    expect(screen.getByText(/1 soin sur 7 j/)).toBeTruthy()
   })
 
   it('propose d’espacer l’intervalle en 1 tap quand une plante cumule >= 2 reports soil_humid récents', () => {

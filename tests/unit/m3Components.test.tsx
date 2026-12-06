@@ -125,7 +125,7 @@ describe('PlantDetailModal', () => {
     fireEvent.click(guideTab)
     expect(guideTab).toHaveAttribute('aria-selected', 'true')
     expect(
-      screen.getByRole('button', { name: /Voir le guide SOS général/i }),
+      screen.getByRole('button', { name: /Ouvrir SOS & Lumière/i }),
     ).toBeInTheDocument()
 
     // Switch directly to plantB -> tab must reset back to Suivi & historique
@@ -177,7 +177,7 @@ describe('PlantDetailModal', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Fiche d’entretien/i }))
     fireEvent.click(
-      screen.getByRole('button', { name: /Voir le guide SOS général/i }),
+      screen.getByRole('button', { name: /Ouvrir SOS & Lumière/i }),
     )
     expect(onOpenCareGuide).toHaveBeenCalledTimes(1)
   })
@@ -258,8 +258,8 @@ describe('PlantsView', () => {
     // aria-pressed on filter pills & density toggle
     const allFilter = screen.getByRole('button', { name: /Toutes \(1\)/i })
     expect(allFilter).toHaveAttribute('aria-pressed', 'true')
-    const dueFilter = screen.getByRole('button', { name: 'À vérifier' })
-    expect(dueFilter).toHaveAttribute('aria-pressed', 'false')
+    const beginnerFilter = screen.getByRole('button', { name: 'Débutant' })
+    expect(beginnerFilter).toHaveAttribute('aria-pressed', 'false')
 
     const herbiBtn = screen.getByRole('button', {
       name: /Affichage grille botanique/i,
@@ -272,13 +272,11 @@ describe('PlantsView', () => {
     expect(screen.queryByRole('img', { name: 'Ficus lyrata' })).toBeNull()
     expect(container.querySelector('.botanical-tile-stage svg')).not.toBeNull()
 
-    // Recap uses native <button type="button" class="recap-row">
-    fireEvent.click(screen.getByRole('tab', { name: /Récap tableau/i }))
-    const recapBtn = container.querySelector('button.recap-row')
-    expect(recapBtn).not.toBeNull()
-    expect(recapBtn?.tagName).toBe('BUTTON')
-    fireEvent.click(recapBtn!)
-    expect(onSelectPlant).toHaveBeenCalledWith(plant)
+    // Direct 1-tap memo copy replaces old Récap tableau sub-tab
+    expect(
+      screen.getByRole('button', { name: /Copier le mémo/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: /Récap tableau/i })).toBeNull()
   })
 })
 
