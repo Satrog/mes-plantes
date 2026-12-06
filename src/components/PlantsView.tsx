@@ -653,7 +653,11 @@ export function PlantsView({
               </div>
             }
           >
-            <CareAccordions plants={activePlants} />
+            <CareAccordions
+              plants={activePlants}
+              photoUrls={photoUrls}
+              onSelectPlant={onSelectPlant}
+            />
           </Suspense>
         </>
       )}

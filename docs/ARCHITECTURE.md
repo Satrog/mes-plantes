@@ -26,6 +26,7 @@ mes-plantes/
 │   │   ├── CareRhythmChecklist.tsx    # Checklist rythmes dynamique + persistance semaine ISO
 │   │   ├── CommitActivityWidget.tsx   # Widget pied de page repliable des derniers commits admin (hybride build + GitHub)
 │   │   ├── InteractiveSosDiagnostic.tsx # Diagnostic SOS guidé 1–2 taps par symptôme et espèce
+│   │   ├── LightPlacementAssistant.tsx  # Assistant interactif « Où placer mes plantes ? » (Mi-ombre / Indirecte / Plein soleil)
 │   │   ├── PlantAvatar.tsx            # Photo utilisateur ou illustration botanique dédiée
 │   │   ├── PlantDetailModal.tsx       # Fiche plante + Fiche d'entretien interactive (lazy-loadé)
 │   │   ├── PlantFormModal.tsx         # Création/édition de fiche + sélecteur d'espèce (lazy-loadé)
@@ -33,8 +34,10 @@ mes-plantes/
 │   │   ├── PlantsView.tsx             # Mon herbier 2→4 col, filtres par pièce, Liste, Récap, Guide SOS (lazy-loadé)
 │   │   ├── PotModals.tsx              # Formulaires articles, rempotages et finalisation « Fait »
 │   │   ├── PotsView.tsx               # Atelier pots : Rempotages, Inventaire stock, Achats groupés (lazy-loadé)
+│   │   ├── QuickTourModal.tsx         # Mode « Tournée express » plante par plante avec jauge de progression
 │   │   ├── SettingsModal.tsx          # Synchro Firebase, Export/Import JSON, Guide Safari iPhone (lazy-loadé)
-│   │   └── TodayView.tsx              # Écran principal « Aujourd’hui », Pulse 3 rythmes & Humide +2 j (synchrone)
+│   │   ├── TodayView.tsx              # Écran principal « Aujourd’hui », Pulse 3 rythmes & Humide +2 j (synchrone)
+│   │   └── WeekStrip.tsx              # Frise interactive 7 jours + tiroir inline des vérifications du jour
 │   ├── data/
 │   │   ├── careGuides.ts              # Encyclopédie botanique 18 espèces + métriques structurées
 │   │   ├── careRoutines.ts            # Routines hebdo/saisonnières dynamiques
@@ -53,7 +56,7 @@ mes-plantes/
 │   │   └── useToast.ts                # Notifications temporisées avec action Annuler
 │   ├── styles/app.css                 # Tokens CSS « Herbier Doux », mobile-first iPhone 12 + breakpoints PC
 │   ├── types/models.ts                # Contrats TypeScript partagés
-│   ├── utils/                         # dates.ts, photos.ts, backup.ts, clipboard.ts, labels.ts, viewHelpers.ts
+│   ├── utils/                         # dates.ts, photos.ts, backup.ts, clipboard.ts, labels.ts, viewHelpers.ts, lightPlacement.ts
 │   ├── App.tsx                        # Orchestrateur d'état local-first + Suspense/lazy + prefetch idle
 │   └── main.tsx                       # Montage React + enregistrement Service Worker prod
 ├── firebase.json                      # Config Firestore (eur3) + Auth providers

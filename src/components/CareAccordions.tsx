@@ -8,6 +8,7 @@ import {
 import type { Plant } from '../types/models'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { InteractiveSosDiagnostic } from './InteractiveSosDiagnostic'
+import { LightPlacementAssistant } from './LightPlacementAssistant'
 
 interface AccordionSectionProps {
   title: string
@@ -79,11 +80,15 @@ function AccordionGroup({
 
 interface CareAccordionsProps {
   plants?: Plant[]
+  photoUrls?: Record<string, string>
+  onSelectPlant?: (plant: Plant) => void
   onSoilHumid?: (plant: Plant) => void
 }
 
 export function CareAccordions({
   plants = [],
+  photoUrls = {},
+  onSelectPlant,
   onSoilHumid,
 }: CareAccordionsProps) {
   const [showMoreGuides, setShowMoreGuides] = useState(false)
@@ -94,6 +99,12 @@ export function CareAccordions({
         <InteractiveSosDiagnostic plants={plants} onSoilHumid={onSoilHumid} />
         <CareRhythmChecklist plants={plants} variant="full" />
       </div>
+
+      <LightPlacementAssistant
+        plants={plants}
+        photoUrls={photoUrls}
+        onSelectPlant={onSelectPlant}
+      />
 
       <section className="guide-more-shell" aria-label="Fiches détaillées">
         <button

@@ -4343,6 +4343,283 @@ textarea:focus-visible {
   }
 }
 
+/* ── V2.1-B · Assistant « Où placer mes plantes ? » ─────── */
+.placement-assistant {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.placement-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.placement-head-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  color: var(--amber);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.placement-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.placement-sub {
+  margin: 3px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.placement-light-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.placement-light-btn {
+  min-height: 48px;
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 0;
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.placement-light-btn:active {
+  transform: scale(0.97);
+}
+
+.placement-light-btn.active {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.placement-light-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placement-light-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.placement-hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-tint);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.placement-hint strong {
+  color: var(--text);
+}
+
+.placement-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.placement-results {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.placement-group {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.placement-group-ideal {
+  background: var(--sage-soft);
+  border-color: var(--moss-border);
+}
+
+.placement-group-caution {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+}
+
+.placement-group-avoid {
+  background: var(--terracotta-soft);
+  border-color: var(--terracotta-border);
+}
+
+.placement-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.placement-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.placement-group-ideal .placement-group-title {
+  color: var(--green);
+}
+
+.placement-group-caution .placement-group-title {
+  color: var(--amber);
+}
+
+.placement-group-avoid .placement-group-title {
+  color: var(--terracotta);
+}
+
+.placement-group-count {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.placement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.placement-item {
+  min-height: 48px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(255, 253, 248, 0.88);
+  border: 1px solid rgba(28, 36, 32, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-width: 0;
+}
+
+.placement-item-btn {
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.placement-item-btn:hover {
+  background: var(--surface);
+}
+
+.placement-item-btn:active {
+  transform: scale(0.99);
+}
+
+.placement-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.placement-item-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.placement-item-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.placement-item-room {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface-tint);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+
+.placement-item-tip {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.placement-item-chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .placement-assistant {
+    padding: 16px;
+  }
+
+  .placement-light-btn {
+    flex-direction: row;
+    gap: 7px;
+    font-size: 13.5px;
+  }
+
+  .placement-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,
