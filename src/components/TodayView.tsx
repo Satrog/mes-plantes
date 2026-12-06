@@ -7,13 +7,14 @@ import {
   GlassWater,
   MapPin,
   Package,
+  Sparkles,
   Sprout,
   X,
   Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
-import type { Plant, PotItem, RepottingPlan } from '../types/models'
+import type { Plant, PlantEvent, PotItem, RepottingPlan } from '../types/models'
 import {
   diffDays,
   formatNextCheckLabel,
@@ -21,6 +22,7 @@ import {
   formatShortDate,
   getTodayParis,
 } from '../utils/dates'
+import { getAllClearMessage, summarizeRecentCare } from '../utils/editorial'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
 import { QuickTourModal } from './QuickTourModal'
@@ -28,6 +30,7 @@ import { WeekStrip } from './WeekStrip'
 
 interface TodayViewProps {
   plants: Plant[]
+  events?: PlantEvent[]
   photoUrls: Record<string, string>
   repottings?: RepottingPlan[]
   potItems?: PotItem[]
@@ -43,6 +46,7 @@ interface TodayViewProps {
 
 export function TodayView({
   plants,
+  events = [],
   photoUrls,
   repottings = [],
   potItems = [],
@@ -321,6 +325,25 @@ export function TodayView({
     )
   }
 
+  const recentCare = useMemo(
+    () => summarizeRecentCare(events, today),
+    [events, today],
+  )
+
+  const totalActive = activePlants.length
+  const calmCount = Math.max(0, totalActive - duePlants.length)
+  const calmRatio = totalActive > 0 ? calmCount / totalActive : 1
+  const allClear = totalActive > 0 && duePlants.length === 0
+  const ringRadius = 21
+  const ringCircumference = 2 * Math.PI * ringRadius
+  const ringOffset = ringCircumference * (1 - calmRatio)
+
+  const nextUpcomingPlant = upcomingPlants[0] ?? null
+  const nextUpcomingDays =
+    nextUpcomingPlant?.nextCheckDate
+      ? Math.max(1, diffDays(today, nextUpcomingPlant.nextCheckDate))
+      : null
+
   const potsSummaryValue =
     readyRepottingsCount > 0
       ? `${readyRepottingsCount} prêt${readyRepottingsCount > 1 ? 's' : ''}`
@@ -332,6 +355,74 @@ export function TodayView({
 
   return (
     <>
+      {totalActive > 0 ? (
+        <section
+          className={`jungle-hero ${allClear ? 'is-calm' : 'has-due'}`}
+          aria-label="Météo de votre jungle"
+        >
+          <div className="jungle-hero-main">
+            <div className="jungle-hero-ring" aria-hidden="true">
+              <svg viewBox="0 0 52 52" className="jungle-hero-svg">
+                <circle
+                  cx="26"
+                  cy="26"
+                  r={ringRadius}
+                  className="jungle-ring-track"
+                />
+                <circle
+                  cx="26"
+                  cy="26"
+                  r={ringRadius}
+                  className="jungle-ring-fill"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringOffset}
+                />
+              </svg>
+              <span className="jungle-hero-ratio">
+                {calmCount}/{totalActive}
+              </span>
+            </div>
+
+            <div className="jungle-hero-copy">
+              <p className="jungle-hero-title">
+                {allClear
+                  ? 'Jungle sereine'
+                  : `${duePlants.length} terreau${duePlants.length > 1 ? 'x' : ''} à sentir`}
+              </p>
+              <p className="jungle-hero-sub">
+                {allClear
+                  ? nextUpcomingDays !== null
+                    ? `Prochain coucou ${nextUpcomingDays === 1 ? 'demain' : `dans ${nextUpcomingDays} j`}${
+                        recentCare.last7DaysCount > 0
+                          ? ` · ${recentCare.last7DaysCount} soin${recentCare.last7DaysCount > 1 ? 's' : ''} sur 7 j`
+                          : ''
+                      }`
+                    : 'Vos plantes respirent tranquillement.'
+                  : recentCare.todayCount > 0
+                    ? `${recentCare.todayCount} geste${recentCare.todayCount > 1 ? 's' : ''} déjà fait${recentCare.todayCount > 1 ? 's' : ''} aujourd’hui · ${calmCount} tranquille${calmCount > 1 ? 's' : ''}`
+                    : 'Touchez le terreau avant d’arroser — 2 minutes suffisent.'}
+              </p>
+            </div>
+          </div>
+
+          {duePlants.length >= 2 ? (
+            <button
+              type="button"
+              className="btn btn-primary quick-tour-launch jungle-hero-cta"
+              onClick={() => setTourOpen(true)}
+            >
+              <Zap size={15} aria-hidden="true" />
+              Tournée express
+            </button>
+          ) : allClear ? (
+            <span className="jungle-hero-pill" aria-hidden="true">
+              <Sparkles size={14} />
+              À jour
+            </span>
+          ) : null}
+        </section>
+      ) : null}
+
       <section
         className={`pulse-strip ${duePlants.length > 0 ? 'has-due' : 'all-clear'}`}
         aria-label="Synthèse de vos rythmes"
@@ -368,7 +459,7 @@ export function TodayView({
           <strong className="pulse-tile-value">
             {thisWeekPlants.length > 0
               ? `${thisWeekPlants.length} à venir`
-              : 'Rien sous 7 j'}
+              : 'Semaine paisible'}
           </strong>
         </button>
 
@@ -398,9 +489,9 @@ export function TodayView({
       {showStarterBanner ? (
         <div className="info-banner" role="note">
           <p>
-            <strong>Points de départ :</strong> les 5 fiches préchargées et leurs
-            consignes sont modifiables selon votre appartement. Les rappels
-            servent à vérifier le terreau, jamais à arroser automatiquement.
+            <strong>Points de départ :</strong> ajustez ces 5 fiches à votre
+            lumière et votre appartement. Ici, on touche le terreau avant
+            d’arroser.
           </p>
           <button
             type="button"
@@ -423,16 +514,6 @@ export function TodayView({
               {duePlants.length}
             </span>
           </h2>
-          {duePlants.length >= 2 ? (
-            <button
-              type="button"
-              className="btn btn-primary quick-tour-launch"
-              onClick={() => setTourOpen(true)}
-            >
-              <Zap size={15} aria-hidden="true" />
-              Tournée express
-            </button>
-          ) : null}
         </div>
 
         {tourOpen ? (
@@ -449,19 +530,43 @@ export function TodayView({
           />
         ) : null}
         {duePlants.length === 0 ? (
-          <div className="empty-state">
-            <CheckCircle2
-              size={28}
-              color="var(--green)"
-              style={{ marginBottom: 6 }}
-              aria-hidden="true"
-            />
+          <div className="empty-state empty-state-calm">
+            <div className="empty-state-badge" aria-hidden="true">
+              <CheckCircle2 size={26} />
+            </div>
             <h3>Tout est vérifié pour aujourd’hui</h3>
             <p>
               {activePlants.length === 0
-                ? 'Ajoutez votre première plante dans l’onglet Plantes.'
-                : 'Aucune plante à contrôler aujourd’hui. Vos prochaines vérifications sont juste en dessous.'}
+                ? 'Ajoutez votre première plante dans l’onglet Plantes pour démarrer votre herbier.'
+                : getAllClearMessage(today)}
             </p>
+            {activePlants.length > 0 &&
+            (recentCare.todayCount > 0 ||
+              recentCare.last7DaysCount > 0 ||
+              nextUpcomingDays !== null) ? (
+              <div className="empty-state-stats">
+                {recentCare.todayCount > 0 ? (
+                  <span className="chip chip-green">
+                    {recentCare.todayCount} geste
+                    {recentCare.todayCount > 1 ? 's' : ''} aujourd’hui
+                  </span>
+                ) : null}
+                {recentCare.last7DaysCount > 0 ? (
+                  <span className="chip">
+                    {recentCare.last7DaysCount} soin
+                    {recentCare.last7DaysCount > 1 ? 's' : ''} sur 7 j
+                  </span>
+                ) : null}
+                {nextUpcomingDays !== null ? (
+                  <span className="chip chip-muted">
+                    Prochaine vérif.{' '}
+                    {nextUpcomingDays === 1
+                      ? 'demain'
+                      : `dans ${nextUpcomingDays} j`}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="cards-grid">

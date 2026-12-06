@@ -29,6 +29,7 @@ import { usePlantsApp } from './hooks/usePlantsApp'
 import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
 import { addDays, formatHeaderDateParis } from './utils/dates'
+import { getTodayKicker } from './utils/editorial'
 
 const loadPlantsView = () => import('./components/PlantsView')
 const loadPotsView = () => import('./components/PotsView')
@@ -285,10 +286,10 @@ export function App() {
             <div className="app-header-titles">
               <span className="app-brand-kicker" aria-hidden="true">
                 {activeTab === 'today'
-                  ? 'Rythme quotidien'
+                  ? getTodayKicker()
                   : activeTab === 'plants'
-                    ? 'Collection & guides'
-                    : 'Saison & matériel'}
+                    ? 'Votre jungle intérieure'
+                    : 'Côté terreau & pots'}
               </span>
               <h1 className="app-brand">{headerTitle}</h1>
               <p className="app-subtitle">{headerSubtitle}</p>
@@ -376,7 +377,7 @@ export function App() {
       <main className="app-main">
         {app.loading ? (
           <div className="empty-state">
-            <p>Chargement de vos plantes…</p>
+            <p>Réveil de l’herbier…</p>
           </div>
         ) : app.loadError ? (
           <div className="alert-error">{app.loadError}</div>
@@ -438,6 +439,7 @@ export function App() {
             {activeTab === 'today' ? (
               <TodayView
                 plants={app.plants}
+                events={app.events}
                 photoUrls={cloud.photoUrls}
                 repottings={app.repottings}
                 potItems={app.potItems}
