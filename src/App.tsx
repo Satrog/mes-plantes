@@ -33,6 +33,7 @@ import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
 import { addDays, formatHeaderDateParis } from './utils/dates'
 import { getTodayKicker } from './utils/editorial'
+import type { PlantSuggestion } from './utils/plantDiscovery'
 
 const loadPlantsView = () => import('./components/PlantsView')
 const loadPotsView = () => import('./components/PotsView')
@@ -235,6 +236,26 @@ export function App() {
       },
       plant,
     )
+  }
+
+  const handleQuickAddSuggestion = (suggestion: PlantSuggestion) => {
+    void app.handleSavePlantForm(
+      {
+        name: suggestion.label,
+        botanicalName: suggestion.botanicalName,
+        illustrationKey: suggestion.key,
+        location: '',
+        lightNeeds: suggestion.guide.lightBadge,
+        wateringCriteria: suggestion.guide.soilDryCue,
+        wateringMode: 'classic',
+        checkIntervalDays: null,
+        potDiameterCm: null,
+        notes: '',
+        photoChange: { kind: 'keep' },
+      },
+      null,
+    )
+    setPlantsViewMode('cards')
   }
 
   const activePlantsList = useMemo(
@@ -511,6 +532,7 @@ export function App() {
                     setEditingPlant(null)
                     setShowPlantForm(true)
                   }}
+                  onQuickAddSuggestion={handleQuickAddSuggestion}
                   onNotify={(msg) => showToast(msg)}
                 />
               </Suspense>

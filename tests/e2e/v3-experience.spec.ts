@@ -108,4 +108,38 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
       .click()
     await expect(page.getByRole('dialog', { name: 'Plante ZZ' })).toBeVisible()
   })
+
+  test('@tier1 @v3 utilise le Guide rapide Aujourd’hui, Origines et Découvrir (ajout 1-tap)', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    // 1. Tutoriel interactif Aujourd'hui
+    await page.getByRole('button', { name: /Ouvrir le guide rapide/i }).click()
+    const tour = page.getByRole('dialog', { name: /Guide rapide · Aujourd’hui/i })
+    await expect(tour).toBeVisible()
+    await tour.getByRole('button', { name: /Suivant/i }).click()
+    await expect(tour.getByText('Bouton « Arrosée »')).toBeVisible()
+    await tour.getByRole('tab', { name: '5' }).click()
+    await tour.getByRole('button', { name: /C’est compris/i }).click()
+    await expect(tour).toBeHidden()
+
+    // 2. Onglet Origines
+    await navigateToTab(page, 'plants')
+    await page.getByRole('tab', { name: 'Origines' }).click()
+    await expect(
+      page.getByText('Carnet de voyage de votre herbier'),
+    ).toBeVisible()
+    await expect(page.getByText('Tanzanie & Zanzibar')).toBeVisible()
+
+    // 3. Onglet Découvrir + ajout 1-tap d'une nouvelle plante
+    await page.getByRole('tab', { name: 'Découvrir' }).click()
+    await expect(page.getByText('Plantes que tu pourrais aimer')).toBeVisible()
+    await page
+      .getByRole('button', { name: /Ajouter à mon herbier/i })
+      .first()
+      .click()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
+  })
 })

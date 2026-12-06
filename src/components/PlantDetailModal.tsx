@@ -20,6 +20,7 @@ import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
 } from '../data/careGuides'
+import { getOriginForArtwork } from '../data/plantOrigins'
 import type { Plant, PlantEvent, RepottingPlan } from '../types/models'
 import {
   formatFullDate,
@@ -593,6 +594,21 @@ function PlantDetailContent({
                   <div className="spec-row">
                     <dt>Origine</dt>
                     <dd>{guide.origin}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Biotope naturel</dt>
+                    <dd>{getOriginForArtwork(artwork).naturalHabitat}</dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Croissance & taille</dt>
+                    <dd>
+                      {getOriginForArtwork(artwork).growthPace} ·{' '}
+                      {getOriginForArtwork(artwork).matureSize}
+                    </dd>
+                  </div>
+                  <div className="spec-row">
+                    <dt>Bouturage</dt>
+                    <dd>{getOriginForArtwork(artwork).propagationTip}</dd>
                   </div>
                   <div className="spec-row">
                     <dt>Hygrométrie</dt>

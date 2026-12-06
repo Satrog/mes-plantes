@@ -1,0 +1,113 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { HerbierOriginsTab } from '../../src/components/HerbierOriginsTab'
+import { PlantDiscoveryTab } from '../../src/components/PlantDiscoveryTab'
+import { PLANT_ORIGINS } from '../../src/data/plantOrigins'
+import type { Plant } from '../../src/types/models'
+import { getRecommendedSpecies } from '../../src/utils/plantDiscovery'
+
+function makePlant(overrides: Partial<Plant>): Plant {
+  const now = '2026-01-01T10:00:00Z'
+  return {
+    id: overrides.id ?? 'p-1',
+    name: overrides.name ?? 'Plante test',
+    botanicalName: overrides.botanicalName ?? '',
+    photoId: null,
+    location: overrides.location ?? 'Salon',
+    lightNeeds: 'Lumière douce',
+    wateringCriteria: 'Sec sur 2 cm',
+    wateringMode: 'classic',
+    checkIntervalDays: 7,
+    potDiameterCm: 14,
+    notes: '',
+    nextCheckDate: null,
+    lastWateredDate: null,
+    lastReservoirFillDate: null,
+    lastCheckedDate: null,
+    archived: false,
+    createdAt: now,
+    updatedAt: now,
+    ...overrides,
+  }
+}
+
+describe('V3.2 — Onglets Découvrir & Origines', () => {
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+  })
+
+  it('fournit une fiche origine/biotope/bouturage complète pour toutes les 18 espèces', () => {
+    const keys = Object.keys(PLANT_ORIGINS)
+    expect(keys.length).toBe(18)
+    for (const profile of Object.values(PLANT_ORIGINS)) {
+      expect(profile.regionTag.length).toBeGreaterThan(3)
+      expect(profile.originStory.length).toBeGreaterThan(20)
+      expect(profile.propagationTip.length).toBeGreaterThan(5)
+    }
+  })
+
+  it('recommande des plantes non possédées, filtre par critère et déclenche l’ajout 1-tap', () => {
+    const owned = [
+      makePlant({ id: 'zz', name: 'Plante ZZ', botanicalName: 'Zamioculcas zamiifolia' }),
+      makePlant({ id: 'maranta', name: 'Maranta', botanicalName: 'Maranta leuconeura' }),
+    ]
+
+    const allSuggestions = getRecommendedSpecies(owned, 'all')
+    expect(allSuggestions.some((s) => s.key === 'zz')).toBe(false)
+    expect(allSuggestions.some((s) => s.key === 'maranta')).toBe(false)
+    expect(allSuggestions.length).toBeGreaterThan(5)
+
+    const onQuickAddSuggestion = vi.fn()
+    render(
+      <PlantDiscoveryTab
+        plants={owned}
+        onQuickAddSuggestion={onQuickAddSuggestion}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pet-friendly' }))
+    const addButtons = screen.getAllByRole('button', {
+      name: /Ajouter à mon herbier/i,
+    })
+    expect(addButtons.length).toBeGreaterThan(0)
+    fireEvent.click(addButtons[0])
+    expect(onQuickAddSuggestion).toHaveBeenCalledTimes(1)
+  })
+
+  it('affiche les origines des plantes de l’herbier, filtre par région et ouvre la fiche', () => {
+    const zz = makePlant({
+      id: 'zz',
+      name: 'Plante ZZ',
+      botanicalName: 'Zamioculcas zamiifolia',
+    })
+    const maranta = makePlant({
+      id: 'maranta',
+      name: 'Maranta',
+      botanicalName: 'Maranta leuconeura',
+    })
+    const onSelectPlant = vi.fn()
+
+    render(
+      <HerbierOriginsTab
+        plants={[zz, maranta]}
+        photoUrls={{}}
+        onSelectPlant={onSelectPlant}
+      />,
+    )
+
+    expect(screen.getByText('Carnet de voyage de votre herbier')).toBeTruthy()
+    expect(screen.getByText('Tanzanie & Zanzibar')).toBeTruthy()
+    expect(screen.getByText('Forêts atlantiques du Brésil')).toBeTruthy()
+
+    // Filtre par région Afrique & Madagascar -> masque Maranta
+    fireEvent.click(
+      screen.getByRole('button', { name: /Afrique & Madagascar/i }),
+    )
+    expect(screen.getByText('Plante ZZ')).toBeTruthy()
+    expect(screen.queryByText('Maranta')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Ouvrir sa fiche/i }))
+    expect(onSelectPlant).toHaveBeenCalledWith(zz)
+  })
+})
