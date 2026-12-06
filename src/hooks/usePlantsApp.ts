@@ -20,23 +20,34 @@ import {
   setMetaFlag,
   undoPlantAndEvent,
 } from '../db/storage'
-import {
-  cloudCompleteRepotting,
-  cloudDeleteEvent,
-  cloudDeletePhoto,
-  cloudDeletePotItem,
-  cloudDeleteRepotting,
-  cloudSaveEvent,
-  cloudSavePhoto,
-  cloudSavePlant,
-  cloudSavePlantAndEvent,
-  cloudSavePotItem,
-  cloudSaveRepotting,
-  cloudSetStarterBannerDismissed,
-  cloudUndoPlantAndEvent,
-  replaceCloudData,
-  type CloudInitStatus,
-} from '../firebase/cloudSync'
+import type { CloudInitStatus } from '../firebase/cloudSync'
+import { loadCloudSync, type CloudSyncModule } from '../firebase/lazyCloudSync'
+
+function makeLazyCloudFn<K extends keyof CloudSyncModule>(
+  key: K,
+): CloudSyncModule[K] {
+  return (async (...args: unknown[]) => {
+    const mod = await loadCloudSync()
+    return (mod[key] as (...a: unknown[]) => unknown)(...args)
+  }) as CloudSyncModule[K]
+}
+
+const cloudCompleteRepotting = makeLazyCloudFn('cloudCompleteRepotting')
+const cloudDeleteEvent = makeLazyCloudFn('cloudDeleteEvent')
+const cloudDeletePhoto = makeLazyCloudFn('cloudDeletePhoto')
+const cloudDeletePotItem = makeLazyCloudFn('cloudDeletePotItem')
+const cloudDeleteRepotting = makeLazyCloudFn('cloudDeleteRepotting')
+const cloudSaveEvent = makeLazyCloudFn('cloudSaveEvent')
+const cloudSavePhoto = makeLazyCloudFn('cloudSavePhoto')
+const cloudSavePlant = makeLazyCloudFn('cloudSavePlant')
+const cloudSavePlantAndEvent = makeLazyCloudFn('cloudSavePlantAndEvent')
+const cloudSavePotItem = makeLazyCloudFn('cloudSavePotItem')
+const cloudSaveRepotting = makeLazyCloudFn('cloudSaveRepotting')
+const cloudSetStarterBannerDismissed = makeLazyCloudFn(
+  'cloudSetStarterBannerDismissed',
+)
+const cloudUndoPlantAndEvent = makeLazyCloudFn('cloudUndoPlantAndEvent')
+const replaceCloudData = makeLazyCloudFn('replaceCloudData')
 import type {
   PhotoRecord,
   Plant,

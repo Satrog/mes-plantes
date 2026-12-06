@@ -6,19 +6,14 @@ import {
   setMetaFlag,
   setSyncedUid,
 } from '../db/storage'
-import {
-  ensureCloudInitialized,
-  fetchCloudSnapshot,
-  mergeSnapshots,
-  observeAuth,
-  replaceCloudData,
-  subscribeToCloudData,
-  type CloudConflictStrategy,
-  type CloudConflictSummary,
-  type CloudInitStatus,
-  type CloudSnapshot,
-  type SyncState,
+import type {
+  CloudConflictStrategy,
+  CloudConflictSummary,
+  CloudInitStatus,
+  CloudSnapshot,
+  SyncState,
 } from '../firebase/cloudSync'
+import { loadCloudSync } from '../firebase/lazyCloudSync'
 import type {
   PhotoRecord,
   Plant,
@@ -130,22 +125,30 @@ export function useCloudSync({
     }
   })
 
-  // Observe online/offline and Firebase Auth
+  // Observe online/offline and Firebase Auth (lazy-loaded after initial render)
   useEffect(() => {
     let mounted = true
+    let unsubAuth: (() => void) | null = null
 
-    const unsubAuth = observeAuth((user) => {
-      if (!mounted) return
-      activeUidRef.current = user?.uid ?? null
-      setCloudUser(user)
-      if (!user) {
-        pendingCloudSnapshotRef.current = null
-        setSyncState('local')
-        setSyncError(null)
-        setCloudInitStatus(null)
-        setConflictSummary(null)
-      }
-    })
+    void loadCloudSync()
+      .then((cs) => {
+        if (!mounted) return
+        unsubAuth = cs.observeAuth((user) => {
+          if (!mounted) return
+          activeUidRef.current = user?.uid ?? null
+          setCloudUser(user)
+          if (!user) {
+            pendingCloudSnapshotRef.current = null
+            setSyncState('local')
+            setSyncError(null)
+            setCloudInitStatus(null)
+            setConflictSummary(null)
+          }
+        })
+      })
+      .catch(() => {
+        // Non-fatal if offline before first SW precache
+      })
 
     const onOnline = () => setIsOffline(false)
     const onOffline = () => setIsOffline(true)
@@ -154,7 +157,7 @@ export function useCloudSync({
 
     return () => {
       mounted = false
-      unsubAuth()
+      unsubAuth?.()
       window.removeEventListener('online', onOnline)
       window.removeEventListener('offline', onOffline)
     }
@@ -175,7 +178,8 @@ export function useCloudSync({
       pendingCloudSnapshotRef.current = null
 
       try {
-        const result = await ensureCloudInitialized(
+        const cs = await loadCloudSync()
+        const result = await cs.ensureCloudInitialized(
           targetUid,
           () => latestLocalRef.current,
         )
@@ -220,49 +224,63 @@ export function useCloudSync({
     }
 
     let cancelled = false
+    let unsubCloud: (() => void) | null = null
 
-    const unsubCloud = subscribeToCloudData(cloudUser.uid, {
-      onPlants: (cloudPlants) => {
+    void loadCloudSync()
+      .then((cs) => {
         if (cancelled) return
-        callbacksRef.current.onApplyCloudPlants(cloudPlants)
-        setSyncState('synced')
-        void replaceStoreItems('plants', cloudPlants)
-      },
-      onEvents: (cloudEvents) => {
-        if (cancelled) return
-        callbacksRef.current.onApplyCloudEvents(cloudEvents)
-        void replaceStoreItems('events', cloudEvents)
-      },
-      onPotItems: (cloudItems) => {
-        if (cancelled) return
-        callbacksRef.current.onApplyCloudPotItems(cloudItems)
-        void replaceStoreItems('potItems', cloudItems)
-      },
-      onRepottings: (cloudPlans) => {
-        if (cancelled) return
-        callbacksRef.current.onApplyCloudRepottings(cloudPlans)
-        void replaceStoreItems('repottings', cloudPlans)
-      },
-      onPhotos: (cloudPhotos) => {
-        if (cancelled) return
-        callbacksRef.current.onApplyCloudPhotos(cloudPhotos)
-        void replaceStoreItems('photos', cloudPhotos)
-      },
-      onStarterBannerDismissed: (dismissed) => {
-        if (cancelled) return
-        callbacksRef.current.onApplyCloudStarterBannerDismissed(dismissed)
-        void setMetaFlag('starterBannerDismissed', dismissed)
-      },
-      onError: (err) => {
+        unsubCloud = cs.subscribeToCloudData(cloudUser.uid, {
+          onPlants: (cloudPlants) => {
+            if (cancelled) return
+            callbacksRef.current.onApplyCloudPlants(cloudPlants)
+            setSyncState('synced')
+            void replaceStoreItems('plants', cloudPlants)
+          },
+          onEvents: (cloudEvents) => {
+            if (cancelled) return
+            callbacksRef.current.onApplyCloudEvents(cloudEvents)
+            void replaceStoreItems('events', cloudEvents)
+          },
+          onPotItems: (cloudItems) => {
+            if (cancelled) return
+            callbacksRef.current.onApplyCloudPotItems(cloudItems)
+            void replaceStoreItems('potItems', cloudItems)
+          },
+          onRepottings: (cloudPlans) => {
+            if (cancelled) return
+            callbacksRef.current.onApplyCloudRepottings(cloudPlans)
+            void replaceStoreItems('repottings', cloudPlans)
+          },
+          onPhotos: (cloudPhotos) => {
+            if (cancelled) return
+            callbacksRef.current.onApplyCloudPhotos(cloudPhotos)
+            void replaceStoreItems('photos', cloudPhotos)
+          },
+          onStarterBannerDismissed: (dismissed) => {
+            if (cancelled) return
+            callbacksRef.current.onApplyCloudStarterBannerDismissed(dismissed)
+            void setMetaFlag('starterBannerDismissed', dismissed)
+          },
+          onError: (err) => {
+            if (cancelled) return
+            setSyncState('error')
+            setSyncError(err.message)
+          },
+        })
+      })
+      .catch((err) => {
         if (cancelled) return
         setSyncState('error')
-        setSyncError(err.message)
-      },
-    })
+        setSyncError(
+          err instanceof Error
+            ? err.message
+            : 'Erreur lors de la connexion Firestore.',
+        )
+      })
 
     return () => {
       cancelled = true
-      unsubCloud()
+      unsubCloud?.()
     }
   }, [loading, cloudUser, cloudInitStatus])
 
@@ -357,7 +375,8 @@ export function useCloudSync({
     setSyncState('syncing')
     setSyncError(null)
     try {
-      await replaceCloudData(targetUid, latestLocalRef.current)
+      const cs = await loadCloudSync()
+      await cs.replaceCloudData(targetUid, latestLocalRef.current)
       if (activeUidRef.current !== targetUid) return
       await setSyncedUid(targetUid)
       if (activeUidRef.current !== targetUid) return
@@ -381,16 +400,17 @@ export function useCloudSync({
       setSyncState('syncing')
 
       try {
+        const cs = await loadCloudSync()
         const cloudSnapshot =
           pendingCloudSnapshotRef.current ??
-          (await fetchCloudSnapshot(targetUid))
+          (await cs.fetchCloudSnapshot(targetUid))
         if (activeUidRef.current !== targetUid) return
 
         const localSnapshot = latestLocalRef.current
 
         let resolvedData: LocalSyncData
         if (strategy === 'merge') {
-          resolvedData = mergeSnapshots(localSnapshot, cloudSnapshot)
+          resolvedData = cs.mergeSnapshots(localSnapshot, cloudSnapshot)
           await replaceAllData(resolvedData)
           if (activeUidRef.current !== targetUid) return
           await setMetaFlag(
@@ -398,7 +418,7 @@ export function useCloudSync({
             resolvedData.starterBannerDismissed,
           )
           if (activeUidRef.current !== targetUid) return
-          await replaceCloudData(targetUid, resolvedData)
+          await cs.replaceCloudData(targetUid, resolvedData)
         } else if (strategy === 'use_cloud') {
           resolvedData = cloudSnapshot
           await replaceAllData(cloudSnapshot)
@@ -409,7 +429,7 @@ export function useCloudSync({
           )
         } else {
           resolvedData = localSnapshot
-          await replaceCloudData(targetUid, localSnapshot)
+          await cs.replaceCloudData(targetUid, localSnapshot)
         }
 
         if (activeUidRef.current !== targetUid) return
