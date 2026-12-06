@@ -800,6 +800,7 @@ export function App() {
                   onReservoirFilled={handleReservoirFilled}
                   onAdjustInterval={handleAdjustInterval}
                   onOpenPots={handleOpenPotsTab}
+                  onNotify={showToast}
                 />
               </KeepAliveTabPanel>
             ) : null}

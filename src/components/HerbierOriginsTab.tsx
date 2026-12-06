@@ -12,6 +12,7 @@ import { getArtworkKeyForPlant } from '../data/careGuides'
 import { getOriginForArtwork, type ContinentKey } from '../data/plantOrigins'
 import type { Plant } from '../types/models'
 import { PlantAvatar } from './PlantAvatar'
+import { WorldOriginsMap } from './WorldOriginsMap'
 
 interface HerbierOriginsTabProps {
   plants: Plant[]
@@ -40,7 +41,7 @@ export const HerbierOriginsTab = memo(function HerbierOriginsTab({
     [plants],
   )
 
-  const continents = useMemo(() => {
+  const { continents, continentCountsMap } = useMemo(() => {
     const counts = new Map<ContinentKey, number>()
     for (const entry of entries) {
       counts.set(
@@ -48,7 +49,10 @@ export const HerbierOriginsTab = memo(function HerbierOriginsTab({
         (counts.get(entry.origin.continent) ?? 0) + 1,
       )
     }
-    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1])
+    return {
+      continents: Array.from(counts.entries()).sort((a, b) => b[1] - a[1]),
+      continentCountsMap: counts,
+    }
   }, [entries])
 
   const effectiveContinent =
@@ -101,6 +105,12 @@ export const HerbierOriginsTab = memo(function HerbierOriginsTab({
           </p>
         </div>
       </div>
+
+      <WorldOriginsMap
+        continentCounts={continentCountsMap}
+        selectedContinent={effectiveContinent}
+        onSelectContinent={setSelectedContinent}
+      />
 
       {continents.length > 1 ? (
         <div

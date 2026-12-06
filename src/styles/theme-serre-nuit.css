@@ -616,6 +616,46 @@ html:not([data-theme='light']) .filter-pill-room.active .filter-pill-count {
   color: #061A13;
 }
 
+html:not([data-theme='light']) .origins-map-card {
+  background-color: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html:not([data-theme='light']) .origins-map-stage {
+  background: radial-gradient(ellipse 80% 70% at 50% 45%, rgba(46, 184, 134, 0.14), #0F1A15 100%);
+  border-color: rgba(212, 238, 224, 0.12);
+}
+
+html:not([data-theme='light']) .origins-map-count {
+  fill: #061A13;
+}
+
+html:not([data-theme='light']) .origins-map-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(212, 238, 224, 0.14);
+}
+
+html:not([data-theme='light']) .origins-map-chip.active {
+  background: rgba(46, 184, 134, 0.2);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #EEF5F0;
+}
+
+html:not([data-theme='light']) .vacation-intro,
+html:not([data-theme='light']) .vacation-kpi,
+html:not([data-theme='light']) .vacation-plant-row,
+html:not([data-theme='light']) .vacation-check-item {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(212, 238, 224, 0.12);
+}
+
+html:not([data-theme='light']) .discovery-wish-btn.is-wished {
+  color: var(--terracotta);
+  background: rgba(240, 113, 68, 0.18);
+  border-color: rgba(240, 113, 68, 0.42);
+}
+
 html:not([data-theme='light']) .guide-group-icon.terracotta,
 html:not([data-theme='light']) .sos-badge-icon,
 html:not([data-theme='light']) .sos-branch-btn.active {

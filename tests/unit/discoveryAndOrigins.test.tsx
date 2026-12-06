@@ -102,7 +102,7 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
 
     // Filtre par région Afrique & Madagascar -> masque Maranta
     fireEvent.click(
-      screen.getByRole('button', { name: /Afrique & Madagascar/i }),
+      screen.getAllByRole('button', { name: /Afrique & Madagascar/i })[0],
     )
     expect(screen.getByText('Plante ZZ')).toBeTruthy()
     expect(screen.queryByText('Maranta')).toBeNull()

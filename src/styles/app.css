@@ -5365,16 +5365,378 @@ html:not([data-theme='light']) .tour-dot-btn.active {
   background: var(--surface-muted);
 }
 
-.discovery-add-btn {
+.discovery-card-actions {
   margin-top: auto;
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.discovery-wish-btn {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.discovery-wish-btn.is-wished {
+  color: var(--terracotta);
+  border-color: var(--terracotta-border);
+  background: var(--terracotta-soft);
+}
+
+.filter-pill-wishlist {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.discovery-add-btn {
+  flex: 1;
   min-height: 44px;
 }
 
-@media (min-width: 560px) {
-  .segmented-plants {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+/* ── V3.4 · Barre outils Aujourd'hui, Mode Vacances & Atlas SVG ── */
+.today-header-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.vacation-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vacation-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+}
+
+.vacation-intro-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--sage-soft);
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.vacation-intro-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.vacation-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.vacation-kpi {
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.vacation-kpi strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--text);
+}
+
+.vacation-kpi span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.vacation-kpi.is-warn {
+  border-color: var(--terracotta-border);
+  background: var(--terracotta-soft);
+}
+
+.vacation-kpi.is-warn strong {
+  color: var(--terracotta);
+}
+
+.vacation-kpi.is-calm {
+  border-color: var(--moss-border);
+  background: var(--sage-soft);
+}
+
+.vacation-kpi.is-calm strong {
+  color: var(--green);
+}
+
+.vacation-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vacation-group-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vacation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vacation-plant-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.vacation-plant-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vacation-plant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.vacation-plant-tip {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.vacation-autonomous-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vacation-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vacation-check-item {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.vacation-check-item svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--green);
+}
+
+.vacation-check-item.is-done {
+  opacity: 0.72;
+  text-decoration: line-through;
+}
+
+.vacation-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.vacation-footer-actions .btn-primary {
+  flex: 1;
+}
+
+/* Atlas botanique SVG (Origines) */
+.origins-map-card {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.origins-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.origins-map-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.origins-map-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.origins-map-reset {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--moss-border);
+  background: var(--sage-soft);
+  color: var(--green);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.origins-map-stage {
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(46, 125, 91, 0.08) 0%, rgba(46, 125, 91, 0.03) 100%);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.origins-map-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+}
+
+.origins-map-grid line {
+  stroke: var(--border);
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+  opacity: 0.65;
+}
+
+.origins-map-backdrop-land {
+  fill: var(--surface-muted);
+  opacity: 0.55;
+}
+
+.origins-map-region.is-empty .origins-map-land {
+  fill: var(--surface-muted);
+  opacity: 0.45;
+}
+
+.origins-map-region.has-plants {
+  cursor: pointer;
+}
+
+.origins-map-region.has-plants .origins-map-land {
+  fill: rgba(46, 125, 91, 0.28);
+  stroke: var(--green);
+  stroke-width: 1.5;
+  transition: fill 0.16s ease, stroke 0.16s ease;
+}
+
+.origins-map-region.has-plants.is-selected .origins-map-land {
+  fill: rgba(46, 125, 91, 0.48);
+  stroke: var(--amber);
+  stroke-width: 2.2;
+}
+
+.origins-map-halo {
+  fill: rgba(46, 184, 134, 0.24);
+}
+
+.origins-map-region.is-selected .origins-map-halo {
+  fill: rgba(245, 185, 66, 0.34);
+}
+
+.origins-map-pin {
+  fill: var(--green);
+}
+
+.origins-map-region.is-selected .origins-map-pin {
+  fill: var(--amber);
+}
+
+.origins-map-count {
+  fill: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.origins-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.origins-map-chip {
+  min-height: 44px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.origins-map-chip.active {
+  border-color: var(--moss-border);
+  background: var(--sage-soft);
+  color: var(--green);
+}
+
+.origins-map-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.origins-map-chip.active .origins-map-dot {
+  background: var(--amber);
 }
 
 @media (min-width: 768px) {

@@ -1,5 +1,6 @@
 import {
   Droplets,
+  Heart,
   PawPrint,
   Plus,
   Sparkles,
@@ -12,12 +13,19 @@ import {
   type DiscoveryFilter,
   type PlantSuggestion,
 } from '../utils/plantDiscovery'
+import {
+  readWishlist,
+  writeWishlist,
+  type WishlistSpeciesKey,
+} from '../utils/wishlistStorage'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 
 interface PlantDiscoveryTabProps {
   plants: Plant[]
   onQuickAddSuggestion?: (suggestion: PlantSuggestion) => void | Promise<void>
 }
+
+type DiscoveryTabFilter = DiscoveryFilter | 'wishlist'
 
 const DISCOVERY_FILTERS: { key: DiscoveryFilter; label: string }[] = [
   { key: 'all', label: 'Pour vous' },
@@ -30,19 +38,52 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
   plants,
   onQuickAddSuggestion,
 }: PlantDiscoveryTabProps) {
-  const [filter, setFilter] = useState<DiscoveryFilter>('all')
+  const [filter, setFilter] = useState<DiscoveryTabFilter>('all')
   const [addingKey, setAddingKey] = useState<string | null>(null)
-
-  const suggestions = useMemo(
-    () => getRecommendedSpecies(plants, filter),
-    [plants, filter],
+  const [wishlist, setWishlist] = useState<WishlistSpeciesKey[]>(() =>
+    readWishlist(),
   )
+
+  const allSuggestions = useMemo(
+    () => getRecommendedSpecies(plants, 'all'),
+    [plants],
+  )
+
+  const wishlistSet = useMemo(() => new Set(wishlist), [wishlist])
+
+  const wishedCount = useMemo(
+    () => allSuggestions.filter((item) => wishlistSet.has(item.key)).length,
+    [allSuggestions, wishlistSet],
+  )
+
+  const suggestions = useMemo(() => {
+    if (filter === 'wishlist') {
+      return allSuggestions.filter((item) => wishlistSet.has(item.key))
+    }
+    return getRecommendedSpecies(plants, filter)
+  }, [allSuggestions, plants, filter, wishlistSet])
+
+  const toggleWishlist = (key: WishlistSpeciesKey) => {
+    setWishlist((prev) => {
+      const next = prev.includes(key)
+        ? prev.filter((k) => k !== key)
+        : [...prev, key]
+      writeWishlist(next)
+      return next
+    })
+  }
 
   const handleQuickAdd = async (item: PlantSuggestion) => {
     if (!onQuickAddSuggestion || addingKey === item.key) return
     setAddingKey(item.key)
     try {
       await onQuickAddSuggestion(item)
+      setWishlist((prev) => {
+        if (!prev.includes(item.key)) return prev
+        const next = prev.filter((k) => k !== item.key)
+        writeWishlist(next)
+        return next
+      })
     } finally {
       setAddingKey((prev) => (prev === item.key ? null : prev))
     }
@@ -62,8 +103,8 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
             Plantes qui pourraient vous plaire
           </h2>
           <p className="discovery-hero-sub">
-            Sélectionnées pour compléter votre herbier actuel (les espèces déjà
-            présentes sont masquées automatiquement).
+            Sélectionnées pour compléter votre herbier actuel. Marquez vos coups
+            de cœur en envies ou ajoutez-les en 1 tap.
           </p>
         </div>
       </div>
@@ -87,20 +128,39 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
             </button>
           )
         })}
+        <button
+          type="button"
+          className={`filter-pill filter-pill-wishlist ${filter === 'wishlist' ? 'active' : ''}`}
+          aria-pressed={filter === 'wishlist'}
+          onClick={() => setFilter('wishlist')}
+        >
+          <Heart
+            size={13}
+            aria-hidden="true"
+            fill={filter === 'wishlist' || wishedCount > 0 ? 'currentColor' : 'none'}
+          />
+          Mes envies{wishedCount > 0 ? ` (${wishedCount})` : ''}
+        </button>
       </div>
 
       {suggestions.length === 0 ? (
         <div className="empty-state">
-          <h3>Vous avez déjà toutes ces espèces !</h3>
+          <h3>
+            {filter === 'wishlist'
+              ? 'Votre liste d’envies est vide'
+              : 'Vous avez déjà toutes ces espèces !'}
+          </h3>
           <p>
-            Essayez un autre filtre ou ajoutez une plante personnalisée dans
-            votre herbier.
+            {filter === 'wishlist'
+              ? 'Touchez le cœur sur une plante qui vous tente pour la garder de côté jusqu’à votre prochaine visite en jardinerie.'
+              : 'Essayez un autre filtre ou ajoutez une plante personnalisée dans votre herbier.'}
           </p>
         </div>
       ) : (
         <div className="discovery-grid">
           {suggestions.map((item) => {
             const isAdding = addingKey === item.key
+            const isWished = wishlistSet.has(item.key)
             return (
               <article key={item.key} className="card discovery-card">
                 <div className="discovery-card-top">
@@ -140,18 +200,40 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
                   </span>
                 </div>
 
-                {onQuickAddSuggestion ? (
+                <div className="discovery-card-actions">
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm discovery-add-btn"
-                    disabled={isAdding}
-                    aria-label={`Ajouter ${item.label} à mon herbier`}
-                    onClick={() => void handleQuickAdd(item)}
+                    className={`icon-btn discovery-wish-btn ${isWished ? 'is-wished' : ''}`}
+                    aria-pressed={isWished}
+                    aria-label={
+                      isWished
+                        ? `Retirer ${item.label} de mes envies`
+                        : `Ajouter ${item.label} à mes envies`
+                    }
+                    title={
+                      isWished ? 'Retirer de mes envies' : 'Garder en envie'
+                    }
+                    onClick={() => toggleWishlist(item.key)}
                   >
-                    <Plus size={15} aria-hidden="true" />
-                    {isAdding ? 'Ajout en cours…' : 'Ajouter à mon herbier'}
+                    <Heart
+                      size={17}
+                      aria-hidden="true"
+                      fill={isWished ? 'currentColor' : 'none'}
+                    />
                   </button>
-                ) : null}
+                  {onQuickAddSuggestion ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm discovery-add-btn"
+                      disabled={isAdding}
+                      aria-label={`Ajouter ${item.label} à mon herbier`}
+                      onClick={() => void handleQuickAdd(item)}
+                    >
+                      <Plus size={15} aria-hidden="true" />
+                      {isAdding ? 'Ajout en cours…' : 'Ajouter à mon herbier'}
+                    </button>
+                  ) : null}
+                </div>
               </article>
             )
           })}

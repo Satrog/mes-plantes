@@ -156,7 +156,7 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
 
     // Filtrer dans Origines (région)
     await navigateToTab(page, 'origins')
-    const africaBtn = page.getByRole('button', { name: /Afrique & Madagascar/i })
+    const africaBtn = page.getByRole('button', { name: /Afrique & Madagascar/i }).first()
     await africaBtn.click()
     await expect(africaBtn).toHaveAttribute('aria-pressed', 'true')
 
@@ -167,7 +167,55 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
 
     await navigateToTab(page, 'origins')
     await expect(
-      page.getByRole('button', { name: /Afrique & Madagascar/i }),
+      page.getByRole('button', { name: /Afrique & Madagascar/i }).first(),
     ).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('@tier1 @v3 utilise le Mode Vacances, l’Atlas SVG Origines et la Wishlist Mes envies', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    // 1. Mode Vacances depuis Aujourd'hui
+    await page
+      .getByRole('button', { name: /Ouvrir le mode Vacances/i })
+      .click()
+    const vacDialog = page.getByRole('dialog', { name: 'Mode Vacances & Garde' })
+    await expect(vacDialog).toBeVisible()
+    await vacDialog.getByRole('button', { name: '14 jours' }).click()
+    await expect(
+      vacDialog.getByRole('button', { name: /Copier la fiche/i }),
+    ).toBeVisible()
+    await vacDialog.getByRole('button', { name: 'Fermer' }).click()
+    await expect(vacDialog).toBeHidden()
+
+    // 2. Atlas SVG interactif dans Origines
+    await navigateToTab(page, 'origins')
+    await expect(
+      page.getByRole('img', {
+        name: /Carte du monde des origines de votre herbier/i,
+      }),
+    ).toBeVisible()
+    await page
+      .getByRole('button', { name: /Filtrer par Afrique & Madagascar/i })
+      .click()
+    await expect(page.getByText('Tanzanie & Zanzibar')).toBeVisible()
+
+    // 3. Wishlist Mes envies dans Découvrir (persiste au rechargement)
+    await navigateToTab(page, 'discover')
+    await page
+      .getByRole('button', { name: /Ajouter .+ à mes envies/i })
+      .first()
+      .click()
+    await page.getByRole('button', { name: /Mes envies \(1\)/i }).click()
+    await expect(
+      page.getByRole('button', { name: /Retirer .+ de mes envies/i }),
+    ).toHaveCount(1)
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
   })
 })

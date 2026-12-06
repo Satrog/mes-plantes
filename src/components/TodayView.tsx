@@ -5,13 +5,14 @@ import {
   Droplets,
   GlassWater,
   HelpCircle,
+  Luggage,
   MapPin,
   Sparkles,
   Sprout,
   X,
   Zap,
 } from 'lucide-react'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant, PlantEvent, PotItem, RepottingPlan } from '../types/models'
 import {
@@ -32,6 +33,11 @@ import { QuickTourModal } from './QuickTourModal'
 import { TodayInteractiveTour } from './TodayInteractiveTour'
 import { WeekStrip } from './WeekStrip'
 
+const loadVacationModeModal = () => import('./VacationModeModal')
+const VacationModeModal = lazy(() =>
+  loadVacationModeModal().then((m) => ({ default: m.VacationModeModal })),
+)
+
 interface TodayViewProps {
   plants: Plant[]
   events?: PlantEvent[]
@@ -48,6 +54,7 @@ interface TodayViewProps {
   onReservoirFilled: (plant: Plant) => void
   onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
   onOpenPots?: () => void
+  onNotify?: (message: string) => void
 }
 
 export const TodayView = memo(function TodayView({
@@ -63,11 +70,13 @@ export const TodayView = memo(function TodayView({
   onSoilHumid,
   onReservoirFilled,
   onAdjustInterval,
+  onNotify,
 }: TodayViewProps) {
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
   const [showLater, setShowLater] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
   const [guideTourOpen, setGuideTourOpen] = useState(false)
+  const [vacationOpen, setVacationOpen] = useState(false)
   const pulseTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -458,16 +467,41 @@ export const TodayView = memo(function TodayView({
               {duePlants.length}
             </span>
           </h2>
-          <button
-            type="button"
-            className="today-guide-trigger"
-            onClick={() => setGuideTourOpen(true)}
-            aria-label="Ouvrir le guide rapide des boutons"
-          >
-            <HelpCircle size={15} aria-hidden="true" />
-            Guide
-          </button>
+          <div className="today-header-tools">
+            <button
+              type="button"
+              className="today-guide-trigger"
+              onPointerDown={() => void loadVacationModeModal().catch(() => {})}
+              onClick={() => setVacationOpen(true)}
+              aria-label="Ouvrir le mode Vacances et fiche Garde de plantes"
+            >
+              <Luggage size={15} aria-hidden="true" />
+              Vacances
+            </button>
+            <button
+              type="button"
+              className="today-guide-trigger"
+              onClick={() => setGuideTourOpen(true)}
+              aria-label="Ouvrir le guide rapide des boutons"
+            >
+              <HelpCircle size={15} aria-hidden="true" />
+              Guide
+            </button>
+          </div>
         </div>
+
+        {vacationOpen ? (
+          <Suspense fallback={null}>
+            <VacationModeModal
+              open
+              plants={plants}
+              photoUrls={photoUrls}
+              today={today}
+              onClose={() => setVacationOpen(false)}
+              onNotify={onNotify}
+            />
+          </Suspense>
+        ) : null}
 
         {guideTourOpen ? (
           <TodayInteractiveTour
