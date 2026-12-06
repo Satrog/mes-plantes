@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test'
+import {
+  DESKTOP_1280,
+  MOBILE_390,
+  gotoApp,
+  navigateToTab,
+} from './helpers/app'
+
+test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SOS Lumière', () => {
+
+  test('@tier1 @v3 bascule Sombre ↔ Clair, persiste au rechargement et maintient WCAG AA >= 4.5:1 dans les 2 thèmes', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP_1280)
+    await gotoApp(page)
+
+    // Par défaut : mode sombre Serre de Nuit
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    const measureMutedContrast = async () =>
+      page.evaluate(() => {
+        const parseRgb = (css: string): [number, number, number] => {
+          const m = css.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+          return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [0, 0, 0]
+        }
+        const lum = ([r, g, b]: [number, number, number]) => {
+          const [rs, gs, bs] = [r, g, b].map((v) => {
+            const c = v / 255
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs
+        }
+        const ratio = (a: string, b: string) => {
+          const l1 = lum(parseRgb(a))
+          const l2 = lum(parseRgb(b))
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
+        }
+        const bodyBg = getComputedStyle(document.body).backgroundColor
+        const muted = document.querySelector('.last-watered-line')
+        const mutedColor = muted ? getComputedStyle(muted).color : ''
+        return ratio(mutedColor, bodyBg)
+      })
+
+    expect(await measureMutedContrast()).toBeGreaterThanOrEqual(4.5)
+
+    // Bascule en mode clair depuis l'en-tête
+    await page.getByRole('button', { name: 'Passer en mode clair' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    expect(await measureMutedContrast()).toBeGreaterThanOrEqual(4.5)
+
+    // Persiste après rechargement
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+
+    // Re-bascule en mode sombre
+    await page.getByRole('button', { name: 'Passer en mode sombre' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  })
+
+  test('@tier1 @v3 exécute une Tournée express et consulte la frise 7 jours dans Prochaines vérifications', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    // JungleHero visible avec CTA Tournée express (5 plantes dues au démarrage)
+    await expect(page.getByText('5 terreaux à sentir')).toBeVisible()
+    await page.getByRole('button', { name: /Tournée express/i }).click()
+
+    const dialog = page.getByRole('dialog', { name: 'Tournée express' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByText('1 / 5')).toBeVisible()
+
+    // Action rapide Humide +2 j sur la 1re plante -> avance à 2 / 5
+    await dialog.getByRole('button', { name: /Humide \+2 j/i }).click()
+    await expect(dialog.getByText('2 / 5')).toBeVisible()
+
+    // Fermer la tournée -> Prochaines vérifications + WeekStrip visibles
+    await dialog.getByRole('button', { name: 'Fermer' }).click()
+    const weekStrip = page.getByRole('group', { name: 'Jours de la semaine' })
+    await expect(weekStrip).toBeVisible()
+
+    // J+2 a 1 plante -> clic ouvre le tiroir
+    const jPlus2 = weekStrip.getByRole('button').nth(2)
+    await jPlus2.click()
+    await expect(jPlus2).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('region', { name: /Détail du/ })).toBeVisible()
+  })
+
+  test('@tier1 @v3 utilise SOS & Lumière (LightPlacementAssistant) pour classer ses plantes et ouvrir une fiche', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    await navigateToTab(page, 'plants')
+    await page.getByRole('tab', { name: 'SOS & Lumière' }).click()
+
+    await expect(page.getByText('Où placer mes plantes ?')).toBeVisible()
+    await page.getByRole('button', { name: 'Plein soleil' }).click()
+    await expect(page.getByText('Idéal ici')).toBeVisible()
+    await expect(page.getByText('À éviter ici')).toBeVisible()
+
+    // Ouvrir la fiche de Plante ZZ depuis l'assistant lumière
+    await page
+      .locator('.placement-assistant')
+      .getByRole('button', { name: /Plante ZZ/ })
+      .click()
+    await expect(page.getByRole('dialog', { name: 'Plante ZZ' })).toBeVisible()
+  })
+})

@@ -11,6 +11,10 @@
 }
 
 .theme-toggle-btn {
+  color: var(--amber);
+}
+
+html:not([data-theme='light']) .theme-toggle-btn {
   color: var(--honey);
 }
 
@@ -492,6 +496,33 @@ html:not([data-theme='light']) .toast-undo {
 html:not([data-theme='light']) .commit-widget {
   background: rgba(21, 33, 28, 0.72);
   border-color: var(--border);
+}
+
+/* ── Correctifs contraste WCAG AA (encre foncée sur accents lumineux) ── */
+html:not([data-theme='light']) .nav-badge {
+  background: var(--terracotta);
+  color: #160904;
+}
+
+html:not([data-theme='light']) .nav-badge-teal {
+  background: var(--teal);
+  color: #061A18;
+}
+
+html:not([data-theme='light']) .choice-chip.active,
+html:not([data-theme='light']) .filter-pill-room.active,
+html:not([data-theme='light']) .commit-reload-btn,
+html:not([data-theme='light']) .guide-group-icon.green {
+  color: #061A13;
+}
+
+html:not([data-theme='light']) .filter-pill-room.active .filter-pill-count {
+  background: rgba(6, 26, 19, 0.2);
+  color: #061A13;
+}
+
+html:not([data-theme='light']) .guide-group-icon.terracotta {
+  color: #160904;
 }
 
 html:not([data-theme='light']) .repot-status-banner {

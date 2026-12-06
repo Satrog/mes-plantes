@@ -198,7 +198,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     // Onglets segmentés, filtres et densité dans Plantes
     await navigateToTab(page, 'plants')
     for (const locator of [
-      page.getByRole('tab', { name: 'Récap tableau' }),
+      page.getByRole('tab', { name: 'SOS & Lumière' }),
       page.getByRole('button', { name: 'Pet-friendly', exact: true }),
       page.getByRole('button', { name: 'Affichage liste détaillée' }),
       page.getByRole('button', { name: 'Ajouter' }),
@@ -407,10 +407,8 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
       expect(overflow).toBeLessThanOrEqual(0)
     }
 
-    // 1. Aujourd’hui : Pulse tiles, Humide +2 j, bouton subtil autre délai, Tour hebdo, CommitActivityWidget
-    await assertMinHeight(page.locator('.pulse-tile').first())
-    await assertMinHeight(page.getByRole('button', { name: /Cette semaine/i }))
-    await assertMinHeight(page.getByRole('button', { name: /Saison & pots/i }))
+    // 1. Aujourd’hui : JungleHero CTA, Humide +2 j, bouton subtil autre délai, Tour hebdo, CommitActivityWidget
+    await assertMinHeight(page.locator('.jungle-hero-cta').first())
     await assertMinHeight(page.getByRole('button', { name: 'Humide +2 j' }).first())
     await assertMinHeight(page.locator('.btn-inline-subtle').first())
     await assertMinHeight(page.getByRole('button', { name: /Tour hebdo/i }))
@@ -446,12 +444,12 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     await assertMinHeight(page.locator('.filter-pill-room').first())
     await assertNoOverflow()
 
-    await page.getByRole('tab', { name: 'Guide SOS' }).click()
+    await page.getByRole('tab', { name: 'SOS & Lumière' }).click()
     await assertMinHeight(page.locator('.sos-symptom-btn').first())
     await page.getByRole('button', { name: /Feuilles jaunes/i }).click()
     await assertMinHeight(page.locator('.sos-branch-btn').first())
     await page.getByRole('button', { name: /Terreau encore humide/i }).click()
-    await assertMinHeight(page.getByRole('button', { name: /Pour aller plus loin/i }))
+    await assertMinHeight(page.locator('.placement-light-btn').first())
     await assertNoOverflow()
   })
 })
