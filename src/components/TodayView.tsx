@@ -4,6 +4,7 @@ import {
   Clock,
   Droplets,
   GlassWater,
+  HelpCircle,
   MapPin,
   Sparkles,
   Sprout,
@@ -28,6 +29,7 @@ import {
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
 import { QuickTourModal } from './QuickTourModal'
+import { TodayInteractiveTour } from './TodayInteractiveTour'
 import { WeekStrip } from './WeekStrip'
 
 interface TodayViewProps {
@@ -63,6 +65,7 @@ export function TodayView({
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
   const [showLater, setShowLater] = useState(false)
   const [tourOpen, setTourOpen] = useState(false)
+  const [guideTourOpen, setGuideTourOpen] = useState(false)
   const pulseTimerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -443,7 +446,23 @@ export function TodayView({
               {duePlants.length}
             </span>
           </h2>
+          <button
+            type="button"
+            className="today-guide-trigger"
+            onClick={() => setGuideTourOpen(true)}
+            aria-label="Ouvrir le guide rapide des boutons"
+          >
+            <HelpCircle size={15} aria-hidden="true" />
+            Guide
+          </button>
         </div>
+
+        {guideTourOpen ? (
+          <TodayInteractiveTour
+            open
+            onClose={() => setGuideTourOpen(false)}
+          />
+        ) : null}
 
         {tourOpen ? (
           <QuickTourModal
