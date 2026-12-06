@@ -1,0 +1,540 @@
+/* ============================================================================
+   V3 · Charte graphique « Serre de Nuit — Émeraude & Cuivre »
+   Mode sombre botanique par défaut (html:not([data-theme="light"])).
+   Bascule vers le mode clair disponible via html[data-theme="light"].
+   ============================================================================ */
+
+.theme-switcher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.theme-toggle-btn {
+  color: var(--honey);
+}
+
+/* ── Palette Serre de Nuit (WCAG AA >= 4.5:1 vérifié) ─────── */
+html:not([data-theme='light']) {
+  --bg: #0D1512;
+  --surface: #15211C;
+  --surface-elevated: #1B2A24;
+  --surface-muted: #20312A;
+  --surface-tint: #192721;
+  --border: rgba(212, 238, 224, 0.11);
+  --border-strong: rgba(212, 238, 224, 0.22);
+
+  --text: #EEF5F0;
+  --text-secondary: #BDD0C4;
+  --text-muted: #93ABA0; /* 7.4:1 sur #0D1512, 6.5:1 sur #15211C */
+
+  --green: #2EB886;
+  --green-hover: #249B70;
+  --leaf: #34D399;
+  --sage-soft: rgba(46, 184, 134, 0.14);
+  --moss-border: rgba(52, 211, 153, 0.32);
+  --green-soft: rgba(46, 184, 134, 0.14);
+  --green-border: rgba(52, 211, 153, 0.32);
+
+  --teal: #2DD4BF;
+  --teal-soft: rgba(45, 212, 191, 0.14);
+  --teal-border: rgba(45, 212, 191, 0.34);
+
+  --terracotta: #F07144;
+  --terracotta-soft: rgba(240, 113, 68, 0.15);
+  --terracotta-border: rgba(240, 113, 68, 0.36);
+
+  --amber: #F5B942;
+  --amber-dot: #F5B942;
+  --amber-soft: rgba(245, 185, 66, 0.14);
+  --amber-border: rgba(245, 185, 66, 0.34);
+  --honey: #F5B942;
+
+  --danger: #F87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+
+  --canopy-grad: linear-gradient(135deg, #13392B 0%, #1B523D 55%, #1F654A 100%);
+  --warm-card-grad: linear-gradient(145deg, #1A2621 0%, #24211B 58%, #291E1A 100%);
+
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --shadow-warm: 0 10px 28px rgba(0, 0, 0, 0.38);
+}
+
+/* ── Fond immersif + halos d’ambiance par onglet ──────────── */
+html:not([data-theme='light']) body {
+  background-color: var(--bg);
+  color: var(--text);
+  background-image:
+    radial-gradient(ellipse 85% 40% at 50% -10%, rgba(46, 184, 134, 0.14), transparent 70%),
+    radial-gradient(ellipse 60% 35% at 95% 20%, rgba(245, 185, 66, 0.06), transparent 65%);
+  background-attachment: fixed;
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='today'] {
+  background-image: radial-gradient(
+    ellipse 90% 340px at 50% -60px,
+    rgba(240, 113, 68, 0.14),
+    transparent 70%
+  );
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='plants'] {
+  background-image: radial-gradient(
+    ellipse 90% 340px at 50% -60px,
+    rgba(52, 211, 153, 0.14),
+    transparent 70%
+  );
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='pots'] {
+  background-image: radial-gradient(
+    ellipse 90% 340px at 50% -60px,
+    rgba(45, 212, 191, 0.14),
+    transparent 70%
+  );
+}
+
+/* ── En-tête verre dépoli ─────────────────────────────────── */
+html:not([data-theme='light']) .app-header {
+  background: rgba(13, 21, 18, 0.8);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(212, 238, 224, 0.1);
+}
+
+html:not([data-theme='light']) .app-brand-kicker {
+  color: var(--honey);
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='plants'] .app-brand-kicker {
+  color: var(--leaf);
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='pots'] .app-brand-kicker {
+  color: var(--teal);
+}
+
+html:not([data-theme='light']) .icon-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(212, 238, 224, 0.12);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .icon-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(212, 238, 224, 0.24);
+}
+
+html:not([data-theme='light']) .desktop-nav {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(212, 238, 224, 0.1);
+}
+
+html:not([data-theme='light']) .desktop-nav-item {
+  color: var(--text-secondary);
+}
+
+html:not([data-theme='light']) .desktop-nav-item.active {
+  background: rgba(46, 184, 134, 0.18);
+  color: #EEF5F0;
+  border: 1px solid rgba(52, 211, 153, 0.34);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+}
+
+html:not([data-theme='light']) .desktop-nav-badge {
+  background: var(--terracotta);
+  color: #160904;
+}
+
+html:not([data-theme='light']) .desktop-nav-badge-teal {
+  background: var(--teal);
+  color: #061A18;
+}
+
+/* ── Barre de navigation mobile flottante en pilule ───────── */
+@media (max-width: 767px) {
+  .app-main {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .bottom-nav {
+    left: 12px;
+    right: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px));
+    width: auto;
+    height: 64px;
+    padding: 5px;
+    border-radius: 24px;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+
+  .bottom-nav-item {
+    border-radius: 19px;
+    min-height: 52px;
+  }
+
+  html:not([data-theme='light']) .bottom-nav {
+    background: rgba(17, 29, 24, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-color: rgba(212, 238, 224, 0.16);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  html:not([data-theme='light']) .bottom-nav-item {
+    color: var(--text-muted);
+  }
+
+  html:not([data-theme='light']) .bottom-nav-item.active {
+    background: rgba(46, 184, 134, 0.2);
+    color: #EEF5F0;
+    box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.34);
+  }
+
+  html:not([data-theme='light']) .app-shell[data-tab='today'] .bottom-nav-item.active {
+    background: rgba(240, 113, 68, 0.2);
+    box-shadow: inset 0 0 0 1px rgba(240, 113, 68, 0.36);
+  }
+
+  html:not([data-theme='light']) .app-shell[data-tab='pots'] .bottom-nav-item.active {
+    background: rgba(45, 212, 191, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.36);
+  }
+}
+
+/* ── Boutons lumineux et tactiles ─────────────────────────── */
+html:not([data-theme='light']) .btn-primary {
+  background: linear-gradient(180deg, #34D399 0%, #22A374 100%);
+  color: #061A13;
+  font-weight: 700;
+  border-color: rgba(167, 243, 208, 0.35);
+  box-shadow: 0 4px 16px rgba(46, 184, 134, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+html:not([data-theme='light']) .btn-primary:hover {
+  background: linear-gradient(180deg, #4ADEA8 0%, #27B481 100%);
+}
+
+html:not([data-theme='light']) .btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(212, 238, 224, 0.16);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(212, 238, 224, 0.28);
+}
+
+html:not([data-theme='light']) .btn-teal {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+}
+
+html:not([data-theme='light']) .btn-danger {
+  background: var(--danger-soft);
+  border-color: rgba(248, 113, 113, 0.38);
+  color: #FCA5A5;
+}
+
+/* ── Cartes « Verre & Botanique » ─────────────────────────── */
+html:not([data-theme='light']) .card,
+html:not([data-theme='light']) .botanical-tile,
+html:not([data-theme='light']) .upcoming-row,
+html:not([data-theme='light']) .pulse-tile,
+html:not([data-theme='light']) .week-drawer,
+html:not([data-theme='light']) .placement-assistant,
+html:not([data-theme='light']) .sos-card,
+html:not([data-theme='light']) .rhythm-card,
+html:not([data-theme='light']) .care-guide-card,
+html:not([data-theme='light']) .accordion-card,
+html:not([data-theme='light']) .recap-group,
+html:not([data-theme='light']) .empty-state {
+  background-color: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html:not([data-theme='light']) .card-due {
+  background: linear-gradient(160deg, #192621 0%, #16221D 60%, #1F1E1B 100%);
+  border-color: rgba(240, 113, 68, 0.28);
+  border-top: 3px solid var(--terracotta);
+}
+
+html:not([data-theme='light']) .criteria-box {
+  background: rgba(245, 185, 66, 0.08);
+  border-color: rgba(245, 185, 66, 0.24);
+}
+
+html:not([data-theme='light']) .criteria-label {
+  color: var(--honey);
+}
+
+html:not([data-theme='light']) .info-banner {
+  background: linear-gradient(135deg, rgba(46, 184, 134, 0.14) 0%, rgba(21, 33, 28, 0.92) 100%);
+  border-color: var(--moss-border);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .jungle-hero.has-due {
+  background: var(--warm-card-grad);
+  border-color: var(--terracotta-border);
+  box-shadow: var(--shadow-warm), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html:not([data-theme='light']) .jungle-hero.is-calm {
+  background: var(--canopy-grad);
+  border-color: rgba(52, 211, 153, 0.36);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 28px rgba(46, 184, 134, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+html:not([data-theme='light']) .jungle-ring-track {
+  stroke: rgba(240, 113, 68, 0.22);
+}
+
+html:not([data-theme='light']) .empty-state-calm {
+  background: linear-gradient(160deg, #15251E 0%, #111D18 100%);
+  border-color: var(--moss-border);
+}
+
+html:not([data-theme='light']) .rhythm-nudge-pill {
+  background: linear-gradient(135deg, rgba(245, 185, 66, 0.14) 0%, rgba(21, 33, 28, 0.92) 100%);
+  border-color: var(--amber-border);
+  color: var(--honey);
+}
+
+/* ── Galerie botanique (halos lumineux sur fond sombre) ───── */
+html:not([data-theme='light']) .botanical-tile-stage.state-due {
+  background: radial-gradient(circle at 50% 35%, rgba(240, 113, 68, 0.28) 0%, rgba(240, 113, 68, 0.08) 55%, #121C18 100%);
+}
+
+html:not([data-theme='light']) .botanical-tile-stage.state-week {
+  background: radial-gradient(circle at 50% 35%, rgba(245, 185, 66, 0.24) 0%, rgba(245, 185, 66, 0.07) 55%, #121C18 100%);
+}
+
+html:not([data-theme='light']) .botanical-tile-stage.state-calm {
+  background: radial-gradient(circle at 50% 35%, rgba(52, 211, 153, 0.24) 0%, rgba(46, 184, 134, 0.07) 55%, #121C18 100%);
+}
+
+html:not([data-theme='light']) .plant-avatar {
+  background: radial-gradient(circle at 35% 30%, rgba(52, 211, 153, 0.16), #101A16 80%);
+  border-color: rgba(212, 238, 224, 0.14);
+}
+
+/* ── Frise 7 jours, Filtres, Segments & Inputs ────────────── */
+html:not([data-theme='light']) .week-day-btn {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+html:not([data-theme='light']) .week-day-btn.is-empty {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(212, 238, 224, 0.09);
+}
+
+html:not([data-theme='light']) .week-day-btn.is-selected {
+  border-color: var(--leaf);
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25);
+}
+
+html:not([data-theme='light']) .week-day-badge.due {
+  background: var(--terracotta);
+  color: #1A0803;
+}
+
+html:not([data-theme='light']) .week-day-badge.scheduled {
+  background: var(--green);
+  color: #061A13;
+}
+
+html:not([data-theme='light']) .seg-tabs,
+html:not([data-theme='light']) .density-toggle {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+html:not([data-theme='light']) .seg-tab,
+html:not([data-theme='light']) .density-btn {
+  color: var(--text-secondary);
+}
+
+html:not([data-theme='light']) .seg-tab.active,
+html:not([data-theme='light']) .density-btn.active {
+  background: var(--surface-elevated);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(212, 238, 224, 0.16);
+}
+
+html:not([data-theme='light']) .filter-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+html:not([data-theme='light']) .filter-pill.active {
+  background: var(--green);
+  border-color: var(--leaf);
+  color: #061A13;
+}
+
+html:not([data-theme='light']) .search-pill {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+html:not([data-theme='light']) .input,
+html:not([data-theme='light']) .select,
+html:not([data-theme='light']) .textarea {
+  background: #101A16;
+  border-color: rgba(212, 238, 224, 0.16);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .input:focus,
+html:not([data-theme='light']) .select:focus,
+html:not([data-theme='light']) .textarea:focus {
+  border-color: var(--leaf);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+}
+
+/* ── Chips, Badges, Assistant lumière & Guide SOS ─────────── */
+html:not([data-theme='light']) .chip {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(212, 238, 224, 0.12);
+  color: var(--text-secondary);
+}
+
+html:not([data-theme='light']) .chip-green {
+  background: var(--sage-soft);
+  border-color: var(--moss-border);
+  color: var(--leaf);
+}
+
+html:not([data-theme='light']) .chip-due {
+  background: var(--terracotta-soft);
+  border-color: var(--terracotta-border);
+  color: #FF9570;
+}
+
+html:not([data-theme='light']) .chip-teal {
+  background: var(--teal-soft);
+  border-color: var(--teal-border);
+  color: var(--teal);
+}
+
+html:not([data-theme='light']) .count-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .count-pill.attention {
+  background: var(--terracotta-soft);
+  color: #FF9570;
+}
+
+html:not([data-theme='light']) .placement-light-btn.active {
+  background: var(--green);
+  border-color: var(--leaf);
+  color: #061A13;
+}
+
+html:not([data-theme='light']) .placement-item {
+  background: rgba(13, 21, 18, 0.56);
+  border-color: rgba(212, 238, 224, 0.1);
+}
+
+html:not([data-theme='light']) .placement-group-count {
+  background: rgba(13, 21, 18, 0.55);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .quick-tour-dry-cue {
+  background: rgba(13, 21, 18, 0.45);
+  color: var(--honey);
+}
+
+/* ── BottomSheet / Modales, Toast & Footer ────────────────── */
+html:not([data-theme='light']) .sheet-backdrop {
+  background: rgba(4, 9, 7, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+html:not([data-theme='light']) .sheet {
+  background: #14201B;
+  border: 1px solid rgba(212, 238, 224, 0.14);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+}
+
+html:not([data-theme='light']) .sheet-header,
+html:not([data-theme='light']) .sheet-footer {
+  background: #14201B;
+  border-color: rgba(212, 238, 224, 0.1);
+}
+
+html:not([data-theme='light']) .toast {
+  background: #1D352B;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #EEF5F0;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+}
+
+html:not([data-theme='light']) .toast-undo {
+  color: var(--honey);
+}
+
+html:not([data-theme='light']) .commit-widget {
+  background: rgba(21, 33, 28, 0.72);
+  border-color: var(--border);
+}
+
+html:not([data-theme='light']) .repot-status-banner {
+  background-image: radial-gradient(rgba(45, 212, 191, 0.14) 1px, transparent 1px);
+}
+
+/* ── Micro-animations vivantes (désactivées si reduced-motion) ─ */
+@keyframes serre-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes water-ripple-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 14px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+.jungle-hero,
+.card-due,
+.botanical-tile {
+  animation: serre-fade-up 0.26s ease-out both;
+}
+
+.upcoming-row.just-watered {
+  animation: water-ripple-glow 0.85s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jungle-hero,
+  .card-due,
+  .botanical-tile,
+  .upcoming-row.just-watered {
+    animation: none !important;
+  }
+}

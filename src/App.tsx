@@ -2,8 +2,10 @@ import {
   CalendarCheck2,
   Cloud,
   Leaf,
+  Moon,
   Package,
   SlidersHorizontal,
+  Sun,
   WifiOff,
 } from 'lucide-react'
 import {
@@ -26,6 +28,7 @@ import { TodayView } from './components/TodayView'
 import { useCloudSync } from './hooks/useCloudSync'
 import { useModalHistory } from './hooks/useModalHistory'
 import { usePlantsApp } from './hooks/usePlantsApp'
+import { useTheme } from './hooks/useTheme'
 import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
 import { addDays, formatHeaderDateParis } from './utils/dates'
@@ -62,6 +65,7 @@ const VIEW_FALLBACK = (
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today')
   const [plantsViewMode, setPlantsViewMode] = useState<PlantsSubView>('cards')
+  const { theme, setTheme, toggleTheme } = useTheme()
 
   // Modals & sheets
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null)
@@ -380,6 +384,27 @@ export function App() {
               ) : null}
               <button
                 type="button"
+                className="icon-btn theme-toggle-btn"
+                onClick={toggleTheme}
+                aria-label={
+                  theme === 'dark'
+                    ? 'Passer en mode clair'
+                    : 'Passer en mode sombre'
+                }
+                title={
+                  theme === 'dark'
+                    ? 'Passer en mode clair'
+                    : 'Passer en mode sombre'
+                }
+              >
+                {theme === 'dark' ? (
+                  <Sun size={18} aria-hidden="true" />
+                ) : (
+                  <Moon size={18} aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
                 className="icon-btn"
                 onMouseEnter={() => void loadSettingsModal().catch(() => {})}
                 onFocus={() => void loadSettingsModal().catch(() => {})}
@@ -682,6 +707,8 @@ export function App() {
         <Suspense fallback={null}>
           <SettingsModal
             open={showSettings}
+            theme={theme}
+            onSetTheme={setTheme}
             isOffline={cloud.isOffline}
             cloudUser={cloud.cloudUser}
             syncState={cloud.syncState}

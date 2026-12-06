@@ -5,8 +5,10 @@ import {
   Download,
   Info,
   LogOut,
+  Moon,
   RefreshCw,
   Smartphone,
+  Sun,
   Upload,
   Wifi,
   WifiOff,
@@ -23,6 +25,7 @@ import {
   type CloudInitStatus,
   type SyncState,
 } from '../firebase/cloudSync'
+import type { ThemeMode } from '../hooks/useTheme'
 import {
   parseAndValidateBackup,
   type ValidatedBackup,
@@ -32,6 +35,8 @@ import { BottomSheet } from './BottomSheet'
 
 interface SettingsModalProps {
   open: boolean
+  theme?: ThemeMode
+  onSetTheme?: (theme: ThemeMode) => void
   isOffline: boolean
   cloudUser: User | null
   syncState: SyncState
@@ -55,6 +60,8 @@ interface SettingsModalProps {
 
 export function SettingsModal({
   open,
+  theme = 'dark',
+  onSetTheme,
   isOffline,
   cloudUser,
   syncState,
@@ -219,6 +226,50 @@ export function SettingsModal({
         onClose()
       }}
     >
+      {/* Appearance Card */}
+      {onSetTheme ? (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              marginBottom: 8,
+            }}
+          >
+            <strong style={{ fontSize: 15 }}>Apparence</strong>
+            <span className="chip chip-green">
+              {theme === 'dark' ? 'Serre de nuit' : 'Herbier clair'}
+            </span>
+          </div>
+          <div
+            className="theme-switcher-grid"
+            role="group"
+            aria-label="Choisir l’apparence de l’application"
+          >
+            <button
+              type="button"
+              className={`btn ${theme === 'dark' ? 'btn-primary' : 'btn-secondary'}`}
+              aria-pressed={theme === 'dark'}
+              onClick={() => onSetTheme('dark')}
+            >
+              <Moon size={16} aria-hidden="true" />
+              Serre de nuit
+            </button>
+            <button
+              type="button"
+              className={`btn ${theme === 'light' ? 'btn-primary' : 'btn-secondary'}`}
+              aria-pressed={theme === 'light'}
+              onClick={() => onSetTheme('light')}
+            >
+              <Sun size={16} aria-hidden="true" />
+              Herbier clair
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {/* Cloud Sync Card */}
       <div className="card">
         <div

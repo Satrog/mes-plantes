@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/app.css'
+import './styles/theme-serre-nuit.css'
 import App from './App.tsx'
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
