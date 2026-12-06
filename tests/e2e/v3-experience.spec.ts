@@ -125,16 +125,15 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await tour.getByRole('button', { name: /C’est compris/i }).click()
     await expect(tour).toBeHidden()
 
-    // 2. Onglet Origines
-    await navigateToTab(page, 'plants')
-    await page.getByRole('tab', { name: 'Origines' }).click()
+    // 2. Onglet Origines (navigation principale)
+    await navigateToTab(page, 'origins')
     await expect(
       page.getByText('Carnet de voyage de votre herbier'),
     ).toBeVisible()
     await expect(page.getByText('Tanzanie & Zanzibar')).toBeVisible()
 
-    // 3. Onglet Découvrir + ajout 1-tap d'une nouvelle plante
-    await page.getByRole('tab', { name: 'Découvrir' }).click()
+    // 3. Onglet Découvrir (navigation principale) + ajout 1-tap d'une nouvelle plante
+    await navigateToTab(page, 'discover')
     await expect(page.getByText('Plantes que tu pourrais aimer')).toBeVisible()
     await page
       .getByRole('button', { name: /Ajouter à mon herbier/i })

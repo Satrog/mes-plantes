@@ -1,10 +1,12 @@
 import {
   CalendarCheck2,
   Cloud,
+  Globe2,
   Leaf,
   Moon,
   Package,
   SlidersHorizontal,
+  Sparkles,
   Sun,
   WifiOff,
 } from 'lucide-react'
@@ -36,6 +38,8 @@ import { getTodayKicker } from './utils/editorial'
 import type { PlantSuggestion } from './utils/plantDiscovery'
 
 const loadPlantsView = () => import('./components/PlantsView')
+const loadPlantDiscoveryTab = () => import('./components/PlantDiscoveryTab')
+const loadHerbierOriginsTab = () => import('./components/HerbierOriginsTab')
 const loadPotsView = () => import('./components/PotsView')
 const loadPlantDetailModal = () => import('./components/PlantDetailModal')
 const loadPlantFormModal = () => import('./components/PlantFormModal')
@@ -43,6 +47,12 @@ const loadSettingsModal = () => import('./components/SettingsModal')
 
 const PlantsView = lazy(() =>
   loadPlantsView().then((m) => ({ default: m.PlantsView })),
+)
+const PlantDiscoveryTab = lazy(() =>
+  loadPlantDiscoveryTab().then((m) => ({ default: m.PlantDiscoveryTab })),
+)
+const HerbierOriginsTab = lazy(() =>
+  loadHerbierOriginsTab().then((m) => ({ default: m.HerbierOriginsTab })),
 )
 const PotsView = lazy(() =>
   loadPotsView().then((m) => ({ default: m.PotsView })),
@@ -130,6 +140,8 @@ export function App() {
 
     const prefetchAll = () => {
       void loadPlantsView().catch(() => {})
+      void loadPlantDiscoveryTab().catch(() => {})
+      void loadHerbierOriginsTab().catch(() => {})
       void loadPotsView().catch(() => {})
       void loadPlantDetailModal().catch(() => {})
       void loadPlantFormModal().catch(() => {})
@@ -255,6 +267,7 @@ export function App() {
       },
       null,
     )
+    setActiveTab('plants')
     setPlantsViewMode('cards')
   }
 
@@ -297,7 +310,11 @@ export function App() {
       ? 'Aujourd’hui'
       : activeTab === 'plants'
         ? 'Mon herbier'
-        : 'Atelier pots'
+        : activeTab === 'discover'
+          ? 'Découvrir'
+          : activeTab === 'origins'
+            ? 'Origines'
+            : 'Atelier pots'
 
   const headerSubtitle =
     activeTab === 'today'
@@ -308,7 +325,11 @@ export function App() {
               ? ` · ${distinctRoomsCount} pièce${distinctRoomsCount > 1 ? 's' : ''}`
               : ''
           }`
-        : `${openRepottingsCount} rempotage${openRepottingsCount > 1 ? 's' : ''} · ${toBuyCount} achat${toBuyCount > 1 ? 's' : ''}`
+        : activeTab === 'discover'
+          ? 'Suggestions pour votre herbier'
+          : activeTab === 'origins'
+            ? 'Histoire & provenance de vos plantes'
+            : `${openRepottingsCount} rempotage${openRepottingsCount > 1 ? 's' : ''} · ${toBuyCount} achat${toBuyCount > 1 ? 's' : ''}`
 
   const showStarterBanner =
     !app.starterBannerDismissed &&
@@ -333,7 +354,11 @@ export function App() {
                   ? getTodayKicker()
                   : activeTab === 'plants'
                     ? 'Votre jungle intérieure'
-                    : 'Côté terreau & pots'}
+                    : activeTab === 'discover'
+                      ? 'Nouvelles envies'
+                      : activeTab === 'origins'
+                        ? 'Carnet botanique'
+                        : 'Côté terreau & pots'}
               </span>
               <h1 className="app-brand">{headerTitle}</h1>
               <p className="app-subtitle">{headerSubtitle}</p>
@@ -366,6 +391,30 @@ export function App() {
               >
                 <Leaf size={17} />
                 <span>Plantes</span>
+              </button>
+
+              <button
+                type="button"
+                className={`desktop-nav-item ${activeTab === 'discover' ? 'active' : ''}`}
+                aria-current={activeTab === 'discover' ? 'page' : undefined}
+                onMouseEnter={() => void loadPlantDiscoveryTab().catch(() => {})}
+                onFocus={() => void loadPlantDiscoveryTab().catch(() => {})}
+                onClick={() => setActiveTab('discover')}
+              >
+                <Sparkles size={17} />
+                <span>Découvrir</span>
+              </button>
+
+              <button
+                type="button"
+                className={`desktop-nav-item ${activeTab === 'origins' ? 'active' : ''}`}
+                aria-current={activeTab === 'origins' ? 'page' : undefined}
+                onMouseEnter={() => void loadHerbierOriginsTab().catch(() => {})}
+                onFocus={() => void loadHerbierOriginsTab().catch(() => {})}
+                onClick={() => setActiveTab('origins')}
+              >
+                <Globe2 size={17} />
+                <span>Origines</span>
               </button>
 
               <button
@@ -532,8 +581,26 @@ export function App() {
                     setEditingPlant(null)
                     setShowPlantForm(true)
                   }}
-                  onQuickAddSuggestion={handleQuickAddSuggestion}
                   onNotify={(msg) => showToast(msg)}
+                />
+              </Suspense>
+            ) : null}
+
+            {activeTab === 'discover' ? (
+              <Suspense fallback={VIEW_FALLBACK}>
+                <PlantDiscoveryTab
+                  plants={activePlantsList}
+                  onQuickAddSuggestion={handleQuickAddSuggestion}
+                />
+              </Suspense>
+            ) : null}
+
+            {activeTab === 'origins' ? (
+              <Suspense fallback={VIEW_FALLBACK}>
+                <HerbierOriginsTab
+                  plants={activePlantsList}
+                  photoUrls={cloud.photoUrls}
+                  onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
                 />
               </Suspense>
             ) : null}
@@ -576,7 +643,7 @@ export function App() {
           onClick={() => setActiveTab('today')}
         >
           <span className="nav-icon-wrap">
-            <CalendarCheck2 size={21} />
+            <CalendarCheck2 size={20} />
             {app.dueCount > 0 ? (
               <span className="nav-badge">{app.dueCount}</span>
             ) : null}
@@ -591,9 +658,33 @@ export function App() {
           onClick={() => setActiveTab('plants')}
         >
           <span className="nav-icon-wrap">
-            <Leaf size={21} />
+            <Leaf size={20} />
           </span>
           <span>Plantes</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activeTab === 'discover' ? 'active' : ''}`}
+          aria-current={activeTab === 'discover' ? 'page' : undefined}
+          onClick={() => setActiveTab('discover')}
+        >
+          <span className="nav-icon-wrap">
+            <Sparkles size={20} />
+          </span>
+          <span>Découvrir</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-item ${activeTab === 'origins' ? 'active' : ''}`}
+          aria-current={activeTab === 'origins' ? 'page' : undefined}
+          onClick={() => setActiveTab('origins')}
+        >
+          <span className="nav-icon-wrap">
+            <Globe2 size={20} />
+          </span>
+          <span>Origines</span>
         </button>
 
         <button
@@ -603,7 +694,7 @@ export function App() {
           onClick={() => setActiveTab('pots')}
         >
           <span className="nav-icon-wrap">
-            <Package size={21} />
+            <Package size={20} />
             {potsAttentionCount > 0 ? (
               <span className="nav-badge nav-badge-teal">
                 {potsAttentionCount}

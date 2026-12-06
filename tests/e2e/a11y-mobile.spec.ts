@@ -27,7 +27,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     await expect(mobileNav).toBeVisible()
     await expect(desktopNav).toBeHidden()
 
-    for (const tab of ['today', 'plants', 'pots'] as const) {
+    for (const tab of ['today', 'plants', 'discover', 'origins', 'pots'] as const) {
       await navigateToTab(page, tab)
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -42,7 +42,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     await page.setViewportSize(MOBILE_360)
     await gotoApp(page)
 
-    for (const tab of ['today', 'plants', 'pots'] as const) {
+    for (const tab of ['today', 'plants', 'discover', 'origins', 'pots'] as const) {
       await navigateToTab(page, tab)
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
@@ -73,7 +73,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     await expect(desktopNav).toBeVisible()
     await expect(mobileNav).toBeHidden()
 
-    for (const tab of ['today', 'plants', 'pots'] as const) {
+    for (const tab of ['today', 'plants', 'discover', 'origins', 'pots'] as const) {
       await navigateToTab(page, tab)
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,

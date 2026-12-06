@@ -91,6 +91,22 @@ html:not([data-theme='light']) .app-shell[data-tab='plants'] {
   );
 }
 
+html:not([data-theme='light']) .app-shell[data-tab='discover'] {
+  background-image: radial-gradient(
+    ellipse 90% 340px at 50% -60px,
+    rgba(245, 185, 66, 0.14),
+    transparent 70%
+  );
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='origins'] {
+  background-image: radial-gradient(
+    ellipse 90% 340px at 50% -60px,
+    rgba(52, 211, 153, 0.13),
+    transparent 70%
+  );
+}
+
 html:not([data-theme='light']) .app-shell[data-tab='pots'] {
   background-image: radial-gradient(
     ellipse 90% 340px at 50% -60px,
@@ -111,8 +127,13 @@ html:not([data-theme='light']) .app-brand-kicker {
   color: var(--honey);
 }
 
-html:not([data-theme='light']) .app-shell[data-tab='plants'] .app-brand-kicker {
+html:not([data-theme='light']) .app-shell[data-tab='plants'] .app-brand-kicker,
+html:not([data-theme='light']) .app-shell[data-tab='origins'] .app-brand-kicker {
   color: var(--leaf);
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='discover'] .app-brand-kicker {
+  color: var(--honey);
 }
 
 html:not([data-theme='light']) .app-shell[data-tab='pots'] .app-brand-kicker {
@@ -146,6 +167,12 @@ html:not([data-theme='light']) .desktop-nav-item.active {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
 }
 
+html:not([data-theme='light']) .app-shell[data-tab='discover'] .desktop-nav-item.active {
+  background: rgba(245, 185, 66, 0.18);
+  color: #FFF3D1;
+  border-color: rgba(245, 185, 66, 0.38);
+}
+
 html:not([data-theme='light']) .desktop-nav-badge {
   background: var(--terracotta);
   color: #160904;
@@ -166,9 +193,9 @@ html:not([data-theme='light']) .desktop-nav-badge-teal {
     left: 50%;
     transform: translateX(-50%);
     bottom: max(10px, env(safe-area-inset-bottom, 0px));
-    width: calc(100% - 24px);
-    max-width: 456px;
-    padding: 5px;
+    width: calc(100% - 20px);
+    max-width: 460px;
+    padding: 4px;
     border-radius: 24px;
     border: 1px solid var(--border-strong);
     box-shadow: var(--shadow-md);
@@ -201,6 +228,12 @@ html:not([data-theme='light']) .desktop-nav-badge-teal {
     background: rgba(240, 113, 68, 0.2);
     color: #FFE4D9;
     box-shadow: inset 0 0 0 1px rgba(240, 113, 68, 0.38);
+  }
+
+  html:not([data-theme='light']) .app-shell[data-tab='discover'] .nav-item.active {
+    background: rgba(245, 185, 66, 0.18);
+    color: #FFF3D1;
+    box-shadow: inset 0 0 0 1px rgba(245, 185, 66, 0.38);
   }
 
   html:not([data-theme='light']) .app-shell[data-tab='pots'] .nav-item.active {

@@ -22,7 +22,6 @@ import {
   getTodayParis,
 } from '../utils/dates'
 import { getHerbierTileStatus } from '../utils/viewHelpers'
-import type { PlantSuggestion } from '../utils/plantDiscovery'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
@@ -31,23 +30,14 @@ const loadCareAccordions = () => import('./CareAccordions')
 const CareAccordions = lazy(() =>
   loadCareAccordions().then((m) => ({ default: m.CareAccordions })),
 )
-const loadPlantDiscoveryTab = () => import('./PlantDiscoveryTab')
-const PlantDiscoveryTab = lazy(() =>
-  loadPlantDiscoveryTab().then((m) => ({ default: m.PlantDiscoveryTab })),
-)
-const loadHerbierOriginsTab = () => import('./HerbierOriginsTab')
-const HerbierOriginsTab = lazy(() =>
-  loadHerbierOriginsTab().then((m) => ({ default: m.HerbierOriginsTab })),
-)
 
-export type PlantsSubView = 'cards' | 'discover' | 'origins' | 'guide'
+export type PlantsSubView = 'cards' | 'guide'
 
 interface PlantsViewProps {
   plants: Plant[]
   photoUrls: Record<string, string>
   onSelectPlant: (plant: Plant) => void
   onAddPlant: () => void
-  onQuickAddSuggestion?: (suggestion: PlantSuggestion) => void
   onNotify: (message: string) => void
   viewMode?: PlantsSubView
   onViewModeChange?: (mode: PlantsSubView) => void
@@ -66,7 +56,6 @@ export function PlantsView({
   photoUrls,
   onSelectPlant,
   onAddPlant,
-  onQuickAddSuggestion,
   onNotify,
   viewMode: controlledViewMode,
   onViewModeChange,
@@ -209,7 +198,7 @@ export function PlantsView({
   return (
     <>
       <div
-        className="segmented segmented-plants"
+        className="segmented"
         role="tablist"
         aria-label="Mode d’affichage"
       >
@@ -221,28 +210,6 @@ export function PlantsView({
           onClick={() => setViewMode('cards')}
         >
           Herbier ({activePlants.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'discover'}
-          className={`segmented-btn ${viewMode === 'discover' ? 'active' : ''}`}
-          onMouseEnter={() => void loadPlantDiscoveryTab().catch(() => {})}
-          onFocus={() => void loadPlantDiscoveryTab().catch(() => {})}
-          onClick={() => setViewMode('discover')}
-        >
-          Découvrir
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'origins'}
-          className={`segmented-btn ${viewMode === 'origins' ? 'active' : ''}`}
-          onMouseEnter={() => void loadHerbierOriginsTab().catch(() => {})}
-          onFocus={() => void loadHerbierOriginsTab().catch(() => {})}
-          onClick={() => setViewMode('origins')}
-        >
-          Origines
         </button>
         <button
           type="button"
@@ -595,33 +562,6 @@ export function PlantsView({
             </div>
           )}
         </>
-      ) : viewMode === 'discover' ? (
-        <Suspense
-          fallback={
-            <div className="empty-state" role="status" aria-live="polite">
-              <p>Préparation des suggestions…</p>
-            </div>
-          }
-        >
-          <PlantDiscoveryTab
-            plants={activePlants}
-            onQuickAddSuggestion={onQuickAddSuggestion}
-          />
-        </Suspense>
-      ) : viewMode === 'origins' ? (
-        <Suspense
-          fallback={
-            <div className="empty-state" role="status" aria-live="polite">
-              <p>Ouverture du carnet d’origines…</p>
-            </div>
-          }
-        >
-          <HerbierOriginsTab
-            plants={activePlants}
-            photoUrls={photoUrls}
-            onSelectPlant={onSelectPlant}
-          />
-        </Suspense>
       ) : (
         <>
           <h2 className="sr-only">SOS et lumière</h2>
