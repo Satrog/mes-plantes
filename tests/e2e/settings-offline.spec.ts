@@ -96,7 +96,7 @@ test.describe('F-Settings-Offline — Sauvegarde JSON, À propos & hors ligne', 
     await expect(dialog.getByText('Confirmer la restauration ?')).toBeHidden()
     await dialog.getByRole('button', { name: 'Fermer' }).click()
     await navigateToTab(page, 'plants')
-    await expect(page.getByRole('tab', { name: 'Fiches (5)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (5)' })).toBeVisible()
 
     // Réimporter et confirmer
     const dialog2 = await openSettings(page)
@@ -107,7 +107,7 @@ test.describe('F-Settings-Offline — Sauvegarde JSON, À propos & hors ligne', 
 
     await page.reload()
     await navigateToTab(page, 'plants')
-    await expect(page.getByRole('tab', { name: 'Fiches (2)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (2)' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Ficus elastica importé/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Pothos doré importé/ })).toBeVisible()
   })
@@ -359,7 +359,7 @@ test.describe('F-Settings-Offline — Sauvegarde JSON, À propos & hors ligne', 
     await expect(dialog2).toBeHidden()
 
     await navigateToTab(page, 'plants')
-    await expect(page.getByRole('tab', { name: 'Fiches (6)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Pilea aller-retour/ })).toBeVisible()
   })
 

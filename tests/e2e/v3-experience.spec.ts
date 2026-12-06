@@ -121,7 +121,7 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await expect(tour).toBeVisible()
     await tour.getByRole('button', { name: /Suivant/i }).click()
     await expect(tour.getByText('Bouton « Arrosée »')).toBeVisible()
-    await tour.getByRole('tab', { name: '5' }).click()
+    await tour.getByRole('tab', { name: /Étape 5/i }).click()
     await tour.getByRole('button', { name: /C’est compris/i }).click()
     await expect(tour).toBeHidden()
 
@@ -134,11 +134,40 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
 
     // 3. Onglet Découvrir (navigation principale) + ajout 1-tap d'une nouvelle plante
     await navigateToTab(page, 'discover')
-    await expect(page.getByText('Plantes que tu pourrais aimer')).toBeVisible()
+    await expect(page.getByText('Plantes qui pourraient vous plaire')).toBeVisible()
     await page
-      .getByRole('button', { name: /Ajouter à mon herbier/i })
+      .getByRole('button', { name: /Ajouter .+ à mon herbier/i })
       .first()
       .click()
     await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
+  })
+
+  test('@tier1 @v3 conserve les filtres en mémoire (Keep-Alive) lors des allers-retours entre onglets', async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP_1280)
+    await gotoApp(page)
+
+    // Filtrer dans Plantes (recherche)
+    await navigateToTab(page, 'plants')
+    const search = page.getByRole('searchbox')
+    await search.fill('Maranta')
+    await expect(search).toHaveValue('Maranta')
+
+    // Filtrer dans Origines (région)
+    await navigateToTab(page, 'origins')
+    const africaBtn = page.getByRole('button', { name: /Afrique & Madagascar/i })
+    await africaBtn.click()
+    await expect(africaBtn).toHaveAttribute('aria-pressed', 'true')
+
+    // Aller sur Aujourd'hui puis revenir sur Plantes et Origines : les filtres restent intacts
+    await navigateToTab(page, 'today')
+    await navigateToTab(page, 'plants')
+    await expect(page.getByRole('searchbox')).toHaveValue('Maranta')
+
+    await navigateToTab(page, 'origins')
+    await expect(
+      page.getByRole('button', { name: /Afrique & Madagascar/i }),
+    ).toHaveAttribute('aria-pressed', 'true')
   })
 })

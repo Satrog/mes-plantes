@@ -16,14 +16,14 @@ const VALID_1X1_PNG_DATA_URL =
 const CORRUPTED_PNG_DATA_URL = 'data:image/png;base64,AAAA'
 
 test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
-  test('@tier1 @m1 bascule entre Fiches, Récap tableau, Guide SOS et modes Herbier / Liste', async ({
+  test('@tier1 @m1 bascule entre Herbier, SOS & Lumière et modes Grille / Liste', async ({
     page,
   }) => {
     await gotoApp(page)
     await navigateToTab(page, 'plants')
 
     const modeTabs = page.getByRole('tablist', { name: 'Mode d’affichage' })
-    await expect(modeTabs.getByRole('tab', { name: /^Fiches \(5\)/ })).toHaveAttribute(
+    await expect(modeTabs.getByRole('tab', { name: /^Herbier \(5\)/ })).toHaveAttribute(
       'aria-selected',
       'true',
     )
@@ -34,21 +34,16 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await page.getByRole('button', { name: 'Affichage grille botanique' }).click()
     await expect(page.getByRole('button', { name: /Plante ZZ/ })).toBeVisible()
 
-    // Récap tableau
-    await modeTabs.getByRole('tab', { name: 'Récap tableau' }).click()
-    await expect(page.getByRole('button', { name: 'Copier le récap' })).toBeEnabled()
-    await expect(page.getByRole('heading', { level: 3, name: 'Emplacement à définir' })).toBeVisible()
+    // Bouton Copier le mémo accessible dans l'herbier
+    await expect(page.getByRole('button', { name: /Copier le mémo/i })).toBeEnabled()
 
-    // Guide SOS (V2 : diagnostic interactif + rythmes d’entretien + fiches détaillées repliables)
-    await modeTabs.getByRole('tab', { name: 'Guide SOS' }).click()
-    await expect(page.getByRole('heading', { name: 'Quel signe vois-tu ?' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Rythmes d’entretien' })).toBeVisible()
-    await page.getByRole('button', { name: /Pour aller plus loin/i }).click()
-    await expect(page.getByRole('heading', { name: 'Ta plante au quotidien' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Que se passe-t-il ? (SOS)' })).toBeVisible()
+    // SOS & Lumière (diagnostic interactif + assistant lumière)
+    await modeTabs.getByRole('tab', { name: 'SOS & Lumière' }).click()
+    await expect(page.getByRole('heading', { name: 'Quel signe voyez-vous ?' })).toBeVisible()
+    await expect(page.getByText('Où placer mes plantes ?')).toBeVisible()
   })
 
-  test('@tier1 @m1 filtre les plantes par Débutant, Pet-friendly, À réserve et À vérifier', async ({
+  test('@tier1 @m1 filtre les plantes par Débutant, Pet-friendly et À réserve', async ({
     page,
   }) => {
     await gotoApp(page)
@@ -67,9 +62,6 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(page.getByRole('button', { name: /Kalanchoé blanc/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Philodendron ‘Brasil’/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Anthurium cristal/ })).toBeHidden()
-
-    await page.getByRole('button', { name: 'À vérifier', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Plante ZZ/ })).toBeVisible()
 
     await page.getByRole('button', { name: /^Toutes \(5\)/ }).click()
     await expect(page.getByRole('button', { name: /Anthurium cristal/ })).toBeVisible()
@@ -109,12 +101,12 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     })
 
     await expect(page.getByRole('status')).toContainText('Plante « Ficus lyrata » ajoutée.')
-    await expect(page.getByRole('tab', { name: 'Fiches (6)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Ficus lyrata/ })).toBeVisible()
 
     await page.reload()
     await navigateToTab(page, 'plants')
-    await expect(page.getByRole('tab', { name: 'Fiches (6)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Ficus lyrata/ })).toBeVisible()
   })
 
@@ -137,14 +129,14 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(detail).toContainText('Entrée lumineuse')
     await detail.getByRole('button', { name: 'Archiver' }).click()
     await expect(page.getByRole('status')).toContainText('« Plante ZZ » archivée.')
-    await expect(page.getByRole('tab', { name: 'Fiches (4)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (4)' })).toBeVisible()
 
     // Filtrer Archivées et restaurer
     await page.getByRole('button', { name: 'Archivées (1)' }).click()
     await page.getByRole('button', { name: /Plante ZZ/ }).click()
     await page.getByRole('dialog', { name: 'Plante ZZ' }).getByRole('button', { name: 'Restaurer' }).click()
     await expect(page.getByRole('status')).toContainText('« Plante ZZ » restaurée.')
-    await expect(page.getByRole('tab', { name: 'Fiches (5)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (5)' })).toBeVisible()
   })
 
   test('@tier1 @m2 propose le sélecteur d’illustrations botaniques sans ajout de photo et sauvegarde le choix', async ({
@@ -165,7 +157,7 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await dialog.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(dialog).toBeHidden()
 
-    await page.reload()
+    await gotoApp(page)
     await navigateToTab(page, 'plants')
     await page.getByRole('button', { name: /Ma plante surprise/ }).click()
     const detail = page.getByRole('dialog', { name: 'Ma plante surprise' })
@@ -339,12 +331,11 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(dialog).toBeHidden()
   })
 
-  test('@tier2 @m3 utilise des boutons natifs dans Récap tableau et ouvre la fiche au clavier', async ({
+  test('@tier2 @m3 utilise des boutons natifs dans l’herbier et ouvre la fiche au clavier', async ({
     page,
   }) => {
     await gotoApp(page)
     await navigateToTab(page, 'plants')
-    await page.getByRole('tab', { name: 'Récap tableau' }).click()
 
     const rowBtn = page.getByRole('button', { name: /Plante ZZ/ })
     await expect(rowBtn).toBeVisible()
@@ -356,7 +347,7 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(page.getByRole('dialog', { name: 'Plante ZZ' })).toBeVisible()
   })
 
-  test('@tier2 @m1 désactive « Copier le récap » lorsqu’aucune plante active n’est présente', async ({
+  test('@tier2 @m1 affiche l’état vide et masque « Copier le mémo » lorsqu’aucune plante active n’est présente', async ({
     page,
   }) => {
     await gotoApp(page)
@@ -366,7 +357,7 @@ test.describe('F-Plants — Catalogue, filtres, fiches & illustrations', () => {
     await expect(settings).toBeHidden()
 
     await navigateToTab(page, 'plants')
-    await page.getByRole('tab', { name: 'Récap tableau' }).click()
-    await expect(page.getByRole('button', { name: 'Copier le récap' })).toBeDisabled()
+    await expect(page.getByRole('tab', { name: 'Herbier (0)' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Copier le mémo/i })).toHaveCount(0)
   })
 })

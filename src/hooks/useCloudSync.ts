@@ -234,32 +234,32 @@ export function useCloudSync({
             if (cancelled) return
             callbacksRef.current.onApplyCloudPlants(cloudPlants)
             setSyncState('synced')
-            void replaceStoreItems('plants', cloudPlants)
+            void replaceStoreItems('plants', cloudPlants).catch(() => {})
           },
           onEvents: (cloudEvents) => {
             if (cancelled) return
             callbacksRef.current.onApplyCloudEvents(cloudEvents)
-            void replaceStoreItems('events', cloudEvents)
+            void replaceStoreItems('events', cloudEvents).catch(() => {})
           },
           onPotItems: (cloudItems) => {
             if (cancelled) return
             callbacksRef.current.onApplyCloudPotItems(cloudItems)
-            void replaceStoreItems('potItems', cloudItems)
+            void replaceStoreItems('potItems', cloudItems).catch(() => {})
           },
           onRepottings: (cloudPlans) => {
             if (cancelled) return
             callbacksRef.current.onApplyCloudRepottings(cloudPlans)
-            void replaceStoreItems('repottings', cloudPlans)
+            void replaceStoreItems('repottings', cloudPlans).catch(() => {})
           },
           onPhotos: (cloudPhotos) => {
             if (cancelled) return
             callbacksRef.current.onApplyCloudPhotos(cloudPhotos)
-            void replaceStoreItems('photos', cloudPhotos)
+            void replaceStoreItems('photos', cloudPhotos).catch(() => {})
           },
           onStarterBannerDismissed: (dismissed) => {
             if (cancelled) return
             callbacksRef.current.onApplyCloudStarterBannerDismissed(dismissed)
-            void setMetaFlag('starterBannerDismissed', dismissed)
+            void setMetaFlag('starterBannerDismissed', dismissed).catch(() => {})
           },
           onError: (err) => {
             if (cancelled) return
@@ -322,7 +322,17 @@ export function useCloudSync({
 
     queueMicrotask(() => {
       if (!cancelled) {
-        setPhotoUrls(nextUrls)
+        setPhotoUrls((prev) => {
+          const prevKeys = Object.keys(prev)
+          const nextKeys = Object.keys(nextUrls)
+          if (
+            prevKeys.length === nextKeys.length &&
+            nextKeys.every((key) => prev[key] === nextUrls[key])
+          ) {
+            return prev
+          }
+          return nextUrls
+        })
       }
     })
 

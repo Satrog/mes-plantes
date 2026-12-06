@@ -163,6 +163,11 @@ export function SettingsModal({
     setImportError(null)
     setPendingBackup(null)
     try {
+      if (file.size > 15 * 1024 * 1024) {
+        throw new Error(
+          'Ce fichier dépasse 15 Mo et ne peut pas être importé sur cet appareil.',
+        )
+      }
       const text = await file.text()
       const validated = parseAndValidateBackup(text)
       setPendingBackup(validated)

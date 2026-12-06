@@ -68,7 +68,7 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Pet-friendly' }))
     const addButtons = screen.getAllByRole('button', {
-      name: /Ajouter à mon herbier/i,
+      name: /Ajouter .+ à mon herbier/i,
     })
     expect(addButtons.length).toBeGreaterThan(0)
     fireEvent.click(addButtons[0])
@@ -107,7 +107,9 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
     expect(screen.getByText('Plante ZZ')).toBeTruthy()
     expect(screen.queryByText('Maranta')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: /Ouvrir sa fiche/i }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /Ouvrir la fiche de Plante ZZ/i }),
+    )
     expect(onSelectPlant).toHaveBeenCalledWith(zz)
   })
 })

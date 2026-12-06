@@ -321,86 +321,95 @@ export function usePlantsApp({
 
   const handleSavePlantForm = useCallback(
     async (values: PlantFormValues, editingPlant: Plant | null) => {
-      const nowIso = new Date().toISOString()
-      let nextPhotoId = editingPlant?.photoId ?? null
+      try {
+        const nowIso = new Date().toISOString()
+        let nextPhotoId = editingPlant?.photoId ?? null
 
-      if (values.photoChange.kind === 'remove' && nextPhotoId) {
-        await deletePhotoById(nextPhotoId)
-        const removedId = nextPhotoId
-        setPhotos((prev) => prev.filter((p) => p.id !== removedId))
-        mirrorCloud((uid) => cloudDeletePhoto(uid, removedId))
-        nextPhotoId = null
-      } else if (values.photoChange.kind === 'replace') {
-        const oldPhotoId = nextPhotoId
-        const newPhoto: PhotoRecord = {
-          id: createId('photo'),
-          blob: values.photoChange.blob,
-          mimeType: values.photoChange.mimeType,
-          updatedAt: nowIso,
+        if (values.photoChange.kind === 'remove' && nextPhotoId) {
+          await deletePhotoById(nextPhotoId)
+          const removedId = nextPhotoId
+          setPhotos((prev) => prev.filter((p) => p.id !== removedId))
+          mirrorCloud((uid) => cloudDeletePhoto(uid, removedId))
+          nextPhotoId = null
+        } else if (values.photoChange.kind === 'replace') {
+          const oldPhotoId = nextPhotoId
+          const newPhoto: PhotoRecord = {
+            id: createId('photo'),
+            blob: values.photoChange.blob,
+            mimeType: values.photoChange.mimeType,
+            updatedAt: nowIso,
+          }
+          await savePhoto(newPhoto)
+          if (oldPhotoId) {
+            await deletePhotoById(oldPhotoId)
+          }
+          setPhotos((prev) => [
+            ...prev.filter((p) => p.id !== oldPhotoId),
+            newPhoto,
+          ])
+          mirrorCloud(async (uid) => {
+            await cloudSavePhoto(uid, newPhoto)
+            if (oldPhotoId) await cloudDeletePhoto(uid, oldPhotoId)
+          })
+          nextPhotoId = newPhoto.id
         }
-        await savePhoto(newPhoto)
-        if (oldPhotoId) {
-          await deletePhotoById(oldPhotoId)
-        }
-        setPhotos((prev) => [
-          ...prev.filter((p) => p.id !== oldPhotoId),
-          newPhoto,
-        ])
-        mirrorCloud(async (uid) => {
-          await cloudSavePhoto(uid, newPhoto)
-          if (oldPhotoId) await cloudDeletePhoto(uid, oldPhotoId)
-        })
-        nextPhotoId = newPhoto.id
-      }
 
-      if (editingPlant) {
-        const updated: Plant = {
-          ...editingPlant,
-          name: values.name,
-          botanicalName: values.botanicalName,
-          illustrationKey: values.illustrationKey,
-          location: values.location,
-          lightNeeds: values.lightNeeds,
-          wateringCriteria: values.wateringCriteria,
-          wateringMode: values.wateringMode,
-          checkIntervalDays: values.checkIntervalDays,
-          potDiameterCm: values.potDiameterCm,
-          notes: values.notes,
-          photoId: nextPhotoId,
-          updatedAt: nowIso,
+        if (editingPlant) {
+          const updated: Plant = {
+            ...editingPlant,
+            name: values.name,
+            botanicalName: values.botanicalName,
+            illustrationKey: values.illustrationKey,
+            location: values.location,
+            lightNeeds: values.lightNeeds,
+            wateringCriteria: values.wateringCriteria,
+            wateringMode: values.wateringMode,
+            checkIntervalDays: values.checkIntervalDays,
+            potDiameterCm: values.potDiameterCm,
+            notes: values.notes,
+            photoId: nextPhotoId,
+            updatedAt: nowIso,
+          }
+          await savePlant(updated)
+          setPlants((prev) =>
+            prev.map((p) => (p.id === updated.id ? updated : p)),
+          )
+          mirrorCloud((uid) => cloudSavePlant(uid, updated))
+          showToast(`Fiche « ${updated.name} » mise à jour.`)
+        } else {
+          const created: Plant = {
+            id: createId('plant'),
+            name: values.name,
+            botanicalName: values.botanicalName,
+            photoId: nextPhotoId,
+            illustrationKey: values.illustrationKey,
+            location: values.location,
+            lightNeeds: values.lightNeeds,
+            wateringCriteria: values.wateringCriteria,
+            wateringMode: values.wateringMode,
+            checkIntervalDays: values.checkIntervalDays,
+            potDiameterCm: values.potDiameterCm,
+            notes: values.notes,
+            nextCheckDate: null,
+            lastWateredDate: null,
+            lastReservoirFillDate: null,
+            lastCheckedDate: null,
+            archived: false,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+          }
+          await savePlant(created)
+          setPlants((prev) => [...prev, created])
+          mirrorCloud((uid) => cloudSavePlant(uid, created))
+          showToast(`Plante « ${created.name} » ajoutée.`)
         }
-        await savePlant(updated)
-        setPlants((prev) =>
-          prev.map((p) => (p.id === updated.id ? updated : p)),
+      } catch (err) {
+        showToast(
+          err instanceof Error
+            ? err.message
+            : 'Impossible d’enregistrer la plante sur cet appareil.',
         )
-        mirrorCloud((uid) => cloudSavePlant(uid, updated))
-        showToast(`Fiche « ${updated.name} » mise à jour.`)
-      } else {
-        const created: Plant = {
-          id: createId('plant'),
-          name: values.name,
-          botanicalName: values.botanicalName,
-          photoId: nextPhotoId,
-          illustrationKey: values.illustrationKey,
-          location: values.location,
-          lightNeeds: values.lightNeeds,
-          wateringCriteria: values.wateringCriteria,
-          wateringMode: values.wateringMode,
-          checkIntervalDays: values.checkIntervalDays,
-          potDiameterCm: values.potDiameterCm,
-          notes: values.notes,
-          nextCheckDate: null,
-          lastWateredDate: null,
-          lastReservoirFillDate: null,
-          lastCheckedDate: null,
-          archived: false,
-          createdAt: nowIso,
-          updatedAt: nowIso,
-        }
-        await savePlant(created)
-        setPlants((prev) => [...prev, created])
-        mirrorCloud((uid) => cloudSavePlant(uid, created))
-        showToast(`Plante « ${created.name} » ajoutée.`)
+        throw err
       }
     },
     [mirrorCloud, showToast],

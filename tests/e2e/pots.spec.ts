@@ -26,9 +26,6 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
 
     await expect(subTabs.getByRole('tab', { name: 'Achats (2)' })).toBeVisible()
     await expect(
-      page.getByRole('button', { name: /2 articles dans Achats/i }),
-    ).toBeVisible()
-    await expect(
       page.getByRole('heading', { level: 3, name: 'Pot de culture · Ø 16 cm' }),
     ).toHaveCount(0)
 
@@ -113,7 +110,7 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
     ).toBeHidden()
 
     await page.getByRole('button', { name: 'Tous' }).click()
-    await page.getByRole('button', { name: /1 article dans Achats/i }).click()
+    await page.getByRole('tab', { name: 'Achats (1)' }).click()
     await page.getByRole('button', { name: 'Acheté' }).click()
     await expect(page.getByRole('status')).toContainText('Article passé en disponible.')
   })
@@ -228,7 +225,7 @@ test.describe('F-Pots — Inventaire, achats & rempotages', () => {
       page.getByRole('heading', { level: 3, name: 'Soucoupe · Ø 18 cm' }),
     ).toBeVisible()
     await expect(
-      page.getByRole('button', { name: /1 article dans Achats/i }),
+      page.getByRole('tab', { name: 'Achats (1)' }),
     ).toBeVisible()
     await expect(
       page.getByRole('heading', { level: 3, name: 'Cache-pot · Ø 20 cm' }),

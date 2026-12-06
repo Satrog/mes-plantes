@@ -11,7 +11,7 @@ import {
   X,
   Zap,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant, PlantEvent, PotItem, RepottingPlan } from '../types/models'
 import {
@@ -35,6 +35,7 @@ import { WeekStrip } from './WeekStrip'
 interface TodayViewProps {
   plants: Plant[]
   events?: PlantEvent[]
+  today?: string
   photoUrls: Record<string, string>
   repottings?: RepottingPlan[]
   potItems?: PotItem[]
@@ -49,9 +50,10 @@ interface TodayViewProps {
   onOpenPots?: () => void
 }
 
-export function TodayView({
+export const TodayView = memo(function TodayView({
   plants,
   events = [],
+  today: todayProp,
   photoUrls,
   showStarterBanner,
   onDismissStarterBanner,
@@ -86,7 +88,7 @@ export function TodayView({
     }, 950)
   }
 
-  const today = getTodayParis()
+  const today = todayProp ?? getTodayParis()
 
   const {
     activePlants,
@@ -131,6 +133,18 @@ export function TodayView({
       laterPlants: later,
     }
   }, [plants, today])
+
+  const humidSuggestionsByPlantId = useMemo(() => {
+    const map = new Map<string, number>()
+    if (!onAdjustInterval) return map
+    for (const plant of duePlants) {
+      const suggested = getHumidIntervalSuggestion(plant, events)
+      if (suggested !== null) {
+        map.set(plant.id, suggested)
+      }
+    }
+    return map
+  }, [duePlants, events, onAdjustInterval])
 
   const laterIsExpanded = showLater || thisWeekPlants.length === 0
 
@@ -200,9 +214,7 @@ export function TodayView({
         </div>
 
         {(() => {
-          const suggestedDays = onAdjustInterval
-            ? getHumidIntervalSuggestion(plant, events)
-            : null
+          const suggestedDays = humidSuggestionsByPlantId.get(plant.id) ?? null
           if (!suggestedDays) return null
           return (
             <button
@@ -581,4 +593,4 @@ export function TodayView({
       <CareRhythmChecklist plants={activePlants} variant="compact" />
     </>
   )
-}
+})

@@ -13,11 +13,14 @@ import {
 import {
   Suspense,
   lazy,
+  memo,
+  startTransition,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from 'react'
 import {
   EventEditModal,
@@ -45,6 +48,13 @@ const loadPlantDetailModal = () => import('./components/PlantDetailModal')
 const loadPlantFormModal = () => import('./components/PlantFormModal')
 const loadSettingsModal = () => import('./components/SettingsModal')
 
+function prefetchTabChunk(tab: ActiveTab) {
+  if (tab === 'plants') void loadPlantsView().catch(() => {})
+  else if (tab === 'discover') void loadPlantDiscoveryTab().catch(() => {})
+  else if (tab === 'origins') void loadHerbierOriginsTab().catch(() => {})
+  else if (tab === 'pots') void loadPotsView().catch(() => {})
+}
+
 const PlantsView = lazy(() =>
   loadPlantsView().then((m) => ({ default: m.PlantsView })),
 )
@@ -68,15 +78,82 @@ const SettingsModal = lazy(() =>
 )
 
 const VIEW_FALLBACK = (
-  <div className="empty-state" role="status" aria-live="polite">
+  <div
+    className="empty-state view-fallback-skeleton"
+    role="status"
+    aria-live="polite"
+  >
     <p>Chargement…</p>
   </div>
 )
 
+interface KeepAliveTabPanelProps {
+  active: boolean
+  children: ReactNode
+}
+
+/**
+ * Keeps visited tab DOM/SVG trees mounted in memory for instant (<5ms) switches
+ * while skipping React re-renders on hidden panels until they become active again.
+ */
+const KeepAliveTabPanel = memo(
+  function KeepAliveTabPanel({ active, children }: KeepAliveTabPanelProps) {
+    return (
+      <div
+        className="tab-panel-stage"
+        hidden={!active}
+        aria-hidden={!active || undefined}
+      >
+        {children}
+      </div>
+    )
+  },
+  (prev, next) => !prev.active && !next.active,
+)
+
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('today')
+  const [visitedTabs, setVisitedTabs] = useState<Record<ActiveTab, boolean>>({
+    today: true,
+    plants: false,
+    discover: false,
+    origins: false,
+    pots: false,
+  })
   const [plantsViewMode, setPlantsViewMode] = useState<PlantsSubView>('cards')
   const { theme, setTheme, toggleTheme } = useTheme()
+  const scrollByTabRef = useRef<Partial<Record<ActiveTab, number>>>({})
+
+  const handleSelectTab = useCallback(
+    (nextTab: ActiveTab) => {
+      if (nextTab === activeTab) {
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }
+        return
+      }
+      if (typeof window !== 'undefined') {
+        scrollByTabRef.current[activeTab] = window.scrollY
+      }
+      prefetchTabChunk(nextTab)
+      setVisitedTabs((prev) =>
+        prev[nextTab] ? prev : { ...prev, [nextTab]: true },
+      )
+      startTransition(() => {
+        setActiveTab(nextTab)
+      })
+    },
+    [activeTab],
+  )
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const savedY = scrollByTabRef.current[activeTab] ?? 0
+    const frameId = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: savedY, behavior: 'auto' })
+    })
+    return () => window.cancelAnimationFrame(frameId)
+  }, [activeTab])
 
   // Modals & sheets
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null)
@@ -132,30 +209,44 @@ export function App() {
     mirrorCloudRef.current = cloud.mirrorCloud
   }, [cloud.mirrorCloud])
 
-  // Warm up deferred views/modals after initial paint while online so offline
-  // transitions and tab switches stay instantaneous even before SW activation.
+  // Warm up deferred views/modals in 2 staggered waves after initial paint
+  // (also offline when Service Worker controls the page) so tab switches stay instant.
   useEffect(() => {
     if (app.loading || typeof window === 'undefined') return
-    if (typeof navigator !== 'undefined' && !navigator.onLine) return
+    const hasSwCache =
+      typeof navigator !== 'undefined' &&
+      Boolean(navigator.serviceWorker?.controller)
+    if (typeof navigator !== 'undefined' && !navigator.onLine && !hasSwCache) {
+      return
+    }
 
-    const prefetchAll = () => {
+    let wave2Timer: number | null = null
+    const runPrefetch = () => {
       void loadPlantsView().catch(() => {})
-      void loadPlantDiscoveryTab().catch(() => {})
-      void loadHerbierOriginsTab().catch(() => {})
       void loadPotsView().catch(() => {})
       void loadPlantDetailModal().catch(() => {})
-      void loadPlantFormModal().catch(() => {})
-      void loadSettingsModal().catch(() => {})
-      void import('./components/CareAccordions').catch(() => {})
+      wave2Timer = window.setTimeout(() => {
+        void loadPlantDiscoveryTab().catch(() => {})
+        void loadHerbierOriginsTab().catch(() => {})
+        void loadPlantFormModal().catch(() => {})
+        void loadSettingsModal().catch(() => {})
+        void import('./components/CareAccordions').catch(() => {})
+      }, 350)
     }
 
     if (typeof window.requestIdleCallback === 'function') {
-      const idleId = window.requestIdleCallback(prefetchAll, { timeout: 1200 })
-      return () => window.cancelIdleCallback(idleId)
+      const idleId = window.requestIdleCallback(runPrefetch, { timeout: 1200 })
+      return () => {
+        window.cancelIdleCallback(idleId)
+        if (wave2Timer !== null) window.clearTimeout(wave2Timer)
+      }
     }
 
-    const timerId = window.setTimeout(prefetchAll, 200)
-    return () => window.clearTimeout(timerId)
+    const timerId = window.setTimeout(runPrefetch, 220)
+    return () => {
+      window.clearTimeout(timerId)
+      if (wave2Timer !== null) window.clearTimeout(wave2Timer)
+    }
   }, [app.loading])
 
   const selectedPlant = useMemo(
@@ -196,80 +287,171 @@ export function App() {
     },
   ])
 
-  const handleWatered = (plant: Plant) => {
-    if (plant.checkIntervalDays != null) {
-      void app.commitCheckAction({
-        plant,
-        actionType: 'watered',
-        date: app.today,
-        nextCheckDate: app.getWaterNextDate(plant.checkIntervalDays),
-        saveIntervalDays: null,
+  const handleSelectPlant = useCallback((plant: Plant) => {
+    setSelectedPlantId(plant.id)
+  }, [])
+
+  const handleOpenPostponePlant = useCallback((plant: Plant) => {
+    setPostponePlant(plant)
+  }, [])
+
+  const handleOpenAddPlant = useCallback(() => {
+    setEditingPlant(null)
+    setShowPlantForm(true)
+  }, [])
+
+  const handleOpenPotsTab = useCallback(() => {
+    handleSelectTab('pots')
+  }, [handleSelectTab])
+
+  const handleWatered = useCallback(
+    (plant: Plant) => {
+      if (plant.checkIntervalDays != null) {
+        void app.commitCheckAction({
+          plant,
+          actionType: 'watered',
+          date: app.today,
+          nextCheckDate: app.getWaterNextDate(plant.checkIntervalDays),
+          saveIntervalDays: null,
+        })
+      } else {
+        setFirstCheckModal({ plant, actionType: 'watered' })
+      }
+    },
+    [app.commitCheckAction, app.getWaterNextDate, app.today],
+  )
+
+  const handleReservoirFilled = useCallback(
+    (plant: Plant) => {
+      if (plant.checkIntervalDays != null) {
+        void app.commitCheckAction({
+          plant,
+          actionType: 'reservoir_filled',
+          date: app.today,
+          nextCheckDate: app.getWaterNextDate(plant.checkIntervalDays),
+          saveIntervalDays: null,
+        })
+      } else {
+        setFirstCheckModal({ plant, actionType: 'reservoir_filled' })
+      }
+    },
+    [app.commitCheckAction, app.getWaterNextDate, app.today],
+  )
+
+  const handleQuickHumid = useCallback(
+    (plant: Plant) => {
+      void app.handleConfirmPostpone(plant, {
+        days: 2,
+        nextCheckDate: addDays(app.today, 2),
       })
-    } else {
-      setFirstCheckModal({ plant, actionType: 'watered' })
-    }
-  }
+    },
+    [app.handleConfirmPostpone, app.today],
+  )
 
-  const handleReservoirFilled = (plant: Plant) => {
-    if (plant.checkIntervalDays != null) {
-      void app.commitCheckAction({
+  const handleAdjustInterval = useCallback(
+    (plant: Plant, suggestedDays: number) => {
+      void app.handleSavePlantForm(
+        {
+          name: plant.name,
+          botanicalName: plant.botanicalName,
+          illustrationKey: plant.illustrationKey ?? null,
+          location: plant.location,
+          lightNeeds: plant.lightNeeds,
+          wateringCriteria: plant.wateringCriteria,
+          wateringMode: plant.wateringMode,
+          checkIntervalDays: suggestedDays,
+          potDiameterCm: plant.potDiameterCm,
+          notes: plant.notes,
+          photoChange: { kind: 'keep' },
+        },
         plant,
-        actionType: 'reservoir_filled',
-        date: app.today,
-        nextCheckDate: app.getWaterNextDate(plant.checkIntervalDays),
-        saveIntervalDays: null,
-      })
-    } else {
-      setFirstCheckModal({ plant, actionType: 'reservoir_filled' })
-    }
-  }
+      )
+    },
+    [app.handleSavePlantForm],
+  )
 
-  const handleQuickHumid = (plant: Plant) => {
-    void app.handleConfirmPostpone(plant, {
-      days: 2,
-      nextCheckDate: addDays(app.today, 2),
-    })
-  }
+  const handleQuickAddSuggestion = useCallback(
+    async (suggestion: PlantSuggestion) => {
+      try {
+        await app.handleSavePlantForm(
+          {
+            name: suggestion.label,
+            botanicalName: suggestion.botanicalName,
+            illustrationKey: suggestion.key,
+            location: '',
+            lightNeeds: suggestion.guide.lightBadge,
+            wateringCriteria: suggestion.guide.soilDryCue,
+            wateringMode: 'classic',
+            checkIntervalDays: null,
+            potDiameterCm: null,
+            notes: '',
+            photoChange: { kind: 'keep' },
+          },
+          null,
+        )
+        setPlantsViewMode('cards')
+        handleSelectTab('plants')
+      } catch {
+        showToast('Impossible d’ajouter cette plante pour le moment.')
+      }
+    },
+    [app.handleSavePlantForm, handleSelectTab, showToast],
+  )
 
-  const handleAdjustInterval = (plant: Plant, suggestedDays: number) => {
-    void app.handleSavePlantForm(
-      {
-        name: plant.name,
-        botanicalName: plant.botanicalName,
-        illustrationKey: plant.illustrationKey ?? null,
-        location: plant.location,
-        lightNeeds: plant.lightNeeds,
-        wateringCriteria: plant.wateringCriteria,
-        wateringMode: plant.wateringMode,
-        checkIntervalDays: suggestedDays,
-        potDiameterCm: plant.potDiameterCm,
-        notes: plant.notes,
-        photoChange: { kind: 'keep' },
-      },
-      plant,
-    )
-  }
+  const handleSavePotItem = useCallback(
+    (id: string | null, vals: Parameters<typeof app.handleSavePotItem>[1]) => {
+      void app.handleSavePotItem(id, vals)
+    },
+    [app.handleSavePotItem],
+  )
 
-  const handleQuickAddSuggestion = (suggestion: PlantSuggestion) => {
-    void app.handleSavePlantForm(
-      {
-        name: suggestion.label,
-        botanicalName: suggestion.botanicalName,
-        illustrationKey: suggestion.key,
-        location: '',
-        lightNeeds: suggestion.guide.lightBadge,
-        wateringCriteria: suggestion.guide.soilDryCue,
-        wateringMode: 'classic',
-        checkIntervalDays: null,
-        potDiameterCm: null,
-        notes: '',
-        photoChange: { kind: 'keep' },
-      },
-      null,
-    )
-    setActiveTab('plants')
-    setPlantsViewMode('cards')
-  }
+  const handleDeletePotItem = useCallback(
+    (id: string) => {
+      void app.handleDeletePotItem(id)
+    },
+    [app.handleDeletePotItem],
+  )
+
+  const handleMarkPotAvailable = useCallback(
+    (item: Parameters<typeof app.handleMarkPotAvailable>[0]) => {
+      void app.handleMarkPotAvailable(item)
+    },
+    [app.handleMarkPotAvailable],
+  )
+
+  const handleSaveRepotting = useCallback(
+    (id: string | null, vals: Parameters<typeof app.handleSaveRepotting>[1]) => {
+      void app.handleSaveRepotting(id, vals)
+    },
+    [app.handleSaveRepotting],
+  )
+
+  const handleDeleteRepotting = useCallback(
+    (id: string) => {
+      void app.handleDeleteRepotting(id)
+    },
+    [app.handleDeleteRepotting],
+  )
+
+  const handleChangeRepottingStatus = useCallback(
+    (
+      plan: Parameters<typeof app.handleChangeRepottingStatus>[0],
+      st: Parameters<typeof app.handleChangeRepottingStatus>[1],
+    ) => {
+      void app.handleChangeRepottingStatus(plan, st)
+    },
+    [app.handleChangeRepottingStatus],
+  )
+
+  const handleCompleteRepotting = useCallback(
+    (
+      plan: Parameters<typeof app.handleCompleteRepotting>[0],
+      p: Parameters<typeof app.handleCompleteRepotting>[1],
+    ) => {
+      void app.handleCompleteRepotting(plan, p)
+    },
+    [app.handleCompleteRepotting],
+  )
 
   const activePlantsList = useMemo(
     () => app.plants.filter((p) => !p.archived),
@@ -305,6 +487,19 @@ export function App() {
 
   const potsAttentionCount = readyRepottingsCount + toBuyCount
 
+  const todayHeaderDate = useMemo(
+    () => formatHeaderDateParis(),
+    // Recompute when Paris date changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app.today],
+  )
+
+  const todayKicker = useMemo(
+    () => getTodayKicker(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app.today],
+  )
+
   const headerTitle =
     activeTab === 'today'
       ? 'Aujourd’hui'
@@ -316,9 +511,15 @@ export function App() {
             ? 'Origines'
             : 'Atelier pots'
 
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = `${headerTitle} · Mes plantes`
+    }
+  }, [headerTitle])
+
   const headerSubtitle =
     activeTab === 'today'
-      ? formatHeaderDateParis()
+      ? todayHeaderDate
       : activeTab === 'plants'
         ? `${activePlantsList.length} plante${activePlantsList.length > 1 ? 's' : ''}${
             distinctRoomsCount > 0
@@ -326,9 +527,9 @@ export function App() {
               : ''
           }`
         : activeTab === 'discover'
-          ? 'Suggestions pour votre herbier'
+          ? 'Nouvelles espèces adaptées'
           : activeTab === 'origins'
-            ? 'Histoire & provenance de vos plantes'
+            ? 'Provenance & biotopes'
             : `${openRepottingsCount} rempotage${openRepottingsCount > 1 ? 's' : ''} · ${toBuyCount} achat${toBuyCount > 1 ? 's' : ''}`
 
   const showStarterBanner =
@@ -345,13 +546,16 @@ export function App() {
 
   return (
     <div className="app-shell" data-tab={activeTab}>
+      <a href="#main-content" className="skip-link">
+        Aller au contenu principal
+      </a>
       <header className="app-header">
         <div className="app-header-inner">
           <div className="app-header-row">
             <div className="app-header-titles">
               <span className="app-brand-kicker" aria-hidden="true">
                 {activeTab === 'today'
-                  ? getTodayKicker()
+                  ? todayKicker
                   : activeTab === 'plants'
                     ? 'Votre jungle intérieure'
                     : activeTab === 'discover'
@@ -372,12 +576,15 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'today' ? 'active' : ''}`}
                 aria-current={activeTab === 'today' ? 'page' : undefined}
-                onClick={() => setActiveTab('today')}
+                onClick={() => handleSelectTab('today')}
               >
-                <CalendarCheck2 size={17} />
+                <CalendarCheck2 size={17} aria-hidden="true" />
                 <span>Aujourd’hui</span>
                 {app.dueCount > 0 ? (
-                  <span className="desktop-nav-badge">{app.dueCount}</span>
+                  <span className="desktop-nav-badge">
+                    {app.dueCount}
+                    <span className="sr-only"> à vérifier</span>
+                  </span>
                 ) : null}
               </button>
 
@@ -385,11 +592,12 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'plants' ? 'active' : ''}`}
                 aria-current={activeTab === 'plants' ? 'page' : undefined}
-                onMouseEnter={() => void loadPlantsView().catch(() => {})}
-                onFocus={() => void loadPlantsView().catch(() => {})}
-                onClick={() => setActiveTab('plants')}
+                onPointerDown={() => prefetchTabChunk('plants')}
+                onMouseEnter={() => prefetchTabChunk('plants')}
+                onFocus={() => prefetchTabChunk('plants')}
+                onClick={() => handleSelectTab('plants')}
               >
-                <Leaf size={17} />
+                <Leaf size={17} aria-hidden="true" />
                 <span>Plantes</span>
               </button>
 
@@ -397,11 +605,12 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'discover' ? 'active' : ''}`}
                 aria-current={activeTab === 'discover' ? 'page' : undefined}
-                onMouseEnter={() => void loadPlantDiscoveryTab().catch(() => {})}
-                onFocus={() => void loadPlantDiscoveryTab().catch(() => {})}
-                onClick={() => setActiveTab('discover')}
+                onPointerDown={() => prefetchTabChunk('discover')}
+                onMouseEnter={() => prefetchTabChunk('discover')}
+                onFocus={() => prefetchTabChunk('discover')}
+                onClick={() => handleSelectTab('discover')}
               >
-                <Sparkles size={17} />
+                <Sparkles size={17} aria-hidden="true" />
                 <span>Découvrir</span>
               </button>
 
@@ -409,11 +618,12 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'origins' ? 'active' : ''}`}
                 aria-current={activeTab === 'origins' ? 'page' : undefined}
-                onMouseEnter={() => void loadHerbierOriginsTab().catch(() => {})}
-                onFocus={() => void loadHerbierOriginsTab().catch(() => {})}
-                onClick={() => setActiveTab('origins')}
+                onPointerDown={() => prefetchTabChunk('origins')}
+                onMouseEnter={() => prefetchTabChunk('origins')}
+                onFocus={() => prefetchTabChunk('origins')}
+                onClick={() => handleSelectTab('origins')}
               >
-                <Globe2 size={17} />
+                <Globe2 size={17} aria-hidden="true" />
                 <span>Origines</span>
               </button>
 
@@ -421,15 +631,17 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'pots' ? 'active' : ''}`}
                 aria-current={activeTab === 'pots' ? 'page' : undefined}
-                onMouseEnter={() => void loadPotsView().catch(() => {})}
-                onFocus={() => void loadPotsView().catch(() => {})}
-                onClick={() => setActiveTab('pots')}
+                onPointerDown={() => prefetchTabChunk('pots')}
+                onMouseEnter={() => prefetchTabChunk('pots')}
+                onFocus={() => prefetchTabChunk('pots')}
+                onClick={() => handleSelectTab('pots')}
               >
-                <Package size={17} />
+                <Package size={17} aria-hidden="true" />
                 <span>Pots</span>
                 {potsAttentionCount > 0 ? (
                   <span className="desktop-nav-badge desktop-nav-badge-teal">
                     {potsAttentionCount}
+                    <span className="sr-only"> en attente</span>
                   </span>
                 ) : null}
               </button>
@@ -437,7 +649,12 @@ export function App() {
 
             <div className="header-actions">
               {cloud.isOffline ? (
-                <span className="offline-pill" title="Mode hors ligne actif">
+                <span
+                  className="offline-pill"
+                  role="status"
+                  aria-live="polite"
+                  title="Mode hors ligne actif"
+                >
                   <WifiOff size={13} aria-hidden="true" />
                   Hors ligne
                 </span>
@@ -488,7 +705,7 @@ export function App() {
         </div>
       </header>
 
-      <main className="app-main">
+      <main id="main-content" className="app-main" tabIndex={-1}>
         {app.loading ? (
           <div className="empty-state">
             <p>Réveil de l’herbier…</p>
@@ -550,85 +767,86 @@ export function App() {
               </section>
             ) : null}
 
-            {activeTab === 'today' ? (
-              <TodayView
-                plants={app.plants}
-                events={app.events}
-                photoUrls={cloud.photoUrls}
-                repottings={app.repottings}
-                potItems={app.potItems}
-                showStarterBanner={showStarterBanner}
-                onDismissStarterBanner={app.handleDismissStarterBanner}
-                onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
-                onWatered={handleWatered}
-                onQuickHumid={handleQuickHumid}
-                onSoilHumid={(plant) => setPostponePlant(plant)}
-                onReservoirFilled={handleReservoirFilled}
-                onAdjustInterval={handleAdjustInterval}
-                onOpenPots={() => setActiveTab('pots')}
-              />
-            ) : null}
-
-            {activeTab === 'plants' ? (
-              <Suspense fallback={VIEW_FALLBACK}>
-                <PlantsView
+            {visitedTabs.today ? (
+              <KeepAliveTabPanel active={activeTab === 'today'}>
+                <TodayView
                   plants={app.plants}
+                  events={app.events}
+                  today={app.today}
                   photoUrls={cloud.photoUrls}
-                  viewMode={plantsViewMode}
-                  onViewModeChange={setPlantsViewMode}
-                  onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
-                  onAddPlant={() => {
-                    setEditingPlant(null)
-                    setShowPlantForm(true)
-                  }}
-                  onNotify={(msg) => showToast(msg)}
-                />
-              </Suspense>
-            ) : null}
-
-            {activeTab === 'discover' ? (
-              <Suspense fallback={VIEW_FALLBACK}>
-                <PlantDiscoveryTab
-                  plants={activePlantsList}
-                  onQuickAddSuggestion={handleQuickAddSuggestion}
-                />
-              </Suspense>
-            ) : null}
-
-            {activeTab === 'origins' ? (
-              <Suspense fallback={VIEW_FALLBACK}>
-                <HerbierOriginsTab
-                  plants={activePlantsList}
-                  photoUrls={cloud.photoUrls}
-                  onSelectPlant={(plant) => setSelectedPlantId(plant.id)}
-                />
-              </Suspense>
-            ) : null}
-
-            {activeTab === 'pots' ? (
-              <Suspense fallback={VIEW_FALLBACK}>
-                <PotsView
-                  plants={app.plants}
-                  potItems={app.potItems}
                   repottings={app.repottings}
-                  onSavePotItem={(id, vals) => void app.handleSavePotItem(id, vals)}
-                  onDeletePotItem={(id) => void app.handleDeletePotItem(id)}
-                  onMarkPotAvailable={(item) =>
-                    void app.handleMarkPotAvailable(item)
-                  }
-                  onSaveRepotting={(id, vals) =>
-                    void app.handleSaveRepotting(id, vals)
-                  }
-                  onDeleteRepotting={(id) => void app.handleDeleteRepotting(id)}
-                  onChangeRepottingStatus={(plan, st) =>
-                    void app.handleChangeRepottingStatus(plan, st)
-                  }
-                  onCompleteRepotting={(plan, p) =>
-                    void app.handleCompleteRepotting(plan, p)
-                  }
-                  onNotify={(msg) => showToast(msg)}
+                  potItems={app.potItems}
+                  showStarterBanner={showStarterBanner}
+                  onDismissStarterBanner={app.handleDismissStarterBanner}
+                  onSelectPlant={handleSelectPlant}
+                  onWatered={handleWatered}
+                  onQuickHumid={handleQuickHumid}
+                  onSoilHumid={handleOpenPostponePlant}
+                  onReservoirFilled={handleReservoirFilled}
+                  onAdjustInterval={handleAdjustInterval}
+                  onOpenPots={handleOpenPotsTab}
                 />
-              </Suspense>
+              </KeepAliveTabPanel>
+            ) : null}
+
+            {visitedTabs.plants ? (
+              <KeepAliveTabPanel active={activeTab === 'plants'}>
+                <Suspense fallback={VIEW_FALLBACK}>
+                  <PlantsView
+                    plants={app.plants}
+                    today={app.today}
+                    photoUrls={cloud.photoUrls}
+                    viewMode={plantsViewMode}
+                    onViewModeChange={setPlantsViewMode}
+                    onSelectPlant={handleSelectPlant}
+                    onAddPlant={handleOpenAddPlant}
+                    onNotify={showToast}
+                  />
+                </Suspense>
+              </KeepAliveTabPanel>
+            ) : null}
+
+            {visitedTabs.discover ? (
+              <KeepAliveTabPanel active={activeTab === 'discover'}>
+                <Suspense fallback={VIEW_FALLBACK}>
+                  <PlantDiscoveryTab
+                    plants={activePlantsList}
+                    onQuickAddSuggestion={handleQuickAddSuggestion}
+                  />
+                </Suspense>
+              </KeepAliveTabPanel>
+            ) : null}
+
+            {visitedTabs.origins ? (
+              <KeepAliveTabPanel active={activeTab === 'origins'}>
+                <Suspense fallback={VIEW_FALLBACK}>
+                  <HerbierOriginsTab
+                    plants={activePlantsList}
+                    photoUrls={cloud.photoUrls}
+                    onSelectPlant={handleSelectPlant}
+                  />
+                </Suspense>
+              </KeepAliveTabPanel>
+            ) : null}
+
+            {visitedTabs.pots ? (
+              <KeepAliveTabPanel active={activeTab === 'pots'}>
+                <Suspense fallback={VIEW_FALLBACK}>
+                  <PotsView
+                    plants={app.plants}
+                    potItems={app.potItems}
+                    repottings={app.repottings}
+                    onSavePotItem={handleSavePotItem}
+                    onDeletePotItem={handleDeletePotItem}
+                    onMarkPotAvailable={handleMarkPotAvailable}
+                    onSaveRepotting={handleSaveRepotting}
+                    onDeleteRepotting={handleDeleteRepotting}
+                    onChangeRepottingStatus={handleChangeRepottingStatus}
+                    onCompleteRepotting={handleCompleteRepotting}
+                    onNotify={showToast}
+                  />
+                </Suspense>
+              </KeepAliveTabPanel>
             ) : null}
             <CommitActivityWidget isOffline={cloud.isOffline} />
           </>
@@ -640,12 +858,15 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'today' ? 'active' : ''}`}
           aria-current={activeTab === 'today' ? 'page' : undefined}
-          onClick={() => setActiveTab('today')}
+          onClick={() => handleSelectTab('today')}
         >
           <span className="nav-icon-wrap">
-            <CalendarCheck2 size={20} />
+            <CalendarCheck2 size={20} aria-hidden="true" />
             {app.dueCount > 0 ? (
-              <span className="nav-badge">{app.dueCount}</span>
+              <span className="nav-badge">
+                {app.dueCount}
+                <span className="sr-only"> à vérifier</span>
+              </span>
             ) : null}
           </span>
           <span>Aujourd’hui</span>
@@ -655,10 +876,11 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'plants' ? 'active' : ''}`}
           aria-current={activeTab === 'plants' ? 'page' : undefined}
-          onClick={() => setActiveTab('plants')}
+          onPointerDown={() => prefetchTabChunk('plants')}
+          onClick={() => handleSelectTab('plants')}
         >
           <span className="nav-icon-wrap">
-            <Leaf size={20} />
+            <Leaf size={20} aria-hidden="true" />
           </span>
           <span>Plantes</span>
         </button>
@@ -667,10 +889,11 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'discover' ? 'active' : ''}`}
           aria-current={activeTab === 'discover' ? 'page' : undefined}
-          onClick={() => setActiveTab('discover')}
+          onPointerDown={() => prefetchTabChunk('discover')}
+          onClick={() => handleSelectTab('discover')}
         >
           <span className="nav-icon-wrap">
-            <Sparkles size={20} />
+            <Sparkles size={20} aria-hidden="true" />
           </span>
           <span>Découvrir</span>
         </button>
@@ -679,10 +902,11 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'origins' ? 'active' : ''}`}
           aria-current={activeTab === 'origins' ? 'page' : undefined}
-          onClick={() => setActiveTab('origins')}
+          onPointerDown={() => prefetchTabChunk('origins')}
+          onClick={() => handleSelectTab('origins')}
         >
           <span className="nav-icon-wrap">
-            <Globe2 size={20} />
+            <Globe2 size={20} aria-hidden="true" />
           </span>
           <span>Origines</span>
         </button>
@@ -691,13 +915,15 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'pots' ? 'active' : ''}`}
           aria-current={activeTab === 'pots' ? 'page' : undefined}
-          onClick={() => setActiveTab('pots')}
+          onPointerDown={() => prefetchTabChunk('pots')}
+          onClick={() => handleSelectTab('pots')}
         >
           <span className="nav-icon-wrap">
-            <Package size={20} />
+            <Package size={20} aria-hidden="true" />
             {potsAttentionCount > 0 ? (
               <span className="nav-badge nav-badge-teal">
                 {potsAttentionCount}
+                <span className="sr-only"> en attente</span>
               </span>
             ) : null}
           </span>
@@ -753,11 +979,11 @@ export function App() {
             onOpenCareGuide={() => {
               setSelectedPlantId(null)
               setPlantsViewMode('guide')
-              setActiveTab('plants')
+              handleSelectTab('plants')
             }}
             onOpenPots={() => {
               setSelectedPlantId(null)
-              setActiveTab('pots')
+              handleSelectTab('pots')
             }}
           />
         </Suspense>

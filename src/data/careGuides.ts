@@ -729,7 +729,10 @@ export type PlantArtworkLookup = Pick<Plant, 'id' | 'name' | 'botanicalName'> & 
   illustrationKey?: ArtworkKey | null
 }
 
-export function getArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
+const ARTWORK_CACHE_LIMIT = 500
+const artworkKeyCache = new Map<string, ArtworkKey>()
+
+function computeArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
   if (isArtworkKey(plant.illustrationKey)) {
     return plant.illustrationKey
   }
@@ -895,6 +898,24 @@ export function getArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
   }
 
   return 'generic'
+}
+
+export function getArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
+  if (isArtworkKey(plant.illustrationKey)) {
+    return plant.illustrationKey
+  }
+
+  const cacheKey = `${plant.id}|${plant.name}|${plant.botanicalName}`
+  const cached = artworkKeyCache.get(cacheKey)
+  if (cached) return cached
+
+  const computed = computeArtworkKeyForPlant(plant)
+  if (artworkKeyCache.size >= ARTWORK_CACHE_LIMIT) {
+    const oldestKey = artworkKeyCache.keys().next().value
+    if (oldestKey !== undefined) artworkKeyCache.delete(oldestKey)
+  }
+  artworkKeyCache.set(cacheKey, computed)
+  return computed
 }
 
 export function getCareGuideForPlant(plant: PlantArtworkLookup): CareGuide {

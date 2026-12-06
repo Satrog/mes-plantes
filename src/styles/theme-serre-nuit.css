@@ -69,10 +69,18 @@ html:not([data-theme='light']) {
 html:not([data-theme='light']) body {
   background-color: var(--bg);
   color: var(--text);
+  position: relative;
+}
+
+html:not([data-theme='light']) body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
   background-image:
     radial-gradient(ellipse 85% 40% at 50% -10%, rgba(46, 184, 134, 0.14), transparent 70%),
     radial-gradient(ellipse 60% 35% at 95% 20%, rgba(245, 185, 66, 0.06), transparent 65%);
-  background-attachment: fixed;
 }
 
 html:not([data-theme='light']) .app-shell[data-tab='today'] {
@@ -116,11 +124,11 @@ html:not([data-theme='light']) .app-shell[data-tab='pots'] {
 }
 
 /* ── En-tête verre dépoli ─────────────────────────────────── */
-html:not([data-theme='light']) .app-header {
-  background: rgba(13, 21, 18, 0.8);
+html:not([data-theme='light']) .app-shell .app-header {
+  background: rgba(13, 21, 18, 0.84);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid rgba(212, 238, 224, 0.1);
+  border-bottom: 2px solid rgba(212, 238, 224, 0.1);
 }
 
 html:not([data-theme='light']) .app-brand-kicker {
@@ -167,10 +175,22 @@ html:not([data-theme='light']) .desktop-nav-item.active {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
 }
 
+html:not([data-theme='light']) .app-shell[data-tab='today'] .desktop-nav-item.active {
+  background: rgba(240, 113, 68, 0.2);
+  color: #FFE4D9;
+  border-color: rgba(240, 113, 68, 0.38);
+}
+
 html:not([data-theme='light']) .app-shell[data-tab='discover'] .desktop-nav-item.active {
   background: rgba(245, 185, 66, 0.18);
   color: #FFF3D1;
   border-color: rgba(245, 185, 66, 0.38);
+}
+
+html:not([data-theme='light']) .app-shell[data-tab='pots'] .desktop-nav-item.active {
+  background: rgba(45, 212, 191, 0.18);
+  color: #D2FAF4;
+  border-color: rgba(45, 212, 191, 0.38);
 }
 
 html:not([data-theme='light']) .desktop-nav-badge {
@@ -283,7 +303,6 @@ html:not([data-theme='light']) .btn-danger {
 html:not([data-theme='light']) .card,
 html:not([data-theme='light']) .botanical-tile,
 html:not([data-theme='light']) .upcoming-row,
-html:not([data-theme='light']) .pulse-tile,
 html:not([data-theme='light']) .week-drawer,
 html:not([data-theme='light']) .placement-assistant,
 html:not([data-theme='light']) .sos-card,
@@ -291,10 +310,46 @@ html:not([data-theme='light']) .rhythm-card,
 html:not([data-theme='light']) .care-guide-card,
 html:not([data-theme='light']) .accordion-card,
 html:not([data-theme='light']) .recap-group,
+html:not([data-theme='light']) .origins-hero,
+html:not([data-theme='light']) .discovery-hero,
 html:not([data-theme='light']) .empty-state {
   background-color: var(--surface);
   border-color: var(--border);
   box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+@media (hover: hover) {
+  html:not([data-theme='light']) .card:hover,
+  html:not([data-theme='light']) .botanical-tile:hover {
+    box-shadow: var(--shadow-warm), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border-color: var(--border-strong);
+  }
+}
+
+html:not([data-theme='light']) .botanist-story-card,
+html:not([data-theme='light']) .quick-gauges-card {
+  background: linear-gradient(160deg, rgba(46, 184, 134, 0.12) 0%, var(--surface) 100%);
+  border-color: var(--moss-border);
+}
+
+html:not([data-theme='light']) .sos-result-card {
+  background: linear-gradient(160deg, rgba(240, 113, 68, 0.14) 0%, var(--surface) 100%);
+  border-color: var(--terracotta-border);
+}
+
+html:not([data-theme='light']) .discovery-art {
+  background: radial-gradient(circle at 45% 35%, rgba(52, 211, 153, 0.22), #101A16 82%);
+  border: 1px solid rgba(212, 238, 224, 0.12);
+}
+
+html:not([data-theme='light']) .origin-habitat,
+html:not([data-theme='light']) .origin-open-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(212, 238, 224, 0.14);
+}
+
+html:not([data-theme='light']) .origin-open-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
 }
 
 html:not([data-theme='light']) .card-due {
@@ -390,18 +445,18 @@ html:not([data-theme='light']) .week-day-badge.scheduled {
   color: #061A13;
 }
 
-html:not([data-theme='light']) .seg-tabs,
+html:not([data-theme='light']) .segmented,
 html:not([data-theme='light']) .density-toggle {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border);
 }
 
-html:not([data-theme='light']) .seg-tab,
+html:not([data-theme='light']) .segmented-btn,
 html:not([data-theme='light']) .density-btn {
   color: var(--text-secondary);
 }
 
-html:not([data-theme='light']) .seg-tab.active,
+html:not([data-theme='light']) .segmented-btn.active,
 html:not([data-theme='light']) .density-btn.active {
   background: var(--surface-elevated);
   color: var(--text);
@@ -420,9 +475,16 @@ html:not([data-theme='light']) .filter-pill.active {
   color: #061A13;
 }
 
-html:not([data-theme='light']) .search-pill {
+html:not([data-theme='light']) .search-pill-input {
   background: var(--surface);
   border-color: var(--border);
+  color: var(--text);
+}
+
+html:not([data-theme='light']) .search-pill-input:focus {
+  border-color: var(--leaf);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
 }
 
 html:not([data-theme='light']) .input,
@@ -554,12 +616,84 @@ html:not([data-theme='light']) .filter-pill-room.active .filter-pill-count {
   color: #061A13;
 }
 
-html:not([data-theme='light']) .guide-group-icon.terracotta {
+html:not([data-theme='light']) .guide-group-icon.terracotta,
+html:not([data-theme='light']) .sos-badge-icon,
+html:not([data-theme='light']) .sos-branch-btn.active {
   color: #160904;
 }
 
 html:not([data-theme='light']) .repot-status-banner {
   background-image: radial-gradient(rgba(45, 212, 191, 0.14) 1px, transparent 1px);
+}
+
+/* ── Skip link, Keep-Alive tab panels & CSS containment ───── */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--green);
+  color: #061A13;
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  box-shadow: var(--shadow-md);
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.tab-panel-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.tab-panel-stage[hidden] {
+  display: none !important;
+}
+
+.view-fallback-skeleton {
+  min-height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.botanical-tile,
+.origin-card,
+.discovery-card,
+.upcoming-row {
+  content-visibility: auto;
+  contain: layout style;
+}
+
+.botanical-tile {
+  contain-intrinsic-size: auto 230px;
+}
+
+.origin-card,
+.discovery-card {
+  contain-intrinsic-size: auto 220px;
+}
+
+.upcoming-row {
+  contain-intrinsic-size: auto 64px;
+}
+
+@media (max-width: 374px) {
+  .bottom-nav {
+    width: calc(100% - 14px);
+  }
+
+  .nav-item {
+    font-size: 10px;
+    padding: 6px 1px;
+  }
 }
 
 /* ── Micro-animations vivantes (désactivées si reduced-motion) ─ */
@@ -587,7 +721,7 @@ html:not([data-theme='light']) .repot-status-banner {
 .jungle-hero,
 .card-due,
 .botanical-tile {
-  animation: serre-fade-up 0.26s ease-out both;
+  animation: serre-fade-up 0.18s ease-out both;
 }
 
 .upcoming-row.just-watered {

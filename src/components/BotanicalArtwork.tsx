@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { memo, useId, type ReactNode } from 'react'
 import type { ArtworkKey } from '../types/models'
 
 interface LeafArtworkProps {
@@ -936,7 +936,10 @@ function renderArtworkLayers(kind: ArtworkKey, uid: string): ReactNode {
  * Original bespoke botanical illustrations inspired by editorial herbarium plates,
  * rendered cleanly in layered SVG with collision-free useId() <defs> prefixes.
  */
-export function BotanicalLeafArtwork({ kind, size = 64 }: LeafArtworkProps) {
+export const BotanicalLeafArtwork = memo(function BotanicalLeafArtwork({
+  kind,
+  size = 64,
+}: LeafArtworkProps) {
   const rawId = useId()
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '') || 'art'
 
@@ -952,7 +955,7 @@ export function BotanicalLeafArtwork({ kind, size = 64 }: LeafArtworkProps) {
       {renderArtworkLayers(kind, uid)}
     </svg>
   )
-}
+})
 
 interface CareSpotProps {
   kind: 'exposition' | 'arrosage' | 'rempotage' | 'engrais'

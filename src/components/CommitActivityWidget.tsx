@@ -5,7 +5,7 @@ import {
   RefreshCw,
   WifiOff,
 } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { formatCommitShortDateTime } from '../utils/dates'
 
 interface CommitActivityWidgetProps {
@@ -93,7 +93,9 @@ function normalizeGitHubCommits(raw: unknown): AppCommitEntry[] {
   return result
 }
 
-export function CommitActivityWidget({ isOffline }: CommitActivityWidgetProps) {
+export const CommitActivityWidget = memo(function CommitActivityWidget({
+  isOffline,
+}: CommitActivityWidgetProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [commits, setCommits] = useState<AppCommitEntry[]>(() =>
     getBuildCommits(),
@@ -356,4 +358,4 @@ export function CommitActivityWidget({ isOffline }: CommitActivityWidgetProps) {
       ) : null}
     </footer>
   )
-}
+})

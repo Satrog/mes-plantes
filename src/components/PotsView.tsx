@@ -10,7 +10,7 @@ import {
   Plus,
   ShoppingBag,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { selectConsumedPotItems } from '../db/storage'
 import type {
   Plant,
@@ -79,7 +79,7 @@ function repottingStatusLabel(status: RepottingStatus): string {
   }
 }
 
-export function PotsView({
+export const PotsView = memo(function PotsView({
   plants,
   potItems,
   repottings,
@@ -113,6 +113,11 @@ export function PotsView({
   const plantById = useMemo(
     () => new Map(plants.map((p) => [p.id, p])),
     [plants],
+  )
+
+  const potItemsById = useMemo(
+    () => new Map(potItems.map((i) => [i.id, i])),
+    [potItems],
   )
 
   const getItemsToConsumeForPlan = (plan: RepottingPlan): PotItem[] =>
@@ -283,7 +288,9 @@ export function PotsView({
 
   const renderRepottingCard = (plan: RepottingPlan) => {
     const plant = plantById.get(plan.plantId)
-    const linkedItems = potItems.filter((i) => plan.linkedItemIds.includes(i.id))
+    const linkedItems = plan.linkedItemIds
+      .map((id) => potItemsById.get(id))
+      .filter((item): item is PotItem => item !== undefined)
     const materialStatus =
       plan.status !== 'done'
         ? getRepottingMaterialStatus(plan, potItems)
@@ -799,4 +806,4 @@ export function PotsView({
       />
     </>
   )
-}
+})

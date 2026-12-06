@@ -73,7 +73,7 @@ export async function navigateToTab(
     ).toBeVisible()
   } else if (tab === 'discover') {
     await expect(
-      page.getByRole('heading', { level: 2, name: /Plantes que tu pourrais aimer/i }),
+      page.getByRole('heading', { level: 2, name: /Plantes qui pourraient vous plaire/i }),
     ).toBeVisible()
   } else if (tab === 'origins') {
     await expect(

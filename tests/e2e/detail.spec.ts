@@ -109,32 +109,22 @@ test.describe('F-Detail — Fiche plante, historique manuel & Guide SOS', () => 
     await expect(dialog).toContainText('Note corrigée eau filtrée')
   })
 
-  test('@tier1 @m1 ouvre et referme les accordéons du Guide SOS dans Plantes', async ({
+  test('@tier1 @m1 utilise le diagnostic SOS interactif dans SOS & Lumière', async ({
     page,
   }) => {
     await gotoApp(page)
     await navigateToTab(page, 'plants')
-    await page.getByRole('tab', { name: 'Guide SOS' }).click()
-    await expect(page.getByRole('heading', { name: 'Quel signe vois-tu ?' })).toBeVisible()
-    await page.getByRole('button', { name: /Pour aller plus loin/i }).click()
+    await page.getByRole('tab', { name: 'SOS & Lumière' }).click()
+    await expect(page.getByRole('heading', { name: 'Quel signe voyez-vous ?' })).toBeVisible()
+    await expect(page.getByText('Où placer mes plantes ?')).toBeVisible()
 
-    const fingerBtn = page.getByRole('button', { name: /Tester le terreau au doigt/ })
-    await expect(fingerBtn).toHaveAttribute('aria-expanded', 'false')
-    await fingerBtn.click()
-    await expect(fingerBtn).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByText('Enfoncez un doigt de 2 à 3 cm')).toBeVisible()
-    await fingerBtn.click()
-    await expect(fingerBtn).toHaveAttribute('aria-expanded', 'false')
-
-    const yellowBtn = page
-      .locator('.guide-more-panel')
-      .getByRole('button', { name: 'Feuilles jaunes', exact: true })
-    await yellowBtn.click()
-    await expect(yellowBtn).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.getByText('sénescence')).toBeVisible()
+    await page.getByRole('button', { name: /Feuilles jaunes/i }).click()
+    await expect(page.getByRole('button', { name: /Terreau encore humide/i })).toBeVisible()
+    await page.getByRole('button', { name: /Terreau encore humide/i }).click()
+    await expect(page.getByText(/Excès d’eau|racines/i).first()).toBeVisible()
   })
 
-  test('@tier1 @m3 affiche un lien compact vers Guide SOS dans Fiche d’entretien au lieu de dupliquer les accordéons', async ({
+  test('@tier1 @m3 affiche un lien compact vers SOS & Lumière dans Fiche d’entretien au lieu de dupliquer les accordéons', async ({
     page,
   }) => {
     await gotoApp(page)
@@ -144,15 +134,15 @@ test.describe('F-Detail — Fiche plante, historique manuel & Guide SOS', () => 
     await dialog.getByRole('tab', { name: 'Fiche d’entretien' }).click()
 
     await expect(dialog.getByRole('heading', { name: 'Que se passe-t-il ? (SOS)' })).toHaveCount(0)
-    const sosLink = dialog.getByRole('button', { name: /Guide SOS/i })
+    const sosLink = dialog.getByRole('button', { name: /Ouvrir SOS & Lumière/i })
     await expect(sosLink).toBeVisible()
     await sosLink.click()
 
     await expect(dialog).toBeHidden()
     await expect(
-      page.getByRole('tab', { name: 'Guide SOS' }),
+      page.getByRole('tab', { name: 'SOS & Lumière' }),
     ).toHaveAttribute('aria-selected', 'true')
-    await expect(page.getByRole('heading', { name: 'Quel signe vois-tu ?' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Quel signe voyez-vous ?' })).toBeVisible()
   })
 
   test('@tier2 @m1 masque les actions rapides pour une plante archivée dans sa fiche', async ({

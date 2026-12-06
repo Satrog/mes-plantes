@@ -7,7 +7,7 @@ import {
   Sprout,
   Trees,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import { getOriginForArtwork, type ContinentKey } from '../data/plantOrigins'
 import type { Plant } from '../types/models'
@@ -19,7 +19,7 @@ interface HerbierOriginsTabProps {
   onSelectPlant: (plant: Plant) => void
 }
 
-export function HerbierOriginsTab({
+export const HerbierOriginsTab = memo(function HerbierOriginsTab({
   plants,
   photoUrls,
   onSelectPlant,
@@ -68,7 +68,7 @@ export function HerbierOriginsTab({
   if (entries.length === 0) {
     return (
       <div className="empty-state">
-        <h3>Aucune plante dans votre herbier</h3>
+        <h2>Aucune plante dans votre herbier</h2>
         <p>
           Ajoutez vos premières plantes pour découvrir leurs origines, leurs
           biotopes naturels et leurs anecdotes botaniques.
@@ -192,6 +192,7 @@ export function HerbierOriginsTab({
               <button
                 type="button"
                 className="origin-open-btn"
+                aria-label={`Ouvrir la fiche de ${plant.name}`}
                 onClick={() => onSelectPlant(plant)}
               >
                 <span>Ouvrir sa fiche</span>
@@ -203,4 +204,4 @@ export function HerbierOriginsTab({
       </div>
     </section>
   )
-}
+})

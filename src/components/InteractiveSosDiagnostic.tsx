@@ -102,7 +102,7 @@ export function InteractiveSosDiagnostic({
             <ShieldAlert size={16} />
           </span>
           <div>
-            <h3 className="sos-interactive-title">Quel signe vois-tu ?</h3>
+            <h3 className="sos-interactive-title">Quel signe voyez-vous ?</h3>
             <p className="sos-interactive-sub">
               {lockedPlant
                 ? `Diagnostic rapide pour ${lockedPlant.name}`

@@ -268,7 +268,7 @@ describe('CareAccordions & PlantDetailModal BOT-2 integrations', () => {
     const maranta = makePlant({ id: 'p-m', name: 'Maranta', illustrationKey: 'maranta' })
     render(<CareAccordions plants={[maranta]} />)
 
-    expect(screen.getByText('Quel signe vois-tu ?')).toBeInTheDocument()
+    expect(screen.getByText('Quel signe voyez-vous ?')).toBeInTheDocument()
     expect(screen.getByText('Où placer mes plantes ?')).toBeInTheDocument()
     expect(screen.queryByText('Rythmes d’entretien')).toBeNull()
     expect(screen.queryByText('Ta plante au quotidien')).toBeNull()

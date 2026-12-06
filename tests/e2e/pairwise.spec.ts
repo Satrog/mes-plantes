@@ -40,10 +40,10 @@ test.describe('Tier 3 — Interactions croisées inter-fonctionnalités (Pairwis
 
     await expect(getUpcomingSection(page).getByText('Calathea réserve')).toBeVisible()
 
-    // Dans Plantes -> filtre À vérifier ne contient plus Calathea réserve
+    // Dans Plantes -> filtre À réserve contient bien Calathea réserve
     await navigateToTab(page, 'plants')
-    await page.getByRole('button', { name: 'À vérifier', exact: true }).click()
-    await expect(page.getByRole('button', { name: /Calathea réserve/ })).toBeHidden()
+    await page.getByRole('button', { name: 'À réserve', exact: true }).click()
+    await expect(page.getByRole('button', { name: /Calathea réserve/ })).toBeVisible()
   })
 
   test('@tier3 @m1 [F-Today × F-Detail × Undo] l’arrosage et son annulation synchronisent la fiche détail et les compteurs', async ({
@@ -261,20 +261,15 @@ test.describe('Tier 3 — Interactions croisées inter-fonctionnalités (Pairwis
     await getDueCard(page, 'Plante ZZ').getByText('Plante ZZ').click()
     const detail = page.getByRole('dialog', { name: 'Plante ZZ' })
     await detail.getByRole('tab', { name: 'Fiche d’entretien' }).click()
-    await detail.getByRole('button', { name: /Guide SOS/i }).click()
+    await detail.getByRole('button', { name: /Ouvrir SOS & Lumière/i }).click()
     await expect(detail).toBeHidden()
 
-    await expect(page.getByRole('tab', { name: 'Guide SOS' })).toHaveAttribute(
+    await expect(page.getByRole('tab', { name: 'SOS & Lumière' })).toHaveAttribute(
       'aria-selected',
       'true',
     )
     await page.getByRole('button', { name: /Pointes brunes/i }).click()
     await expect(page.getByText(/Air trop sec/i)).toBeVisible()
-    await page.getByRole('button', { name: /Pour aller plus loin/i }).click()
-    await page.getByRole('button', { name: /Pointes sèches ou brunes/ }).click()
-    await expect(
-      page.locator('.guide-more-panel').getByText('radiateurs'),
-    ).toBeVisible()
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,

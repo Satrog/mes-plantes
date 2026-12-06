@@ -210,16 +210,16 @@ test.describe('Tier 4 — Parcours utilisateur réalistes de bout en bout', () =
       .getByRole('button', { name: 'Archiver' })
       .click()
 
-    // Vérifier Récap tableau regroupé par pièce
-    await page.getByRole('tab', { name: 'Récap tableau' }).click()
-    await expect(page.getByRole('heading', { level: 3, name: 'Salon' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 3, name: 'Cuisine' })).toBeVisible()
+    // Vérifier les filtres par pièce dans l'herbier
+    const plantFilters = page.getByRole('group', { name: 'Filtrer les plantes' })
+    await expect(plantFilters.getByRole('button', { name: /Salon/ })).toBeVisible()
+    await expect(plantFilters.getByRole('button', { name: /Cuisine/ })).toBeVisible()
 
     // Passer hors ligne, ajouter un événement manuel, exporter la sauvegarde
     await context.setOffline(true)
     await expect(page.locator('header').getByText('Hors ligne')).toBeVisible()
 
-    await page.getByRole('tab', { name: /^Fiches \(6\)/ }).click()
+    await expect(page.getByRole('tab', { name: /^Herbier \(6\)/ })).toBeVisible()
     await page.getByRole('button', { name: /Monstera salon/ }).click()
     const detail = page.getByRole('dialog', { name: 'Monstera salon' })
     await detail.getByRole('button', { name: 'Ajouter une date' }).click()
@@ -239,9 +239,9 @@ test.describe('Tier 4 — Parcours utilisateur réalistes de bout en bout', () =
     expect(exported.events.some((e) => e.note === 'Arrosage hors ligne')).toBe(true)
 
     await context.setOffline(false)
-    await page.reload()
+    await gotoApp(page)
     await navigateToTab(page, 'plants')
-    await expect(page.getByRole('tab', { name: 'Fiches (6)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Archivées (1)' })).toBeVisible()
   })
 
@@ -303,9 +303,9 @@ test.describe('Tier 4 — Parcours utilisateur réalistes de bout en bout', () =
       await expect(addForm).toBeHidden()
     }
 
-    await page.reload()
+    await gotoApp(page)
     await navigateToTab(page, 'plants')
-    await expect(page.getByRole('tab', { name: 'Fiches (4)' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Herbier (4)' })).toBeVisible()
     for (const name of [
       'Ancien Ficus photo',
       'Pothos suspendu',
@@ -336,13 +336,13 @@ test.describe('Tier 4 — Parcours utilisateur réalistes de bout en bout', () =
     await addForm.getByRole('button', { name: 'Enregistrer' }).click()
     await expect(addForm).toBeHidden()
 
-    // 2. Navigation Fiche Plante A -> Fiche d’entretien -> lien compact Guide SOS
+    // 2. Navigation Fiche Plante A -> Fiche d’entretien -> lien compact SOS & Lumière
     await page.getByRole('button', { name: /Plante ZZ/ }).click()
     const detail = page.getByRole('dialog', { name: 'Plante ZZ' })
     await detail.getByRole('tab', { name: 'Fiche d’entretien' }).click()
-    await detail.getByRole('button', { name: /Guide SOS/i }).click()
+    await detail.getByRole('button', { name: /Ouvrir SOS & Lumière/i }).click()
     await expect(detail).toBeHidden()
-    await expect(page.getByRole('tab', { name: 'Guide SOS' })).toHaveAttribute(
+    await expect(page.getByRole('tab', { name: 'SOS & Lumière' })).toHaveAttribute(
       'aria-selected',
       'true',
     )

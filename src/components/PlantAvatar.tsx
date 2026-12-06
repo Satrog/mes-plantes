@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import type { BotanicalArtworkKey } from '../data/careGuides'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 
@@ -9,7 +9,7 @@ interface PlantAvatarProps {
   size?: number
 }
 
-export function PlantAvatar({
+export const PlantAvatar = memo(function PlantAvatar({
   photoUrl,
   name,
   artwork = 'generic',
@@ -36,4 +36,4 @@ export function PlantAvatar({
       )}
     </div>
   )
-}
+})

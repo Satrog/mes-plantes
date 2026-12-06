@@ -19,20 +19,31 @@ export interface PlantSuggestion {
   score: number
 }
 
+const SUGGESTIONS_CACHE_LIMIT = 64
+const suggestionsCache = new Map<string, PlantSuggestion[]>()
+
 export function getRecommendedSpecies(
   activePlants: Plant[],
   filter: DiscoveryFilter = 'all',
 ): PlantSuggestion[] {
-  const ownedKeys = new Set<ArtworkKey>(
-    activePlants.filter((p) => !p.archived).map((p) => getArtworkKeyForPlant(p)),
-  )
+  const ownedKeys = new Set<ArtworkKey>()
+  let hasLowLightOwned = false
+  let hasPetFriendlyOwned = false
 
-  const hasLowLightOwned = Array.from(ownedKeys).some(
-    (k) => k !== 'generic' && CARE_GUIDES[k]?.lightLevel === 1,
-  )
-  const hasPetFriendlyOwned = Array.from(ownedKeys).some(
-    (k) => k !== 'generic' && CARE_GUIDES[k]?.petFriendly,
-  )
+  for (const p of activePlants) {
+    if (p.archived) continue
+    const key = getArtworkKeyForPlant(p)
+    ownedKeys.add(key)
+    if (key !== 'generic') {
+      const ownedGuide = CARE_GUIDES[key]
+      if (ownedGuide?.lightLevel === 1) hasLowLightOwned = true
+      if (ownedGuide?.petFriendly) hasPetFriendlyOwned = true
+    }
+  }
+
+  const cacheKey = `${filter}|${Array.from(ownedKeys).sort().join(',')}`
+  const cached = suggestionsCache.get(cacheKey)
+  if (cached) return cached
 
   const suggestions: PlantSuggestion[] = []
 
@@ -53,11 +64,13 @@ export function getRecommendedSpecies(
 
     if (guide.level === 'Débutant') {
       score += 18
-      reason = 'Facile à vivre et indulgente — idéale pour étoffer ton herbier sans stress.'
+      reason =
+        'Facile à vivre et indulgente — idéale pour étoffer votre herbier sans stress.'
     }
     if (guide.petFriendly && hasPetFriendlyOwned) {
       score += 14
-      reason = '100 % Pet-friendly, parfaite pour compléter ton coin sans risque.'
+      reason =
+        '100 % Pet-friendly, parfaite pour compléter votre intérieur sans risque.'
     }
     if (guide.lightLevel === 1 && hasLowLightOwned) {
       score += 12
@@ -87,7 +100,15 @@ export function getRecommendedSpecies(
     })
   }
 
-  return suggestions.sort(
+  suggestions.sort(
     (a, b) => b.score - a.score || a.label.localeCompare(b.label, 'fr'),
   )
+
+  if (suggestionsCache.size >= SUGGESTIONS_CACHE_LIMIT) {
+    const oldestKey = suggestionsCache.keys().next().value
+    if (oldestKey !== undefined) suggestionsCache.delete(oldestKey)
+  }
+  suggestionsCache.set(cacheKey, suggestions)
+
+  return suggestions
 }

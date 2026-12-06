@@ -9,7 +9,7 @@ import {
   Sun,
   X,
 } from 'lucide-react'
-import { Suspense, lazy, useMemo, useState } from 'react'
+import { Suspense, lazy, memo, useDeferredValue, useMemo, useState } from 'react'
 import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
@@ -35,6 +35,7 @@ export type PlantsSubView = 'cards' | 'guide'
 
 interface PlantsViewProps {
   plants: Plant[]
+  today?: string
   photoUrls: Record<string, string>
   onSelectPlant: (plant: Plant) => void
   onAddPlant: () => void
@@ -51,8 +52,9 @@ type FilterKey =
   | 'archived'
   | `room:${string}`
 
-export function PlantsView({
+export const PlantsView = memo(function PlantsView({
   plants,
+  today: todayProp,
   photoUrls,
   onSelectPlant,
   onAddPlant,
@@ -73,12 +75,13 @@ export function PlantsView({
 
   const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
+  const deferredSearchQuery = useDeferredValue(searchQuery)
   const [activeFilter, setActiveFilter] = useState<FilterKey>('active')
   const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>(
     {},
   )
 
-  const today = getTodayParis()
+  const today = todayProp ?? getTodayParis()
   const activePlants = useMemo(
     () =>
       plants
@@ -127,7 +130,7 @@ export function PlantsView({
 
   const displayedPlants = useMemo(() => {
     const base = effectiveFilter === 'archived' ? archivedPlants : activePlants
-    const q = searchQuery.trim().toLowerCase()
+    const q = deferredSearchQuery.trim().toLowerCase()
 
     return base.filter((plant) => {
       if (effectiveFilter === 'beginner') {
@@ -155,7 +158,7 @@ export function PlantsView({
         .toLowerCase()
       return haystack.includes(q)
     })
-  }, [effectiveFilter, activePlants, archivedPlants, searchQuery])
+  }, [effectiveFilter, activePlants, archivedPlants, deferredSearchQuery])
 
   const groupedByLocation = useMemo(() => {
     const map = new Map<string, Plant[]>()
@@ -582,4 +585,4 @@ export function PlantsView({
       )}
     </>
   )
-}
+})

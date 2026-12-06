@@ -1828,7 +1828,18 @@ textarea:focus-visible {
   }
 
   .app-header-row {
-    gap: 20px;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+  }
+
+  .app-header-titles {
+    min-width: 0;
+  }
+
+  .app-subtitle {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .app-brand {
@@ -1838,11 +1849,14 @@ textarea:focus-visible {
   .desktop-nav {
     display: inline-flex;
     align-items: center;
+    justify-content: space-between;
     gap: 4px;
     padding: 4px;
     border-radius: 16px;
     background: var(--surface-muted);
     border: 1px solid var(--border);
+    order: 3;
+    width: 100%;
   }
 
   .desktop-nav-item {
@@ -1857,6 +1871,8 @@ textarea:focus-visible {
     white-space: nowrap;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    flex: 1;
     gap: 6px;
     transition: background-color 0.15s ease, color 0.15s ease;
   }
@@ -1875,6 +1891,26 @@ textarea:focus-visible {
     color: var(--green);
     box-shadow: var(--shadow-sm);
   }
+}
+
+@media (min-width: 1024px) {
+  .app-header-row {
+    flex-wrap: nowrap;
+    gap: 16px;
+  }
+
+  .desktop-nav {
+    order: 0;
+    width: auto;
+    justify-content: flex-start;
+  }
+
+  .desktop-nav-item {
+    flex: 0 0 auto;
+  }
+}
+
+@media (min-width: 768px) {
 
   .desktop-nav-badge {
     min-width: 20px;
@@ -2467,6 +2503,38 @@ textarea:focus-visible {
 
 .app-shell[data-tab='plants'] .app-brand-kicker {
   color: var(--leaf);
+}
+
+.app-shell[data-tab='discover'] {
+  background-image: radial-gradient(
+    circle at 50% -80px,
+    rgba(229, 179, 98, 0.28),
+    transparent 58%
+  );
+}
+
+.app-shell[data-tab='discover'] .app-header {
+  border-bottom: 2px solid rgba(182, 122, 26, 0.3);
+}
+
+.app-shell[data-tab='discover'] .app-brand-kicker {
+  color: var(--amber);
+}
+
+.app-shell[data-tab='origins'] {
+  background-image: radial-gradient(
+    circle at 50% -80px,
+    rgba(130, 186, 158, 0.32),
+    transparent 58%
+  );
+}
+
+.app-shell[data-tab='origins'] .app-header {
+  border-bottom: 2px solid rgba(46, 120, 86, 0.3);
+}
+
+.app-shell[data-tab='origins'] .app-brand-kicker {
+  color: var(--green);
 }
 
 .app-shell[data-tab='pots'] {
@@ -4022,8 +4090,9 @@ textarea:focus-visible {
 }
 
 .week-drawer-close {
-  min-height: 36px;
-  padding: 0 10px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;

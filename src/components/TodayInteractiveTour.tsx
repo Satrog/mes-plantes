@@ -9,7 +9,7 @@ import {
   Sprout,
   Zap,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { BottomSheet } from './BottomSheet'
 
 interface TourStep {
@@ -27,9 +27,9 @@ const TOUR_STEPS: TourStep[] = [
     kicker: 'Étape 1 · Vue d’ensemble',
     title: 'Météo de la jungle & Tournée express',
     summary:
-      'L’anneau en haut indique combien de tes plantes sont tranquilles. Dès que 2 plantes ou plus sont à vérifier, le bouton Tournée express apparaît.',
+      'L’anneau en haut indique combien de vos plantes sont tranquilles. Dès que 2 plantes ou plus sont à vérifier, le bouton Tournée express apparaît.',
     whenToUse:
-      'Lance-le le matin pour enchaîner tes plantes une par une sans scroller.',
+      'Lancez-le le matin pour enchaîner vos plantes une par une sans scroller.',
     preview: (
       <div className="tour-preview-row">
         <span className="btn btn-primary tour-preview-chip" aria-hidden="true">
@@ -46,7 +46,7 @@ const TOUR_STEPS: TourStep[] = [
     summary:
       'Enregistre un arrosage aujourd’hui et programme automatiquement la prochaine date de vérification du terreau.',
     whenToUse:
-      'Toujours après avoir touché le terreau : s’il est bien sec selon le critère affiché, arrose puis appuie ici.',
+      'Toujours après avoir touché le terreau : s’il est bien sec selon le critère affiché, arrosez puis appuyez ici.',
     preview: (
       <div className="tour-preview-row">
         <span className="btn btn-primary tour-preview-chip" aria-hidden="true">
@@ -63,7 +63,7 @@ const TOUR_STEPS: TourStep[] = [
     summary:
       'Reporte la vérification de 2 jours d’un seul geste, sans modifier la date du dernier arrosage.',
     whenToUse:
-      'Quand tu touches le terreau et qu’il est encore frais : inutile d’arroser, tu repasses dans 2 jours.',
+      'Quand vous touchez le terreau et qu’il est encore frais : inutile d’arroser, vous repasserez dans 2 jours.',
     preview: (
       <div className="tour-preview-row">
         <span className="btn btn-secondary tour-preview-chip" aria-hidden="true">
@@ -99,7 +99,7 @@ const TOUR_STEPS: TourStep[] = [
     kicker: 'Étape 5 · Anticiper la semaine',
     title: 'Frise 7 jours & Routines',
     summary:
-      'Sous tes cartes du jour, la frise 7 jours montre le nombre de vérifications à venir. Clique sur un jour pour voir quelles plantes arrivent.',
+      'Sous vos cartes du jour, la frise 7 jours montre le nombre de vérifications à venir. Cliquez sur un jour pour voir quelles plantes arrivent.',
     whenToUse:
       'Astuce : chaque action peut être annulée immédiatement via le bouton « Annuler » du bandeau en bas.',
     preview: (
@@ -123,12 +123,34 @@ export function TodayInteractiveTour({
   onClose,
 }: TodayInteractiveTourProps) {
   const [stepIndex, setStepIndex] = useState(0)
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
 
   if (!open) return null
 
   const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0]
   const isFirst = stepIndex === 0
   const isLast = stepIndex === TOUR_STEPS.length - 1
+
+  const focusStep = (nextIndex: number) => {
+    setStepIndex(nextIndex)
+    tabRefs.current[nextIndex]?.focus()
+  }
+
+  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      focusStep((idx + 1) % TOUR_STEPS.length)
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      focusStep((idx - 1 + TOUR_STEPS.length) % TOUR_STEPS.length)
+    } else if (e.key === 'Home') {
+      e.preventDefault()
+      focusStep(0)
+    } else if (e.key === 'End') {
+      e.preventDefault()
+      focusStep(TOUR_STEPS.length - 1)
+    }
+  }
 
   return (
     <BottomSheet open={open} title="Guide rapide · Aujourd’hui" onClose={onClose}>
@@ -143,11 +165,19 @@ export function TodayInteractiveTour({
             return (
               <button
                 key={s.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el
+                }}
+                id={`tour-tab-${s.id}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls="tour-step-panel"
+                aria-label={`Étape ${idx + 1} : ${s.title}`}
+                tabIndex={active ? 0 : -1}
                 className={`tour-dot-btn ${active ? 'active' : ''}`}
                 onClick={() => setStepIndex(idx)}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
               >
                 {idx + 1}
               </button>
@@ -155,7 +185,12 @@ export function TodayInteractiveTour({
           })}
         </div>
 
-        <div className="tour-step-card">
+        <div
+          id="tour-step-panel"
+          role="tabpanel"
+          aria-labelledby={`tour-tab-${step.id}`}
+          className="tour-step-card"
+        >
           <span className="tour-step-kicker">{step.kicker}</span>
           <h3 className="tour-step-title">{step.title}</h3>
 

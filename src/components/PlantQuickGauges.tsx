@@ -7,6 +7,7 @@ import {
   Sun,
   Wind,
 } from 'lucide-react'
+import { memo } from 'react'
 import {
   getCareGuideForPlant,
   type GaugeLevel,
@@ -91,7 +92,7 @@ function GaugeMeter({
   )
 }
 
-export function PlantQuickGauges({
+export const PlantQuickGauges = memo(function PlantQuickGauges({
   plant,
   variant = 'full',
 }: PlantQuickGaugesProps) {
@@ -246,4 +247,4 @@ export function PlantQuickGauges({
       </div>
     </section>
   )
-}
+})

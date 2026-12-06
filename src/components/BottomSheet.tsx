@@ -27,6 +27,9 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
       if (el.hasAttribute('disabled')) return false
       if (el.getAttribute('aria-hidden') === 'true') return false
       if (el.tabIndex < 0) return false
+      if (el.closest('[hidden]')) return false
+      const style = window.getComputedStyle(el)
+      if (style.display === 'none' || style.visibility === 'hidden') return false
       return true
     },
   )
@@ -160,7 +163,7 @@ export function BottomSheet({
             onClick={() => onCloseRef.current()}
             aria-label="Fermer"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
         <div className="sheet-body">{children}</div>
