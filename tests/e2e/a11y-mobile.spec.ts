@@ -340,8 +340,8 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
       expect(hasCustomRing).toBe(true)
     }
 
-    assertCustomFocusRing(await tabUntilMatch('.icon-btn'))
     assertCustomFocusRing(await tabUntilMatch('.desktop-nav-item'))
+    assertCustomFocusRing(await tabUntilMatch('.icon-btn'))
     assertCustomFocusRing(await tabUntilMatch('.btn'))
 
     await navigateToTab(page, 'plants')
