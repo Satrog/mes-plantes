@@ -3866,6 +3866,483 @@ textarea:focus-visible {
   }
 }
 
+/* ── V2.1-A · Frise 7 jours ─────────────────────────────── */
+.week-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.week-strip-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.week-day-btn {
+  min-height: 62px;
+  min-width: 0;
+  padding: 6px 2px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text-secondary);
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.week-day-btn:active {
+  transform: scale(0.96);
+}
+
+.week-day-btn.is-empty {
+  background: transparent;
+  border-style: dashed;
+}
+
+.week-day-btn.is-today {
+  border-color: var(--green-border);
+  background: var(--sage-soft);
+  color: var(--green);
+}
+
+.week-day-btn.is-today.has-plants {
+  border-color: var(--terracotta-border);
+  background: var(--terracotta-soft);
+  color: var(--terracotta);
+}
+
+.week-day-btn.is-selected {
+  border-color: var(--green);
+  border-style: solid;
+  box-shadow: 0 0 0 2px var(--green-soft);
+}
+
+.week-day-weekday {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.week-day-num {
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+}
+
+.week-day-btn.is-today .week-day-num {
+  color: inherit;
+}
+
+.week-day-badge {
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.week-day-badge.empty {
+  color: var(--text-muted);
+}
+
+.week-day-badge.due {
+  background: var(--terracotta);
+  color: #fff;
+}
+
+.week-day-badge.scheduled {
+  background: var(--green);
+  color: #fff;
+}
+
+.week-drawer {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: week-drawer-in 0.18s ease-out;
+}
+
+@keyframes week-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.week-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.week-drawer-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text);
+  min-width: 0;
+}
+
+.week-drawer-count {
+  margin-left: 4px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.week-drawer-close {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.week-drawer-close:hover {
+  background: var(--sage-soft);
+}
+
+.week-drawer-empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.week-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.week-drawer-item {
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-width: 0;
+}
+
+.week-drawer-item:hover {
+  background: var(--surface-tint);
+}
+
+.week-drawer-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.week-drawer-item-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.week-drawer-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.week-drawer-tag-due {
+  color: var(--terracotta);
+  font-weight: 700;
+}
+
+.week-drawer-tag-teal {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.week-drawer-chevron {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* ── V2.1-A · Tournée express ───────────────────────────── */
+.quick-tour-launch {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.quick-tour-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.quick-tour-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quick-tour-progress-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.quick-tour-progress-count {
+  font-size: 14px;
+  color: var(--green);
+}
+
+.quick-tour-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.quick-tour-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--terracotta);
+  transition: width 0.3s ease;
+}
+
+.quick-tour-progress-fill.is-complete {
+  background: var(--green);
+}
+
+.quick-tour-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: week-drawer-in 0.2s ease-out;
+}
+
+.quick-tour-identity {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.quick-tour-identity-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quick-tour-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.quick-tour-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quick-tour-gauges-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.quick-tour-last-watered {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.quick-tour-criteria {
+  border-radius: 12px;
+  border: 1px solid var(--amber-border);
+  background: var(--amber-soft);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quick-tour-criteria-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.quick-tour-criteria-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--amber);
+}
+
+.quick-tour-dry-cue {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amber);
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.quick-tour-criteria-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.quick-tour-primary-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quick-tour-thumb-btn {
+  min-height: 52px;
+  font-size: 15px;
+}
+
+.quick-tour-thumb-full {
+  grid-column: 1 / -1;
+}
+
+.quick-tour-secondary-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quick-tour-subtle-btn {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.quick-tour-subtle-btn:hover {
+  background: var(--surface-tint);
+}
+
+.quick-tour-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+}
+
+.quick-tour-done-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--sage-soft);
+  color: var(--green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quick-tour-done-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--green);
+}
+
+.quick-tour-done-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.quick-tour-done-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (min-width: 768px) {
+  .week-strip-grid {
+    gap: 8px;
+  }
+
+  .week-day-btn {
+    min-height: 70px;
+  }
+
+  .week-day-weekday {
+    font-size: 12px;
+  }
+
+  .week-day-num {
+    font-size: 18px;
+  }
+
+  .week-drawer-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .quick-tour-done-actions {
+    flex-direction: row;
+    justify-content: center;
+  }
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,

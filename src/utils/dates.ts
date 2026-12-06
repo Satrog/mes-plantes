@@ -27,6 +27,11 @@ const fullDateFormatter = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric',
 })
 
+const shortWeekdayFormatter = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: PARIS_TIMEZONE,
+  weekday: 'short',
+})
+
 /**
  * Returns today's YYYY-MM-DD date in Europe/Paris timezone.
  */
@@ -80,6 +85,13 @@ export function formatShortDate(isoDate: string): string {
 
 export function formatFullDate(isoDate: string): string {
   return fullDateFormatter.format(parseIsoDate(isoDate))
+}
+
+export function formatShortWeekday(isoDate: string): string {
+  const raw = shortWeekdayFormatter
+    .format(parseIsoDate(isoDate))
+    .replace(/\.$/, '')
+  return raw.charAt(0).toUpperCase() + raw.slice(1)
 }
 
 export function formatRelativePast(isoDate: string, today = getTodayParis()): string {

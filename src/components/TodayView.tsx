@@ -9,6 +9,7 @@ import {
   Package,
   Sprout,
   X,
+  Zap,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
@@ -22,6 +23,8 @@ import {
 } from '../utils/dates'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
+import { QuickTourModal } from './QuickTourModal'
+import { WeekStrip } from './WeekStrip'
 
 interface TodayViewProps {
   plants: Plant[]
@@ -54,6 +57,7 @@ export function TodayView({
 }: TodayViewProps) {
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
   const [showLater, setShowLater] = useState(false)
+  const [tourOpen, setTourOpen] = useState(false)
   const pulseTimerRef = useRef<number | null>(null)
   const weekSectionRef = useRef<HTMLDivElement | null>(null)
 
@@ -384,6 +388,13 @@ export function TodayView({
         </button>
       </section>
 
+      <WeekStrip
+        activePlants={activePlants}
+        today={today}
+        photoUrls={photoUrls}
+        onSelectPlant={onSelectPlant}
+      />
+
       {showStarterBanner ? (
         <div className="info-banner" role="note">
           <p>
@@ -412,8 +423,31 @@ export function TodayView({
               {duePlants.length}
             </span>
           </h2>
+          {duePlants.length >= 2 ? (
+            <button
+              type="button"
+              className="btn btn-primary quick-tour-launch"
+              onClick={() => setTourOpen(true)}
+            >
+              <Zap size={15} aria-hidden="true" />
+              Tournée express
+            </button>
+          ) : null}
         </div>
 
+        {tourOpen ? (
+          <QuickTourModal
+            open
+            duePlants={duePlants}
+            today={today}
+            photoUrls={photoUrls}
+            onClose={() => setTourOpen(false)}
+            onWatered={onWatered}
+            onQuickHumid={onQuickHumid}
+            onSoilHumid={onSoilHumid}
+            onReservoirFilled={onReservoirFilled}
+          />
+        ) : null}
         {duePlants.length === 0 ? (
           <div className="empty-state">
             <CheckCircle2
