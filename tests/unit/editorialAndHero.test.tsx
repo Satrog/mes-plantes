@@ -1,10 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TodayView } from '../../src/components/TodayView'
 import type { Plant, PlantEvent } from '../../src/types/models'
 import { addDays, getTodayParis } from '../../src/utils/dates'
 import {
   getAllClearMessage,
+  getHumidIntervalSuggestion,
   getSeasonLabelFr,
   getTimeGreetingFr,
   summarizeRecentCare,
@@ -119,5 +120,53 @@ describe('Editorial & Jungle Hero (V2.2-A)', () => {
     expect(screen.getByText('2/2')).toBeTruthy()
     expect(screen.getByText('1 geste aujourd’hui')).toBeTruthy()
     expect(screen.getByText('1 soin sur 7 j')).toBeTruthy()
+  })
+
+  it('propose d’espacer l’intervalle en 1 tap quand une plante cumule >= 2 reports soil_humid récents', () => {
+    const today = getTodayParis()
+    const plant = makePlant({
+      id: 'p1',
+      name: 'Maranta',
+      checkIntervalDays: 7,
+      nextCheckDate: today,
+    })
+    const events: PlantEvent[] = [
+      {
+        id: 'e1',
+        plantId: 'p1',
+        type: 'soil_humid',
+        date: addDays(today, -2),
+        createdAt: '2026-04-08T09:00:00Z',
+      },
+      {
+        id: 'e2',
+        plantId: 'p1',
+        type: 'soil_humid',
+        date: addDays(today, -4),
+        createdAt: '2026-04-06T09:00:00Z',
+      },
+    ]
+    expect(getHumidIntervalSuggestion(plant, events)).toBe(9)
+
+    const onAdjustInterval = vi.fn()
+    render(
+      <TodayView
+        plants={[plant]}
+        events={events}
+        photoUrls={{}}
+        showStarterBanner={false}
+        onDismissStarterBanner={vi.fn()}
+        onSelectPlant={vi.fn()}
+        onWatered={vi.fn()}
+        onQuickHumid={vi.fn()}
+        onSoilHumid={vi.fn()}
+        onReservoirFilled={vi.fn()}
+        onAdjustInterval={onAdjustInterval}
+      />,
+    )
+
+    const btn = screen.getByRole('button', { name: /Souvent humide/ })
+    fireEvent.click(btn)
+    expect(onAdjustInterval).toHaveBeenCalledWith(plant, 9)
   })
 })

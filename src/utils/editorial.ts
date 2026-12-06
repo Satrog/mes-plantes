@@ -72,3 +72,34 @@ export function summarizeRecentCare(
 
   return { todayCount, last7DaysCount }
 }
+
+/**
+ * If a plant has at least 2 recent `soil_humid` events among its last 3 events
+ * (excluding repotting), suggest gently extending its checkIntervalDays by +2 days.
+ */
+export function getHumidIntervalSuggestion(
+  plant: Pick<import('../types/models').Plant, 'id' | 'checkIntervalDays'>,
+  events: PlantEvent[],
+): number | null {
+  if (!plant.checkIntervalDays || plant.checkIntervalDays >= 365) return null
+
+  const recentCheckEvents = events
+    .filter(
+      (ev) =>
+        ev.plantId === plant.id &&
+        (ev.type === 'watered' ||
+          ev.type === 'soil_humid' ||
+          ev.type === 'reservoir_filled'),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3)
+
+  if (recentCheckEvents.length < 2) return null
+
+  const humidCount = recentCheckEvents.filter(
+    (ev) => ev.type === 'soil_humid',
+  ).length
+  if (humidCount < 2) return null
+
+  return Math.min(365, plant.checkIntervalDays + 2)
+}

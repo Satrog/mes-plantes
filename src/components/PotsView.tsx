@@ -722,8 +722,8 @@ export function PotsView({
               />
               <h3>Liste d’achats vide</h3>
               <p>
-                Ajoutez des pots, cache-pots ou soucoupes avec le statut « À
-                acheter » pour préparer vos courses.
+                Panier léger — tout le nécessaire est déjà là. Ajoutez un pot ou
+                une soucoupe « À acheter » pour préparer vos prochaines courses.
               </p>
             </div>
           ) : (

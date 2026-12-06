@@ -214,6 +214,25 @@ export function App() {
     })
   }
 
+  const handleAdjustInterval = (plant: Plant, suggestedDays: number) => {
+    void app.handleSavePlantForm(
+      {
+        name: plant.name,
+        botanicalName: plant.botanicalName,
+        illustrationKey: plant.illustrationKey ?? null,
+        location: plant.location,
+        lightNeeds: plant.lightNeeds,
+        wateringCriteria: plant.wateringCriteria,
+        wateringMode: plant.wateringMode,
+        checkIntervalDays: suggestedDays,
+        potDiameterCm: plant.potDiameterCm,
+        notes: plant.notes,
+        photoChange: { kind: 'keep' },
+      },
+      plant,
+    )
+  }
+
   const activePlantsList = useMemo(
     () => app.plants.filter((p) => !p.archived),
     [app.plants],
@@ -450,6 +469,7 @@ export function App() {
                 onQuickHumid={handleQuickHumid}
                 onSoilHumid={(plant) => setPostponePlant(plant)}
                 onReservoirFilled={handleReservoirFilled}
+                onAdjustInterval={handleAdjustInterval}
                 onOpenPots={() => setActiveTab('pots')}
               />
             ) : null}

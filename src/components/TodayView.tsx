@@ -22,7 +22,11 @@ import {
   formatShortDate,
   getTodayParis,
 } from '../utils/dates'
-import { getAllClearMessage, summarizeRecentCare } from '../utils/editorial'
+import {
+  getAllClearMessage,
+  getHumidIntervalSuggestion,
+  summarizeRecentCare,
+} from '../utils/editorial'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
 import { QuickTourModal } from './QuickTourModal'
@@ -41,6 +45,7 @@ interface TodayViewProps {
   onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
   onReservoirFilled: (plant: Plant) => void
+  onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
   onOpenPots?: () => void
 }
 
@@ -57,6 +62,7 @@ export function TodayView({
   onQuickHumid,
   onSoilHumid,
   onReservoirFilled,
+  onAdjustInterval,
   onOpenPots,
 }: TodayViewProps) {
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
@@ -213,6 +219,25 @@ export function TodayView({
               'Vérifier l’humidité du terreau au toucher.'}
           </span>
         </div>
+
+        {(() => {
+          const suggestedDays = onAdjustInterval
+            ? getHumidIntervalSuggestion(plant, events)
+            : null
+          if (!suggestedDays) return null
+          return (
+            <button
+              type="button"
+              className="rhythm-nudge-pill"
+              onClick={() => onAdjustInterval?.(plant, suggestedDays)}
+            >
+              <Sparkles size={13} aria-hidden="true" />
+              <span>
+                Souvent humide · espacer à <strong>{suggestedDays} j</strong> ?
+              </span>
+            </button>
+          )
+        })()}
 
         <div className="card-actions">
           <button

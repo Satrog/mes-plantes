@@ -4831,6 +4831,89 @@ textarea:focus-visible {
   }
 }
 
+/* ── V2.2-B · Galerie botanique, Atelier pots & Rythme réel ── */
+.rhythm-nudge-pill {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--amber-border);
+  background: linear-gradient(135deg, var(--amber-soft) 0%, #FFFDF8 100%);
+  color: var(--amber);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: left;
+  transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rhythm-nudge-pill:hover {
+  border-color: var(--honey);
+  background: var(--amber-soft);
+}
+
+.rhythm-nudge-pill:active {
+  transform: scale(0.98);
+}
+
+.botanical-tile {
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+  position: relative;
+  overflow: hidden;
+}
+
+.botanical-tile.state-due {
+  border-top: 3px solid var(--terracotta);
+}
+
+.botanical-tile.state-week {
+  border-top: 3px solid var(--honey);
+}
+
+.botanical-tile.state-calm {
+  border-top: 3px solid var(--leaf);
+}
+
+.botanical-tile-stage {
+  overflow: hidden;
+}
+
+.botanical-tile-stage.state-due {
+  background: radial-gradient(circle at 50% 25%, #FFF8F0 0%, #F9E6DC 65%, #F4EEE4 100%);
+}
+
+.botanical-tile-stage.state-week {
+  background: radial-gradient(circle at 50% 25%, #FFFDF4 0%, #FAF0D7 65%, #F4EFE4 100%);
+}
+
+.botanical-tile-stage.state-calm {
+  background: radial-gradient(circle at 50% 25%, #FAFDFA 0%, #E6F2EB 65%, #F2EFE6 100%);
+}
+
+.botanical-tile-photo,
+.botanical-tile-stage svg {
+  transition: transform 0.25s ease;
+}
+
+@media (hover: hover) {
+  .botanical-tile:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-warm), inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+  }
+
+  .botanical-tile:hover .botanical-tile-photo,
+  .botanical-tile:hover .botanical-tile-stage svg {
+    transform: scale(1.04);
+  }
+}
+
+.repot-status-banner {
+  background-image: radial-gradient(rgba(29, 91, 97, 0.08) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+
 /* Reduced Motion Accessibility */
 @media (prefers-reduced-motion: reduce) {
   *,

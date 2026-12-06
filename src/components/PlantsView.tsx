@@ -249,7 +249,7 @@ export function PlantsView({
                 className="search-pill-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Plante, pièce…"
+                placeholder="Monstera, salon, lumière…"
                 aria-label="Rechercher une plante"
               />
               {searchQuery ? (
@@ -581,8 +581,7 @@ export function PlantsView({
                 minWidth: 160,
               }}
             >
-              Vue compacte groupée par emplacement pour recopier ou organiser
-              votre tableau.
+              Votre mémo par pièce, prêt à copier ou afficher.
             </p>
             <button
               type="button"

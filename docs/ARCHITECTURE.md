@@ -56,7 +56,7 @@ mes-plantes/
 │   │   └── useToast.ts                # Notifications temporisées avec action Annuler
 │   ├── styles/app.css                 # Tokens CSS « Herbier Doux », mobile-first iPhone 12 + breakpoints PC
 │   ├── types/models.ts                # Contrats TypeScript partagés
-│   ├── utils/                         # dates.ts, photos.ts, backup.ts, clipboard.ts, labels.ts, viewHelpers.ts, lightPlacement.ts
+│   ├── utils/                         # dates.ts, photos.ts, backup.ts, clipboard.ts, labels.ts, viewHelpers.ts, lightPlacement.ts, editorial.ts
 │   ├── App.tsx                        # Orchestrateur d'état local-first + Suspense/lazy + prefetch idle
 │   └── main.tsx                       # Montage React + enregistrement Service Worker prod
 ├── firebase.json                      # Config Firestore (eur3) + Auth providers
