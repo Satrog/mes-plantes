@@ -21,6 +21,24 @@ import type {
   PotItem,
   RepottingPlan,
 } from '../types/models'
+import {
+  readCuttings,
+  subscribeCuttings,
+  writeCuttings,
+  type CuttingRecord,
+} from '../utils/cuttingsStorage'
+import {
+  readRoomSpots,
+  subscribeRoomSpots,
+  writeRoomSpots,
+  type RoomSpot,
+} from '../utils/roomsStorage'
+import {
+  readWishlist,
+  subscribeWishlist,
+  writeWishlist,
+  type WishlistSpeciesKey,
+} from '../utils/wishlistStorage'
 
 export type LocalSyncData = CloudSnapshot
 
@@ -90,6 +108,12 @@ export function useCloudSync({
   const pendingCloudSnapshotRef = useRef<CloudSnapshot | null>(null)
   const activeUidRef = useRef<string | null>(null)
   const urlCacheRef = useRef<Map<string, PhotoUrlCacheEntry>>(new Map())
+  const applyingRemoteAuxRef = useRef(false)
+  const receivedRemoteAuxRef = useRef<{
+    rooms: boolean
+    cuttings: boolean
+    wishlist: boolean
+  }>({ rooms: false, cuttings: false, wishlist: false })
 
   const callbacksRef = useRef({
     onApplyCloudPlants,
@@ -261,6 +285,40 @@ export function useCloudSync({
             callbacksRef.current.onApplyCloudStarterBannerDismissed(dismissed)
             void setMetaFlag('starterBannerDismissed', dismissed).catch(() => {})
           },
+          onAuxiliaryState: ({ roomsJson, cuttingsJson, wishlistJson }) => {
+            if (cancelled) return
+            applyingRemoteAuxRef.current = true
+            try {
+              if (roomsJson !== undefined) {
+                receivedRemoteAuxRef.current.rooms = true
+                const current = JSON.stringify(readRoomSpots())
+                if (roomsJson !== current) {
+                  const parsed = JSON.parse(roomsJson) as RoomSpot[]
+                  if (Array.isArray(parsed)) writeRoomSpots(parsed)
+                }
+              }
+              if (cuttingsJson !== undefined) {
+                receivedRemoteAuxRef.current.cuttings = true
+                const current = JSON.stringify(readCuttings())
+                if (cuttingsJson !== current) {
+                  const parsed = JSON.parse(cuttingsJson) as CuttingRecord[]
+                  if (Array.isArray(parsed)) writeCuttings(parsed)
+                }
+              }
+              if (wishlistJson !== undefined) {
+                receivedRemoteAuxRef.current.wishlist = true
+                const current = JSON.stringify(readWishlist())
+                if (wishlistJson !== current) {
+                  const parsed = JSON.parse(wishlistJson) as WishlistSpeciesKey[]
+                  if (Array.isArray(parsed)) writeWishlist(parsed)
+                }
+              }
+            } catch {
+              // Ignore malformed remote JSON
+            } finally {
+              applyingRemoteAuxRef.current = false
+            }
+          },
           onError: (err) => {
             if (cancelled) return
             setSyncState('error')
@@ -281,6 +339,70 @@ export function useCloudSync({
     return () => {
       cancelled = true
       unsubCloud?.()
+    }
+  }, [loading, cloudUser, cloudInitStatus])
+
+  // Mirror local rooms, cuttings & wishlist edits to Firestore when signed in
+  useEffect(() => {
+    if (
+      loading ||
+      !cloudUser ||
+      (cloudInitStatus !== 'created_from_local' &&
+        cloudInitStatus !== 'using_cloud')
+    ) {
+      return
+    }
+    const uid = cloudUser.uid
+    receivedRemoteAuxRef.current = {
+      rooms: false,
+      cuttings: false,
+      wishlist: false,
+    }
+
+    const pushAux = (prefix: 'rooms' | 'cuttings' | 'wishlist', json: string) => {
+      if (applyingRemoteAuxRef.current) return
+      void loadCloudSync()
+        .then((cs) => cs.cloudSaveChunkedMetaJson(uid, prefix, json))
+        .catch(() => {})
+    }
+
+    const unsubRooms = subscribeRoomSpots(() => {
+      pushAux('rooms', JSON.stringify(readRoomSpots()))
+    })
+    const unsubCuttings = subscribeCuttings(() => {
+      pushAux('cuttings', JSON.stringify(readCuttings()))
+    })
+    const unsubWishlist = subscribeWishlist(() => {
+      pushAux('wishlist', JSON.stringify(readWishlist()))
+    })
+
+    // Upload existing local rooms/cuttings/wishlist once if cloud had none yet
+    const seedTimer = window.setTimeout(() => {
+      if (!receivedRemoteAuxRef.current.rooms) {
+        const localRooms = readRoomSpots()
+        if (localRooms.length > 0) {
+          pushAux('rooms', JSON.stringify(localRooms))
+        }
+      }
+      if (!receivedRemoteAuxRef.current.cuttings) {
+        const localCuttings = readCuttings()
+        if (localCuttings.length > 0) {
+          pushAux('cuttings', JSON.stringify(localCuttings))
+        }
+      }
+      if (!receivedRemoteAuxRef.current.wishlist) {
+        const localWishlist = readWishlist()
+        if (localWishlist.length > 0) {
+          pushAux('wishlist', JSON.stringify(localWishlist))
+        }
+      }
+    }, 900)
+
+    return () => {
+      window.clearTimeout(seedTimer)
+      unsubRooms()
+      unsubCuttings()
+      unsubWishlist()
     }
   }, [loading, cloudUser, cloudInitStatus])
 

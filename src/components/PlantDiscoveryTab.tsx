@@ -6,7 +6,7 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react'
-import { memo, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { Plant } from '../types/models'
 import {
   getRecommendedSpecies,
@@ -15,6 +15,7 @@ import {
 } from '../utils/plantDiscovery'
 import {
   readWishlist,
+  subscribeWishlist,
   writeWishlist,
   type WishlistSpeciesKey,
 } from '../utils/wishlistStorage'
@@ -44,6 +45,12 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
   const [wishlist, setWishlist] = useState<WishlistSpeciesKey[]>(() =>
     readWishlist(),
   )
+
+  useEffect(() => {
+    return subscribeWishlist(() => {
+      setWishlist(readWishlist())
+    })
+  }, [])
 
   const allSuggestions = useMemo(
     () => getRecommendedSpecies(plants, 'all', includeOwned),

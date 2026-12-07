@@ -1,6 +1,7 @@
 import {
   CalendarCheck2,
   Cloud,
+  CloudOff,
   Globe2,
   Leaf,
   Moon,
@@ -9,6 +10,7 @@ import {
   Sparkles,
   Sun,
   WifiOff,
+  X,
 } from 'lucide-react'
 import {
   Suspense,
@@ -168,6 +170,18 @@ export function App() {
   const [postponePlant, setPostponePlant] = useState<Plant | null>(null)
   const [editingEvent, setEditingEvent] = useState<PlantEvent | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [diagnosticPlantId, setDiagnosticPlantId] = useState<string | null>(null)
+  const [localSyncBannerDismissed, setLocalSyncBannerDismissed] = useState(() => {
+    if (typeof window === 'undefined') return false
+    try {
+      return (
+        window.localStorage.getItem('mes-plantes:local-sync-banner-dismissed:v1') ===
+        '1'
+      )
+    } catch {
+      return false
+    }
+  })
 
   const { toast, showToast } = useToast()
 
@@ -543,6 +557,28 @@ export function App() {
     [completeRepotting],
   )
 
+  const handleDiagnosePlant = useCallback(
+    (plant: Plant) => {
+      setSelectedPlantId(null)
+      setDiagnosticPlantId(plant.id)
+      setPlantsViewMode('guide')
+      handleSelectTab('plants')
+    },
+    [handleSelectTab],
+  )
+
+  const dismissLocalSyncBanner = useCallback(() => {
+    setLocalSyncBannerDismissed(true)
+    try {
+      window.localStorage.setItem(
+        'mes-plantes:local-sync-banner-dismissed:v1',
+        '1',
+      )
+    } catch {
+      // Ignore storage errors
+    }
+  }, [])
+
   const activePlantsList = useMemo(
     () => app.plants.filter((p) => !p.archived),
     [app.plants],
@@ -758,7 +794,19 @@ export function App() {
                   <Cloud size={13} aria-hidden="true" />
                   {cloudBadgeLabel}
                 </button>
-              ) : null}
+              ) : (
+                <button
+                  type="button"
+                  className="chip chip-due header-cloud-btn"
+                  onPointerDown={() => void loadSettingsModal().catch(() => {})}
+                  onClick={() => setShowSettings(true)}
+                  title="Mode local uniquement — cliquez pour connecter Google et synchroniser vos appareils"
+                  aria-label="Mode local uniquement — activer la synchronisation cloud"
+                >
+                  <CloudOff size={13} aria-hidden="true" />
+                  Local
+                </button>
+              )}
               <button
                 type="button"
                 className="icon-btn theme-toggle-btn"
@@ -804,6 +852,42 @@ export function App() {
           <div className="alert-error">{app.loadError}</div>
         ) : (
           <>
+            {!cloud.isOffline &&
+            !cloud.cloudUser &&
+            !localSyncBannerDismissed ? (
+              <div
+                className="local-sync-banner"
+                role="note"
+                aria-label="Synchronisation multi-appareils"
+              >
+                <div className="local-sync-banner-copy">
+                  <CloudOff size={15} aria-hidden="true" />
+                  <span>
+                    <strong>Mode local :</strong> connectez Google (1 clic) pour
+                    retrouver plantes, pièces, boutures et envies sur téléphone
+                    et ordinateurs.
+                  </span>
+                </div>
+                <div className="local-sync-banner-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setShowSettings(true)}
+                  >
+                    Synchroniser
+                  </button>
+                  <button
+                    type="button"
+                    className="info-banner-close"
+                    onClick={dismissLocalSyncBanner}
+                    aria-label="Masquer le rappel de synchronisation"
+                  >
+                    <X size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
             {cloud.cloudInitStatus === 'conflict' && cloud.conflictSummary ? (
               <section
                 className="alert-warning"
@@ -896,6 +980,7 @@ export function App() {
                     onClearInitialCuttingMother={
                       handleClearInitialCuttingMother
                     }
+                    initialDiagnosticPlantId={diagnosticPlantId}
                     onPromoteCuttingToPlant={handlePromoteCuttingToPlant}
                   />
                 </Suspense>
@@ -1083,6 +1168,7 @@ export function App() {
             }}
             onDuplicatePlant={handleDuplicatePlant}
             onStartCutting={handleStartCutting}
+            onDiagnosePlant={handleDiagnosePlant}
           />
         </Suspense>
       ) : null}

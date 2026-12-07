@@ -1,8 +1,9 @@
-import { Sparkles, Trash2 } from 'lucide-react'
+import { ChevronDown, Sparkles, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
   SPECIES_PRESETS,
   getArtworkKeyForPlant,
+  getCareGuideForPlant,
   type ArtworkKey,
 } from '../data/careGuides'
 import type { Plant, WateringMode } from '../types/models'
@@ -34,6 +35,12 @@ interface PlantFormModalProps {
   existingPhotoUrl: string | null
   onClose: () => void
   onSubmit: (values: PlantFormValues) => Promise<void>
+}
+
+function recommendedIntervalForWaterLevel(waterLevel: 1 | 2 | 3): string {
+  if (waterLevel === 1) return '14'
+  if (waterLevel === 3) return '5'
+  return '7'
 }
 
 function PlantFormContent({
@@ -69,6 +76,13 @@ function PlantFormContent({
   const [photoChange, setPhotoChange] = useState<PlantFormValues['photoChange']>(
     { kind: 'keep' },
   )
+  const [autoFilledFrom, setAutoFilledFrom] = useState<{
+    name: string
+    botanicalName: string
+    lightNeeds: string
+    wateringCriteria: string
+    intervalStr: string
+  } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -86,6 +100,47 @@ function PlantFormContent({
   const handleRemoveLegacyPhoto = () => {
     setPhotoPreview(null)
     setPhotoChange({ kind: 'remove' })
+  }
+
+  const handleSelectPreset = (key: ArtworkKey) => {
+    setIllustrationKey(key)
+    if (plant || key === 'generic') return
+    const preset = SPECIES_PRESETS.find((p) => p.key === key)
+    if (!preset) return
+    const guide = getCareGuideForPlant({
+      id: '',
+      name: preset.label,
+      botanicalName: preset.botanicalHint,
+      illustrationKey: key,
+    })
+    const nextInterval = recommendedIntervalForWaterLevel(guide.waterLevel)
+
+    if (!name.trim() || name === autoFilledFrom?.name) {
+      setName(preset.label)
+    }
+    if (!botanicalName.trim() || botanicalName === autoFilledFrom?.botanicalName) {
+      setBotanicalName(preset.botanicalHint)
+    }
+    if (!lightNeeds.trim() || lightNeeds === autoFilledFrom?.lightNeeds) {
+      setLightNeeds(guide.lightBadge)
+    }
+    if (
+      !wateringCriteria.trim() ||
+      wateringCriteria === autoFilledFrom?.wateringCriteria
+    ) {
+      setWateringCriteria(guide.soilDryCue)
+    }
+    if (!intervalStr.trim() || intervalStr === autoFilledFrom?.intervalStr) {
+      setIntervalStr(nextInterval)
+    }
+
+    setAutoFilledFrom({
+      name: preset.label,
+      botanicalName: preset.botanicalHint,
+      lightNeeds: guide.lightBadge,
+      wateringCriteria: guide.soilDryCue,
+      intervalStr: nextInterval,
+    })
   }
 
   const handleSubmit = async () => {
@@ -225,7 +280,11 @@ function PlantFormContent({
                 size={64}
               />
               <div className="illustration-picker-meta">
-                <span className="field-label">Illustration botanique</span>
+                <span className="field-label">
+                  {plant
+                    ? 'Illustration botanique'
+                    : 'Espèce & illustration (pré-remplit la fiche)'}
+                </span>
                 <span className="field-hint">
                   {illustrationKey === null
                     ? `Détection automatique : ${activePreset?.label ?? 'Autre plante'}`
@@ -271,7 +330,7 @@ function PlantFormContent({
                   className={`illustration-option ${isSelected ? 'active' : ''}`}
                   aria-pressed={isSelected}
                   title={`${preset.label} — ${preset.botanicalHint}`}
-                  onClick={() => setIllustrationKey(preset.key)}
+                  onClick={() => handleSelectPreset(preset.key)}
                 >
                   <BotanicalLeafArtwork kind={preset.key} size={36} />
                   <span className="illustration-option-label">
@@ -281,6 +340,14 @@ function PlantFormContent({
               )
             })}
           </div>
+
+          {autoFilledFrom ? (
+            <p className="form-autofill-hint" role="status">
+              <Sparkles size={13} aria-hidden="true" />
+              Fiche pré-remplie pour <strong>{autoFilledFrom.name}</strong> (tout
+              reste modifiable).
+            </p>
+          ) : null}
         </div>
 
         <label className="field">
@@ -292,18 +359,6 @@ function PlantFormContent({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Ex. Philodendron ‘Brasil’"
-          />
-        </label>
-
-        <label className="field">
-          <span className="field-label">Nom botanique</span>
-          <input
-            type="text"
-            className="input"
-            maxLength={120}
-            value={botanicalName}
-            onChange={(e) => setBotanicalName(e.target.value)}
-            placeholder="Ex. Philodendron hederaceum"
           />
         </label>
 
@@ -338,7 +393,7 @@ function PlantFormContent({
                     aria-pressed={isSelected}
                     onClick={() => {
                       setLocation(spot.name)
-                      if (!lightNeeds.trim()) {
+                      if (!lightNeeds.trim() || lightNeeds === autoFilledFrom?.lightNeeds) {
                         setLightNeeds(
                           spot.distanceNote
                             ? `${meta.label} · ${spot.distanceNote}`
@@ -353,53 +408,6 @@ function PlantFormContent({
               })}
             </div>
           ) : null}
-        </div>
-
-        <label className="field">
-          <span className="field-label">Besoins en lumière</span>
-          <input
-            type="text"
-            className="input"
-            maxLength={120}
-            value={lightNeeds}
-            onChange={(e) => setLightNeeds(e.target.value)}
-            placeholder="Ex. Lumière vive indirecte"
-          />
-        </label>
-
-        <label className="field">
-          <span className="field-label">Critère d’arrosage</span>
-          <textarea
-            className="textarea"
-            maxLength={240}
-            value={wateringCriteria}
-            onChange={(e) => setWateringCriteria(e.target.value)}
-            placeholder="Ex. Arroser quand les 2 à 3 premiers cm sont secs"
-          />
-          <span className="field-hint">
-            Ajustez cette consigne selon la température et l’humidité de votre
-            appartement.
-          </span>
-        </label>
-
-        <div className="field">
-          <span className="field-label">Mode d’arrosage</span>
-          <div className="segmented">
-            <button
-              type="button"
-              className={`segmented-btn ${wateringMode === 'classic' ? 'active' : ''}`}
-              onClick={() => setWateringMode('classic')}
-            >
-              Pot classique
-            </button>
-            <button
-              type="button"
-              className={`segmented-btn ${wateringMode === 'reservoir' ? 'active' : ''}`}
-              onClick={() => setWateringMode('reservoir')}
-            >
-              Pot à réserve
-            </button>
-          </div>
         </div>
 
         <div className="form-grid-2">
@@ -433,16 +441,91 @@ function PlantFormContent({
           </label>
         </div>
 
-        <label className="field">
-          <span className="field-label">Notes d’entretien</span>
-          <textarea
-            className="textarea"
-            maxLength={2000}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Ex. Retirer les fleurs fanées, eau peu calcaire…"
-          />
-        </label>
+        <details
+          className="form-advanced-details"
+          open={Boolean(plant) || undefined}
+        >
+          <summary className="form-advanced-summary">
+            <span>Options avancées (botanique, lumière, arrosage, notes)</span>
+            <ChevronDown
+              size={16}
+              className="form-advanced-chevron"
+              aria-hidden="true"
+            />
+          </summary>
+
+          <div className="form-advanced-body">
+            <label className="field">
+              <span className="field-label">Nom botanique</span>
+              <input
+                type="text"
+                className="input"
+                maxLength={120}
+                value={botanicalName}
+                onChange={(e) => setBotanicalName(e.target.value)}
+                placeholder="Ex. Philodendron hederaceum"
+              />
+            </label>
+
+            <label className="field">
+              <span className="field-label">Besoins en lumière</span>
+              <input
+                type="text"
+                className="input"
+                maxLength={120}
+                value={lightNeeds}
+                onChange={(e) => setLightNeeds(e.target.value)}
+                placeholder="Ex. Lumière vive indirecte"
+              />
+            </label>
+
+            <label className="field">
+              <span className="field-label">Critère d’arrosage</span>
+              <textarea
+                className="textarea"
+                maxLength={240}
+                value={wateringCriteria}
+                onChange={(e) => setWateringCriteria(e.target.value)}
+                placeholder="Ex. Arroser quand les 2 à 3 premiers cm sont secs"
+              />
+              <span className="field-hint">
+                Ajustez cette consigne selon la température et l’humidité de votre
+                appartement.
+              </span>
+            </label>
+
+            <div className="field">
+              <span className="field-label">Mode d’arrosage</span>
+              <div className="segmented">
+                <button
+                  type="button"
+                  className={`segmented-btn ${wateringMode === 'classic' ? 'active' : ''}`}
+                  onClick={() => setWateringMode('classic')}
+                >
+                  Pot classique
+                </button>
+                <button
+                  type="button"
+                  className={`segmented-btn ${wateringMode === 'reservoir' ? 'active' : ''}`}
+                  onClick={() => setWateringMode('reservoir')}
+                >
+                  Pot à réserve
+                </button>
+              </div>
+            </div>
+
+            <label className="field">
+              <span className="field-label">Notes d’entretien</span>
+              <textarea
+                className="textarea"
+                maxLength={2000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Ex. Retirer les fleurs fanées, eau peu calcaire…"
+              />
+            </label>
+          </div>
+        </details>
       </div>
     </BottomSheet>
   )

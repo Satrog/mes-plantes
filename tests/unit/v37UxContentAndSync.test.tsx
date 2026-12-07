@@ -1,0 +1,163 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CareAccordions } from '../../src/components/CareAccordions'
+import { PlantDetailModal } from '../../src/components/PlantDetailModal'
+import { PlantFormModal } from '../../src/components/PlantFormModal'
+import { PlantsView } from '../../src/components/PlantsView'
+import {
+  PESTS_AND_DISEASES,
+  getSpeciesCareHighlights,
+} from '../../src/data/pestsAndDiseases'
+import { parseChunkedMetaJson } from '../../src/firebase/cloudSync'
+import type { Plant } from '../../src/types/models'
+import { writeRoomSpots } from '../../src/utils/roomsStorage'
+
+function makePlant(overrides: Partial<Plant> = {}): Plant {
+  return {
+    id: 'p-1',
+    name: 'Pilea',
+    botanicalName: 'Pilea peperomioides',
+    photoId: null,
+    illustrationKey: 'pilea',
+    location: 'Salon',
+    lightNeeds: 'Lumière douce',
+    wateringCriteria: 'Laisser sécher 2 cm',
+    wateringMode: 'classic',
+    checkIntervalDays: 7,
+    potDiameterCm: 14,
+    notes: '',
+    nextCheckDate: '2026-06-10',
+    lastWateredDate: '2026-06-03',
+    lastReservoirFillDate: null,
+    lastCheckedDate: '2026-06-03',
+    archived: false,
+    createdAt: '2026-01-01T10:00:00Z',
+    updatedAt: '2026-06-03T10:00:00Z',
+    ...overrides,
+  }
+}
+
+describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pièce', () => {
+  afterEach(() => {
+    cleanup()
+    window.localStorage.clear()
+  })
+
+  it('reconstruit correctement un JSON découpé en chunks Firestore meta', () => {
+    const payload = JSON.stringify([{ id: 'r1', name: 'Salon', lightSource: 'window_sunny' }])
+    const map = new Map<string, unknown>([
+      ['rooms_count', 2],
+      ['rooms_0', payload.slice(0, 20)],
+      ['rooms_1', payload.slice(20)],
+    ])
+    expect(parseChunkedMetaJson(map, 'rooms')).toBe(payload)
+    expect(parseChunkedMetaJson(new Map(), 'rooms')).toBeUndefined()
+  })
+
+  it('pré-remplit automatiquement la fiche lors du choix d’une espèce dans PlantFormModal', () => {
+    render(
+      <PlantFormModal
+        open
+        plant={null}
+        existingPhotoUrl={null}
+        onClose={vi.fn()}
+        onSubmit={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Pilea/i }))
+
+    expect((screen.getByLabelText('Nom courant *') as HTMLInputElement).value).toBe(
+      'Pilea',
+    )
+    expect(
+      (screen.getByLabelText('Nom botanique') as HTMLInputElement).value,
+    ).toContain('Pilea')
+    expect(
+      (screen.getByLabelText('Rappel vérif. (jours)') as HTMLInputElement).value,
+    ).toBe('7')
+    expect(screen.getByText(/Fiche pré-remplie pour/i)).toBeTruthy()
+  })
+
+  it('affiche les actions secondaires séparées et l’encart Substrat/Engrais/Vigilances dans PlantDetailModal', () => {
+    const onDiagnose = vi.fn()
+    const pilea = makePlant()
+
+    expect(getSpeciesCareHighlights('pilea').substrateMix).toContain('perlite')
+
+    render(
+      <PlantDetailModal
+        plant={pilea}
+        photoUrl={null}
+        events={[]}
+        onClose={vi.fn()}
+        onEdit={vi.fn()}
+        onToggleArchive={vi.fn()}
+        onWatered={vi.fn()}
+        onQuickHumid={vi.fn()}
+        onSoilHumid={vi.fn()}
+        onReservoirFilled={vi.fn()}
+        onEditEvent={vi.fn()}
+        onAddManualEvent={vi.fn()}
+        onDiagnosePlant={onDiagnose}
+        onStartCutting={vi.fn()}
+        onDuplicatePlant={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Un souci \? Diagnostic/i }),
+    )
+    expect(onDiagnose).toHaveBeenCalledWith(pilea)
+
+    fireEvent.click(screen.getByRole('tab', { name: /Fiche d’entretien/i }))
+    expect(screen.getByText(/Substrat conseillé/i)).toBeTruthy()
+    expect(screen.getByText(/Points de vigilance/i)).toBeTruthy()
+  })
+
+  it('affiche et filtre les 8 fiches maladies & nuisibles dans CareAccordions', () => {
+    expect(PESTS_AND_DISEASES).toHaveLength(8)
+    const pilea = makePlant()
+
+    render(
+      <CareAccordions plants={[pilea]} initialDiagnosticPlantId={pilea.id} />,
+    )
+
+    expect(screen.getByText(/Cochenilles farineuses/i)).toBeTruthy()
+    expect(screen.getByText(/Moucherons de terreau/i)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /^Maladies$/i }))
+    expect(screen.getByText(/Oïdium/i)).toBeTruthy()
+    expect(screen.queryByText(/Cochenilles farineuses/i)).toBeNull()
+  })
+
+  it('regroupe les plantes par pièce avec badge lumière dans PlantsView (mode Par pièce)', () => {
+    writeRoomSpots([
+      {
+        id: 'spot-1',
+        name: 'Salon',
+        lightSource: 'grow_lamp',
+        distanceNote: 'Lampe LED 10 h/j',
+      },
+    ])
+
+    render(
+      <PlantsView
+        plants={[
+          makePlant({ id: 'p-1', name: 'Pilea', location: 'Salon' }),
+          makePlant({ id: 'p-2', name: 'Plante ZZ', location: 'Chambre' }),
+        ]}
+        today="2026-06-05"
+        photoUrls={{}}
+        onSelectPlant={vi.fn()}
+        onAddPlant={vi.fn()}
+        onNotify={vi.fn()}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Affichage par pièce/i }))
+    expect(screen.getByRole('heading', { name: 'Salon' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Chambre' })).toBeTruthy()
+    expect(screen.getByText(/Lampe LED · Lampe LED 10 h\/j/i)).toBeTruthy()
+  })
+})

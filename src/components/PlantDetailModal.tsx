@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
+  Clock,
   CopyPlus,
   Droplets,
   GlassWater,
@@ -15,6 +16,7 @@ import {
   ShieldAlert,
   Sparkles,
   Sprout,
+  Stethoscope,
   Thermometer,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -22,6 +24,7 @@ import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
 } from '../data/careGuides'
+import { getSpeciesCareHighlights } from '../data/pestsAndDiseases'
 import { getOriginForArtwork } from '../data/plantOrigins'
 import type { Plant, PlantEvent, RepottingPlan } from '../types/models'
 import {
@@ -59,6 +62,7 @@ interface PlantDetailModalProps {
   onOpenPots?: () => void
   onDuplicatePlant?: (plant: Plant) => void
   onStartCutting?: (plant: Plant) => void
+  onDiagnosePlant?: (plant: Plant) => void
 }
 
 function eventTypeLabel(type: PlantEvent['type']): string {
@@ -92,6 +96,7 @@ interface PlantDetailContentProps {
   onOpenPots?: () => void
   onDuplicatePlant?: (plant: Plant) => void
   onStartCutting?: (plant: Plant) => void
+  onDiagnosePlant?: (plant: Plant) => void
 }
 
 function PlantDetailContent({
@@ -109,6 +114,7 @@ function PlantDetailContent({
   onOpenPots,
   onDuplicatePlant,
   onStartCutting,
+  onDiagnosePlant,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
   const [showGuideDetails, setShowGuideDetails] = useState(false)
@@ -279,7 +285,10 @@ function PlantDetailContent({
           ) : null}
 
           {!plant.archived ? (
-            <div className="card-actions" style={{ marginTop: 0 }}>
+            <div
+              className={`card-actions ${onQuickHumid ? 'card-actions-compact' : ''}`}
+              style={{ marginTop: 0 }}
+            >
               <button
                 type="button"
                 className="btn btn-primary"
@@ -289,14 +298,25 @@ function PlantDetailContent({
                 Arrosée
               </button>
               {onQuickHumid ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => onQuickHumid(plant)}
-                >
-                  <Sprout size={16} aria-hidden="true" />
-                  Humide +2 j
-                </button>
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => onQuickHumid(plant)}
+                  >
+                    <Sprout size={16} aria-hidden="true" />
+                    Humide +2 j
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-icon-compact"
+                    onClick={() => onSoilHumid(plant)}
+                    aria-label="Terreau humide · autre délai"
+                    title="Terreau humide · autre délai"
+                  >
+                    <Clock size={16} aria-hidden="true" />
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"
@@ -315,39 +335,6 @@ function PlantDetailContent({
                 >
                   <GlassWater size={16} aria-hidden="true" />
                   Réserve remplie
-                </button>
-              ) : null}
-              {onStartCutting || onDuplicatePlant ? (
-                <div className="detail-multi-actions card-actions-full">
-                  {onStartCutting ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => onStartCutting(plant)}
-                    >
-                      <Scissors size={14} aria-hidden="true" />
-                      Bouturer
-                    </button>
-                  ) : null}
-                  {onDuplicatePlant ? (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => onDuplicatePlant(plant)}
-                    >
-                      <CopyPlus size={14} aria-hidden="true" />
-                      Ajouter un autre exemplaire
-                    </button>
-                  ) : null}
-                </div>
-              ) : null}
-              {onQuickHumid ? (
-                <button
-                  type="button"
-                  className="btn-inline-subtle card-actions-full"
-                  onClick={() => onSoilHumid(plant)}
-                >
-                  Terreau humide · autre délai
                 </button>
               ) : null}
             </div>
@@ -403,6 +390,50 @@ function PlantDetailContent({
               </div>
             ) : null}
           </div>
+
+          {!plant.archived &&
+          (onDiagnosePlant || onStartCutting || onDuplicatePlant) ? (
+            <div
+              className="detail-secondary-actions"
+              aria-label="Actions sur cette plante"
+            >
+              <span className="detail-secondary-label">
+                Actions sur cette plante
+              </span>
+              <div className="detail-multi-actions">
+                {onDiagnosePlant ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onDiagnosePlant(plant)}
+                  >
+                    <Stethoscope size={14} aria-hidden="true" />
+                    Un souci ? Diagnostic
+                  </button>
+                ) : null}
+                {onStartCutting ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onStartCutting(plant)}
+                  >
+                    <Scissors size={14} aria-hidden="true" />
+                    Bouturer
+                  </button>
+                ) : null}
+                {onDuplicatePlant ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => onDuplicatePlant(plant)}
+                  >
+                    <CopyPlus size={14} aria-hidden="true" />
+                    Ajouter un autre exemplaire
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
 
           <div className="section-block">
             <div className="section-header">
@@ -535,6 +566,44 @@ function PlantDetailContent({
         /* Interactive 10-second Quick Gauges + Collapsible Editorial Details */
         <div className="form-stack" style={{ gap: 14 }}>
           <PlantQuickGauges plant={plant} variant="full" />
+
+          {(() => {
+            const highlights = getSpeciesCareHighlights(artwork)
+            return (
+              <div
+                className="care-highlights-card"
+                aria-label="Substrat, engrais et points de vigilance"
+              >
+                <div className="care-highlight-row">
+                  <span className="care-highlight-label">Substrat conseillé</span>
+                  <span className="care-highlight-value">
+                    {highlights.substrateMix}
+                  </span>
+                </div>
+                <div className="care-highlight-row">
+                  <span className="care-highlight-label">Engrais</span>
+                  <span className="care-highlight-value">
+                    {highlights.fertilizerWindow} ·{' '}
+                    <span className="care-highlight-muted">
+                      {highlights.winterNote}
+                    </span>
+                  </span>
+                </div>
+                <div className="care-highlight-row">
+                  <span className="care-highlight-label">
+                    Points de vigilance
+                  </span>
+                  <div className="care-watchout-pills">
+                    {highlights.watchOuts.map((item) => (
+                      <span key={item} className="chip chip-due">
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
 
           <button
             type="button"
@@ -693,6 +762,7 @@ export function PlantDetailModal({
   onOpenPots,
   onDuplicatePlant,
   onStartCutting,
+  onDiagnosePlant,
 }: PlantDetailModalProps) {
   return (
     <BottomSheet
@@ -749,6 +819,7 @@ export function PlantDetailModal({
           onOpenPots={onOpenPots}
           onDuplicatePlant={onDuplicatePlant}
           onStartCutting={onStartCutting}
+          onDiagnosePlant={onDiagnosePlant}
         />
       ) : null}
     </BottomSheet>

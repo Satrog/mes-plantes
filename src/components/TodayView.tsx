@@ -239,7 +239,9 @@ export const TodayView = memo(function TodayView({
           )
         })()}
 
-        <div className="card-actions">
+        <div
+          className={`card-actions ${onQuickHumid ? 'card-actions-compact' : ''}`}
+        >
           <button
             type="button"
             className="btn btn-primary"
@@ -253,15 +255,26 @@ export const TodayView = memo(function TodayView({
           </button>
 
           {onQuickHumid ? (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => onQuickHumid(plant)}
-              title="Terreau encore humide : reporter directement de 2 jours"
-            >
-              <Sprout size={16} aria-hidden="true" />
-              Humide +2 j
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => onQuickHumid(plant)}
+                title="Terreau encore humide : reporter directement de 2 jours"
+              >
+                <Sprout size={16} aria-hidden="true" />
+                Humide +2 j
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-icon-compact"
+                onClick={() => onSoilHumid(plant)}
+                aria-label="Terreau encore humide · autre délai"
+                title="Terreau encore humide · autre délai"
+              >
+                <Clock size={16} aria-hidden="true" />
+              </button>
+            </>
           ) : (
             <button
               type="button"
@@ -284,17 +297,6 @@ export const TodayView = memo(function TodayView({
             >
               <GlassWater size={16} aria-hidden="true" />
               Réserve remplie
-            </button>
-          ) : null}
-
-          {onQuickHumid ? (
-            <button
-              type="button"
-              className="btn-inline-subtle card-actions-full"
-              onClick={() => onSoilHumid(plant)}
-            >
-              <Clock size={14} aria-hidden="true" />
-              Terreau encore humide · autre délai
             </button>
           ) : null}
         </div>

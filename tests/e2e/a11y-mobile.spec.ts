@@ -410,7 +410,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     // 1. Aujourd’hui : JungleHero CTA, Humide +2 j, bouton subtil autre délai, Tour hebdo, CommitActivityWidget
     await assertMinHeight(page.locator('.jungle-hero-cta').first())
     await assertMinHeight(page.getByRole('button', { name: 'Humide +2 j' }).first())
-    await assertMinHeight(page.locator('.btn-inline-subtle').first())
+    await assertMinHeight(page.locator('.btn-icon-compact').first())
     await assertMinHeight(page.getByRole('button', { name: /Tour hebdo/i }))
 
     // Déclencher Humide +2 j (1 tap) et un rappel > 7 j pour vérifier .rhythm-later-toggle

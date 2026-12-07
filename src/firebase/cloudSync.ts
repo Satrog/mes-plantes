@@ -449,6 +449,11 @@ export function subscribeToCloudData(
     onRepottings: (plans: RepottingPlan[]) => void
     onPhotos: (photos: PhotoRecord[]) => void
     onStarterBannerDismissed?: (dismissed: boolean) => void
+    onAuxiliaryState?: (aux: {
+      roomsJson?: string
+      cuttingsJson?: string
+      wishlistJson?: string
+    }) => void
     onError: (err: Error) => void
   },
 ): Unsubscribe {
@@ -558,10 +563,31 @@ export function subscribeToCloudData(
 
   unsubs.push(
     onSnapshot(
-      userDoc(uid, 'meta', 'starterBannerDismissed'),
+      userCol(uid, 'meta'),
       (snap) => {
-        if (snap.exists()) {
-          handlers.onStarterBannerDismissed?.(Boolean(snap.data()?.value))
+        const metaMap = new Map<string, unknown>()
+        for (const d of snap.docs) {
+          const data = d.data() as { key?: string; value?: unknown }
+          metaMap.set(d.id, data?.value)
+        }
+        if (metaMap.has('starterBannerDismissed')) {
+          handlers.onStarterBannerDismissed?.(
+            Boolean(metaMap.get('starterBannerDismissed')),
+          )
+        }
+        const roomsJson = parseChunkedMetaJson(metaMap, 'rooms')
+        const cuttingsJson = parseChunkedMetaJson(metaMap, 'cuttings')
+        const wishlistJson = parseChunkedMetaJson(metaMap, 'wishlist')
+        if (
+          roomsJson !== undefined ||
+          cuttingsJson !== undefined ||
+          wishlistJson !== undefined
+        ) {
+          handlers.onAuxiliaryState?.({
+            roomsJson,
+            cuttingsJson,
+            wishlistJson,
+          })
         }
       },
       handlers.onError,
@@ -571,6 +597,51 @@ export function subscribeToCloudData(
   return () => {
     for (const unsub of unsubs) unsub()
   }
+}
+
+const META_CHUNK_SIZE = 440
+
+export function parseChunkedMetaJson(
+  metaMap: Map<string, unknown>,
+  prefix: string,
+): string | undefined {
+  const countRaw = metaMap.get(`${prefix}_count`)
+  if (typeof countRaw !== 'number' || !Number.isInteger(countRaw) || countRaw < 0) {
+    return undefined
+  }
+  if (countRaw === 0) return '[]'
+  const parts: string[] = []
+  for (let i = 0; i < countRaw; i += 1) {
+    const chunk = metaMap.get(`${prefix}_${i}`)
+    if (typeof chunk !== 'string') return undefined
+    parts.push(chunk)
+  }
+  return parts.join('')
+}
+
+export async function cloudSaveChunkedMetaJson(
+  uid: string,
+  prefix: string,
+  jsonString: string,
+): Promise<void> {
+  const chunks: string[] = []
+  for (let i = 0; i < jsonString.length; i += META_CHUNK_SIZE) {
+    chunks.push(jsonString.slice(i, i + META_CHUNK_SIZE))
+  }
+  const batch = writeBatch(firestoreDb)
+  const countKey = `${prefix}_count`
+  batch.set(userDoc(uid, 'meta', countKey), {
+    key: countKey,
+    value: chunks.length,
+  })
+  chunks.forEach((chunk, index) => {
+    const chunkKey = `${prefix}_${index}`
+    batch.set(userDoc(uid, 'meta', chunkKey), {
+      key: chunkKey,
+      value: chunk,
+    })
+  })
+  await batch.commit()
 }
 
 export async function cloudSetMetaFlag(

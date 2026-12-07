@@ -24,6 +24,7 @@ import type { Plant } from '../types/models'
 
 interface InteractiveSosDiagnosticProps {
   lockedPlant?: Plant
+  initialPlantId?: string | null
   plants?: Plant[]
   onSoilHumid?: (plant: Plant) => void
 }
@@ -49,13 +50,16 @@ function renderSymptomIcon(id: SosSymptomId) {
 
 export function InteractiveSosDiagnostic({
   lockedPlant,
+  initialPlantId = null,
   plants = [],
   onSoilHumid,
 }: InteractiveSosDiagnosticProps) {
   const [selectedSymptomId, setSelectedSymptomId] =
     useState<SosSymptomId | null>(null)
   const [soilState, setSoilState] = useState<SoilState | null>(null)
-  const [pickedPlantId, setPickedPlantId] = useState<string | null>(null)
+  const [pickedPlantId, setPickedPlantId] = useState<string | null>(
+    initialPlantId,
+  )
 
   const selectablePlants = plants.filter((p) => !p.archived)
   const activePlant =

@@ -291,4 +291,52 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     )
     expect(overflow).toBeLessThanOrEqual(0)
   })
+
+  test('@tier1 @v3 affiche le statut Local, pré-remplit une plante en 1 tap, regroupe Par pièce et ouvre le diagnostic maladies depuis une fiche', async ({
+    page,
+  }) => {
+    await page.setViewportSize(MOBILE_390)
+    await gotoApp(page)
+
+    // 1. Pastille Local visible dans le header + bandeau Mode local
+    await expect(
+      page.getByRole('button', {
+        name: /Mode local uniquement — activer la synchronisation cloud/i,
+      }),
+    ).toBeVisible()
+    await expect(page.getByText(/Mode local :/i)).toBeVisible()
+
+    // 2. Ajout express 100 % SVG avec pré-remplissage par espèce
+    await navigateToTab(page, 'plants')
+    await page.getByRole('button', { name: /^Ajouter$/i }).click()
+    const addDialog = page.getByRole('dialog', { name: /Ajouter une plante/i })
+    await addDialog.getByRole('button', { name: /Pilea/i }).click()
+    await expect(addDialog.getByLabel('Nom courant *')).toHaveValue('Pilea')
+    await addDialog.getByRole('button', { name: 'Enregistrer' }).click()
+    await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
+
+    // 3. Bascule Par pièce dans l'Herbier
+    await page.getByRole('button', { name: /Affichage par pièce/i }).click()
+    await expect(page.locator('.herbier-room-group').first()).toBeVisible()
+
+    // 4. Ouvrir une fiche → Fiche d'entretien (Substrat/Vigilances) → Un souci ? Diagnostic → 8 maladies
+    await page.getByRole('button', { name: /Pilea/ }).first().click()
+    const detail = page.getByRole('dialog', { name: 'Pilea' })
+    await detail.getByRole('tab', { name: /Fiche d’entretien/i }).click()
+    await expect(detail.getByText(/Substrat conseillé/i)).toBeVisible()
+    await detail.getByRole('tab', { name: /Suivi & historique/i }).click()
+    await detail
+      .getByRole('button', { name: /Un souci \? Diagnostic/i })
+      .click()
+
+    await expect(
+      page.getByText(/Fiches maladies & nuisibles/i),
+    ).toBeVisible()
+    await expect(page.getByText(/Cochenilles farineuses/i)).toBeVisible()
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+  })
 })

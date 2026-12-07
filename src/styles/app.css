@@ -6289,3 +6289,303 @@ html:not([data-theme='light']) .tour-dot-btn.active {
 }
 
 
+
+/* ==========================================================================
+   V3.7 — Local Sync Banner, Compact Actions, Express Form, Pests & Rooms View
+   ========================================================================== */
+
+.local-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--amber-soft);
+  border: 1px solid rgba(196, 134, 46, 0.28);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.local-sync-banner-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.local-sync-banner-copy svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--amber-ink);
+}
+
+.local-sync-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.card-actions.card-actions-compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+
+.btn-icon-compact {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detail-secondary-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.detail-secondary-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.care-highlights-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.care-highlight-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.care-highlight-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.care-highlight-value {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.care-highlight-muted {
+  color: var(--text-muted);
+}
+
+.care-watchout-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.form-autofill-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.form-advanced-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  overflow: hidden;
+}
+
+.form-advanced-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.form-advanced-summary::-webkit-details-marker {
+  display: none;
+}
+
+.form-advanced-chevron {
+  transition: transform 0.2s ease;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.form-advanced-details[open] .form-advanced-chevron {
+  transform: rotate(180deg);
+}
+
+.form-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 14px 14px;
+}
+
+.pests-library-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pests-library-head {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pests-library-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pests-library-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.pests-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pests-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .pests-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pest-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.pest-card.is-highlighted {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px rgba(47, 111, 78, 0.16);
+}
+
+.pest-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pest-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.pest-card-signs,
+.pest-repeat-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.pest-protocol-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.herbier-rooms-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.herbier-room-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.herbier-room-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.herbier-room-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+}
+
+.herbier-room-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+}
