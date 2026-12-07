@@ -8,7 +8,10 @@ import {
   PESTS_AND_DISEASES,
   getSpeciesCareHighlights,
 } from '../../src/data/pestsAndDiseases'
-import { parseChunkedMetaJson } from '../../src/firebase/cloudSync'
+import {
+  parseChunkedMetaJson,
+  toCloudPlantPayload,
+} from '../../src/firebase/cloudSync'
 import type { Plant } from '../../src/types/models'
 import { writeRoomSpots } from '../../src/utils/roomsStorage'
 
@@ -41,6 +44,12 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
   afterEach(() => {
     cleanup()
     window.localStorage.clear()
+  })
+
+  it('omet illustrationKey dans toCloudPlantPayload pour éviter les erreurs de droits Firestore à la fusion', () => {
+    const payload = toCloudPlantPayload(makePlant({ illustrationKey: 'pilea' }))
+    expect('illustrationKey' in payload).toBe(false)
+    expect(payload.name).toBe('Pilea')
   })
 
   it('reconstruit correctement un JSON découpé en chunks Firestore meta', () => {

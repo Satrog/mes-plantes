@@ -90,6 +90,25 @@ function stripUndefined<T extends object>(obj: T): Record<string, unknown> {
   return out
 }
 
+/**
+ * Sanitizes a Plant document before writing to Firestore so it always passes
+ * the deployed strict `firestore.rules` allowlist (including deployments prior
+ * to `illustrationKey` being added to `hasOnlyAllowedFields`).
+ */
+export function toCloudPlantPayload(plant: Plant): Record<string, unknown> {
+  const { illustrationKey: _omitted, ...rest } = plant
+  void _omitted
+  return stripUndefined({
+    ...rest,
+    name: (rest.name || 'Plante').slice(0, 120),
+    botanicalName: (rest.botanicalName ?? '').slice(0, 160),
+    location: (rest.location ?? '').slice(0, 160),
+    lightNeeds: (rest.lightNeeds ?? '').slice(0, 300),
+    wateringCriteria: (rest.wateringCriteria ?? '').slice(0, 500),
+    notes: (rest.notes ?? '').slice(0, 2000),
+  })
+}
+
 export function observeAuth(callback: (user: User | null) => void): Unsubscribe {
   void getRedirectResult(firebaseAuth).catch(() => {
     // Redirect errors are handled when user initiates sign-in again
@@ -207,7 +226,7 @@ async function buildSnapshotSetOps(
       plant,
       existingCreatedAtByCol?.plants?.get(plant.id),
     )
-    const payload = stripUndefined(normalizedPlant)
+    const payload = toCloudPlantPayload(normalizedPlant)
     idsByCollection.plants.add(plant.id)
     ops.push({
       op: (b) => b.set(userDoc(uid, 'plants', plant.id), payload),
@@ -661,7 +680,7 @@ export async function cloudSetStarterBannerDismissed(
 
 // Single-record cloud mirrors
 export async function cloudSavePlant(uid: string, plant: Plant): Promise<void> {
-  await setDoc(userDoc(uid, 'plants', plant.id), stripUndefined(plant))
+  await setDoc(userDoc(uid, 'plants', plant.id), toCloudPlantPayload(plant))
 }
 
 export async function cloudSaveEvent(
@@ -684,7 +703,7 @@ export async function cloudSavePlantAndEvent(
   event: PlantEvent,
 ): Promise<void> {
   const batch = writeBatch(firestoreDb)
-  batch.set(userDoc(uid, 'plants', plant.id), stripUndefined(plant))
+  batch.set(userDoc(uid, 'plants', plant.id), toCloudPlantPayload(plant))
   batch.set(userDoc(uid, 'events', event.id), stripUndefined(event))
   await batch.commit()
 }
@@ -695,7 +714,10 @@ export async function cloudUndoPlantAndEvent(
   addedEventId: string,
 ): Promise<void> {
   const batch = writeBatch(firestoreDb)
-  batch.set(userDoc(uid, 'plants', plantBefore.id), stripUndefined(plantBefore))
+  batch.set(
+    userDoc(uid, 'plants', plantBefore.id),
+    toCloudPlantPayload(plantBefore),
+  )
   batch.delete(userDoc(uid, 'events', addedEventId))
   await batch.commit()
 }
@@ -768,7 +790,7 @@ export async function cloudCompleteRepotting(
     estimatedBytes: estimateDocBytes(repottingPayload),
   })
 
-  const plantPayload = stripUndefined(params.plant)
+  const plantPayload = toCloudPlantPayload(params.plant)
   ops.push({
     op: (b) => b.set(userDoc(uid, 'plants', params.plant.id), plantPayload),
     estimatedBytes: estimateDocBytes(plantPayload),
