@@ -1169,6 +1169,7 @@ export function App() {
             onDuplicatePlant={handleDuplicatePlant}
             onStartCutting={handleStartCutting}
             onDiagnosePlant={handleDiagnosePlant}
+            onAdjustInterval={handleAdjustInterval}
           />
         </Suspense>
       ) : null}

@@ -19,7 +19,7 @@ import {
   Stethoscope,
   Thermometer,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
@@ -33,6 +33,14 @@ import {
   formatRelativePast,
   getTodayParis,
 } from '../utils/dates'
+import {
+  AMBIENT_TEMP_OPTIONS,
+  getSeasonalWateringAdvice,
+  readAmbientTempPreset,
+  subscribeAmbientTempPreset,
+  writeAmbientTempPreset,
+  type AmbientTempPreset,
+} from '../utils/seasonalWatering'
 import {
   BotanicalLeafArtwork,
   CareSpotIllustration,
@@ -63,6 +71,7 @@ interface PlantDetailModalProps {
   onDuplicatePlant?: (plant: Plant) => void
   onStartCutting?: (plant: Plant) => void
   onDiagnosePlant?: (plant: Plant) => void
+  onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
 }
 
 function eventTypeLabel(type: PlantEvent['type']): string {
@@ -97,6 +106,7 @@ interface PlantDetailContentProps {
   onDuplicatePlant?: (plant: Plant) => void
   onStartCutting?: (plant: Plant) => void
   onDiagnosePlant?: (plant: Plant) => void
+  onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
 }
 
 function PlantDetailContent({
@@ -115,6 +125,7 @@ function PlantDetailContent({
   onDuplicatePlant,
   onStartCutting,
   onDiagnosePlant,
+  onAdjustInterval,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
   const [showGuideDetails, setShowGuideDetails] = useState(false)
@@ -124,11 +135,21 @@ function PlantDetailContent({
   const [manualNote, setManualNote] = useState('')
   const [manualError, setManualError] = useState<string | null>(null)
   const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
+  const [ambientPreset, setAmbientPreset] = useState<AmbientTempPreset>(() =>
+    readAmbientTempPreset(),
+  )
+
+  useEffect(() => {
+    return subscribeAmbientTempPreset(() => {
+      setAmbientPreset(readAmbientTempPreset())
+    })
+  }, [])
 
   const today = getTodayParis()
   const status = formatNextCheckLabel(plant.nextCheckDate, today)
   const artwork = getArtworkKeyForPlant(plant)
   const guide = getCareGuideForPlant(plant)
+  const seasonalAdvice = getSeasonalWateringAdvice(plant, today, ambientPreset)
   const showPhoto = Boolean(photoUrl && failedPhotoUrl !== photoUrl)
 
   const plantEvents = [...events]
@@ -361,6 +382,10 @@ function PlantDetailContent({
                 {plant.checkIntervalDays != null
                   ? `Tous les ${plant.checkIntervalDays} j`
                   : 'À définir au contrôle'}
+                <span className="detail-seasonal-sub">
+                  {seasonalAdvice.season.label} ({seasonalAdvice.ambient.shortLabel})
+                  {' : '}~{seasonalAdvice.recommendedDays} j conseillé
+                </span>
               </div>
             </div>
             <div className="detail-cell">
@@ -567,6 +592,68 @@ function PlantDetailContent({
         <div className="form-stack" style={{ gap: 14 }}>
           <PlantQuickGauges plant={plant} variant="full" />
 
+          <div
+            className="seasonal-watering-card"
+            aria-label="Arrosage adapté à la saison et à la température à Paris"
+          >
+            <div className="seasonal-watering-head">
+              <div>
+                <span className="care-highlight-label">
+                  <Thermometer size={12} aria-hidden="true" />{' '}
+                  {seasonalAdvice.season.label} ({seasonalAdvice.season.monthsLabel})
+                </span>
+                <p className="seasonal-watering-rythm">
+                  Rythme conseillé :{' '}
+                  <strong>tous les ~{seasonalAdvice.recommendedDays} j</strong>
+                  {plant.checkIntervalDays != null
+                    ? ` (réglage actuel : ${plant.checkIntervalDays} j)`
+                    : ''}
+                </p>
+              </div>
+              {onAdjustInterval && seasonalAdvice.shouldSuggestAdjust ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() =>
+                    onAdjustInterval(plant, seasonalAdvice.recommendedDays)
+                  }
+                >
+                  Appliquer ({seasonalAdvice.recommendedDays} j)
+                </button>
+              ) : null}
+            </div>
+
+            <div
+              className="paris-climate-pills"
+              role="group"
+              aria-label="Température ambiante de votre appartement"
+            >
+              {AMBIENT_TEMP_OPTIONS.map((opt) => {
+                const active = opt.key === ambientPreset
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`choice-chip ${active ? 'active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setAmbientPreset(opt.key)
+                      writeAmbientTempPreset(opt.key)
+                    }}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                )
+              })}
+            </div>
+
+            <p className="seasonal-watering-tip">{seasonalAdvice.parisTip}</p>
+            <p className="seasonal-watering-water">
+              <Droplets size={13} aria-hidden="true" />
+              <span>{seasonalAdvice.waterQualityTip}</span>
+            </p>
+          </div>
+
           {(() => {
             const highlights = getSpeciesCareHighlights(artwork)
             return (
@@ -763,6 +850,7 @@ export function PlantDetailModal({
   onDuplicatePlant,
   onStartCutting,
   onDiagnosePlant,
+  onAdjustInterval,
 }: PlantDetailModalProps) {
   return (
     <BottomSheet
@@ -820,6 +908,7 @@ export function PlantDetailModal({
           onDuplicatePlant={onDuplicatePlant}
           onStartCutting={onStartCutting}
           onDiagnosePlant={onDiagnosePlant}
+          onAdjustInterval={onAdjustInterval}
         />
       ) : null}
     </BottomSheet>

@@ -9,6 +9,7 @@ import {
   MapPin,
   Sparkles,
   Sprout,
+  Thermometer,
   X,
   Zap,
 } from 'lucide-react'
@@ -27,6 +28,15 @@ import {
   getHumidIntervalSuggestion,
   summarizeRecentCare,
 } from '../utils/editorial'
+import {
+  AMBIENT_TEMP_OPTIONS,
+  getAmbientTempMeta,
+  getParisSeason,
+  readAmbientTempPreset,
+  subscribeAmbientTempPreset,
+  writeAmbientTempPreset,
+  type AmbientTempPreset,
+} from '../utils/seasonalWatering'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
 import { QuickTourModal } from './QuickTourModal'
@@ -77,7 +87,16 @@ export const TodayView = memo(function TodayView({
   const [tourOpen, setTourOpen] = useState(false)
   const [guideTourOpen, setGuideTourOpen] = useState(false)
   const [vacationOpen, setVacationOpen] = useState(false)
+  const [ambientPreset, setAmbientPreset] = useState<AmbientTempPreset>(() =>
+    readAmbientTempPreset(),
+  )
   const pulseTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return subscribeAmbientTempPreset(() => {
+      setAmbientPreset(readAmbientTempPreset())
+    })
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -440,6 +459,61 @@ export const TodayView = memo(function TodayView({
           ) : null}
         </section>
       ) : null}
+
+      {(() => {
+        const parisSeason = getParisSeason(today)
+        const ambientMeta = getAmbientTempMeta(ambientPreset)
+        return (
+          <details
+            className="paris-climate-bar"
+            aria-label="Saison à Paris et température ambiante"
+          >
+            <summary className="paris-climate-summary">
+              <span className="paris-climate-summary-main">
+                <Thermometer size={14} aria-hidden="true" />
+                <strong>{parisSeason.label}</strong>
+                <span className="paris-climate-sep">·</span>
+                <span>{ambientMeta.shortLabel}</span>
+              </span>
+              <span className="paris-climate-toggle">
+                Ajuster
+                <ChevronDown
+                  size={14}
+                  className="paris-climate-chevron"
+                  aria-hidden="true"
+                />
+              </span>
+            </summary>
+            <div className="paris-climate-body">
+              <p className="paris-climate-tip">{parisSeason.summary}</p>
+              <div
+                className="paris-climate-pills"
+                role="group"
+                aria-label="Température ambiante de votre appartement"
+              >
+                {AMBIENT_TEMP_OPTIONS.map((opt) => {
+                  const active = opt.key === ambientPreset
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      className={`choice-chip ${active ? 'active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setAmbientPreset(opt.key)
+                        writeAmbientTempPreset(opt.key)
+                      }}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="paris-climate-sub">{ambientMeta.hint}</p>
+            </div>
+          </details>
+        )
+      })()}
 
       {showStarterBanner ? (
         <div className="info-banner" role="note">

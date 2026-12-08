@@ -6589,3 +6589,152 @@ html:not([data-theme='light']) .tour-dot-btn.active {
   font-weight: 700;
   color: var(--text);
 }
+
+/* ==========================================================================
+   V3.9 — Arrosage saisonnier & température ambiante (Paris)
+   ========================================================================== */
+
+.paris-climate-bar {
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.paris-climate-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 13px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+  list-style: none;
+}
+
+.paris-climate-summary::-webkit-details-marker {
+  display: none;
+}
+
+.paris-climate-summary-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.paris-climate-summary-main svg {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.paris-climate-sep {
+  color: var(--text-muted);
+}
+
+.paris-climate-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.paris-climate-chevron {
+  transition: transform 0.2s ease;
+}
+
+.paris-climate-bar[open] .paris-climate-chevron {
+  transform: rotate(180deg);
+}
+
+.paris-climate-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 13px 13px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.paris-climate-tip {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.paris-climate-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.paris-climate-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.detail-seasonal-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.seasonal-watering-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--green-soft);
+  border: 1px solid rgba(47, 111, 78, 0.24);
+}
+
+.seasonal-watering-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.seasonal-watering-rythm {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.seasonal-watering-tip {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.seasonal-watering-water {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.seasonal-watering-water svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--teal);
+}

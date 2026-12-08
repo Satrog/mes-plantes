@@ -831,3 +831,9 @@ html[data-theme='dark'] .pest-card.is-highlighted {
   border-color: rgba(110, 209, 154, 0.65);
   box-shadow: 0 0 0 1px rgba(110, 209, 154, 0.22);
 }
+
+/* V3.9 — Seasonal watering Paris dark overrides */
+html[data-theme='dark'] .seasonal-watering-card {
+  background: rgba(82, 179, 126, 0.12);
+  border-color: rgba(110, 209, 154, 0.28);
+}
