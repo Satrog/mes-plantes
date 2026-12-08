@@ -1,9 +1,7 @@
-import type { ArtworkKey } from '../types/models'
-
 const WISHLIST_STORAGE_KEY = 'mes-plantes:wishlist:v1'
 const WISHLIST_EVENT_NAME = 'mes-plantes:wishlist-changed'
 
-export type WishlistSpeciesKey = Exclude<ArtworkKey, 'generic'>
+export type WishlistSpeciesKey = string
 
 export function readWishlist(): WishlistSpeciesKey[] {
   if (typeof window === 'undefined') return []
@@ -14,7 +12,7 @@ export function readWishlist(): WishlistSpeciesKey[] {
     if (!Array.isArray(parsed)) return []
     return parsed.filter(
       (item): item is WishlistSpeciesKey =>
-        typeof item === 'string' && item !== 'generic',
+        typeof item === 'string' && item.trim().length > 0 && item !== 'generic',
     )
   } catch {
     return []

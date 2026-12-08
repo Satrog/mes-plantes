@@ -1,18 +1,37 @@
 import {
   CARE_GUIDES,
-  SPECIES_PRESETS,
   getArtworkKeyForPlant,
   type CareGuide,
 } from '../data/careGuides'
-import { getOriginForArtwork, type PlantOriginProfile } from '../data/plantOrigins'
+import {
+  INDOOR_PLANT_CATALOG,
+  type IndoorCatalogEntry,
+  type IndoorPlantStyle,
+} from '../data/indoorCatalog'
+import {
+  getOriginForArtwork,
+  type PlantOriginProfile,
+} from '../data/plantOrigins'
 import type { ArtworkKey, Plant } from '../types/models'
 
-export type DiscoveryFilter = 'all' | 'easy' | 'low_light' | 'pet_friendly'
+export type DiscoveryFilter =
+  | 'all'
+  | 'easy'
+  | 'low_light'
+  | 'pet_friendly'
+  | 'retombante'
+  | 'graphique'
+  | 'structurante'
+  | 'succulente'
+  | 'fleurie'
 
 export interface PlantSuggestion {
-  key: Exclude<ArtworkKey, 'generic'>
+  key: string
+  artworkKey: Exclude<ArtworkKey, 'generic'>
   label: string
   botanicalName: string
+  style: IndoorPlantStyle
+  checkIntervalDays: number
   guide: CareGuide
   origin: PlantOriginProfile
   reason: string
@@ -23,95 +42,136 @@ export interface PlantSuggestion {
 const SUGGESTIONS_CACHE_LIMIT = 96
 const suggestionsCache = new Map<string, PlantSuggestion[]>()
 
+function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+}
+
+function countOwnedForEntry(
+  entry: IndoorCatalogEntry,
+  normalizedPlants: { text: string; artwork: ArtworkKey }[],
+): number {
+  let count = 0
+  const normalizedKeywords = entry.matchKeywords.map(normalizeText)
+  const isBaseArtworkEntry = entry.id === entry.artworkKey
+
+  for (const p of normalizedPlants) {
+    const keywordMatch = normalizedKeywords.some(
+      (kw) => kw.length >= 2 && p.text.includes(kw),
+    )
+    if (keywordMatch) {
+      count += 1
+    } else if (isBaseArtworkEntry && p.artwork === entry.artworkKey) {
+      count += 1
+    }
+  }
+  return count
+}
+
 export function getRecommendedSpecies(
   activePlants: Plant[],
   filter: DiscoveryFilter = 'all',
   includeOwned = false,
 ): PlantSuggestion[] {
-  const ownedCounts = new Map<ArtworkKey, number>()
+  const normalizedPlants: { text: string; artwork: ArtworkKey }[] = []
   let hasLowLightOwned = false
   let hasPetFriendlyOwned = false
 
   for (const p of activePlants) {
     if (p.archived) continue
-    const key = getArtworkKeyForPlant(p)
-    ownedCounts.set(key, (ownedCounts.get(key) ?? 0) + 1)
-    if (key !== 'generic') {
-      const ownedGuide = CARE_GUIDES[key]
+    const artwork = getArtworkKeyForPlant(p)
+    const text = normalizeText(`${p.name} ${p.botanicalName}`)
+    normalizedPlants.push({ text, artwork })
+    if (artwork !== 'generic') {
+      const ownedGuide = CARE_GUIDES[artwork]
       if (ownedGuide?.lightLevel === 1) hasLowLightOwned = true
       if (ownedGuide?.petFriendly) hasPetFriendlyOwned = true
     }
   }
 
-  const signature = Array.from(ownedCounts.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, count]) => `${k}:${count}`)
-    .join(',')
+  const signature = normalizedPlants
+    .map((p) => `${p.artwork}:${p.text}`)
+    .sort()
+    .join('|')
   const cacheKey = `${filter}|${includeOwned ? '1' : '0'}|${signature}`
   const cached = suggestionsCache.get(cacheKey)
   if (cached) return cached
 
   const suggestions: PlantSuggestion[] = []
 
-  for (const preset of SPECIES_PRESETS) {
-    if (preset.key === 'generic') continue
-    const ownedCount = ownedCounts.get(preset.key) ?? 0
+  for (const entry of INDOOR_PLANT_CATALOG) {
+    const ownedCount = countOwnedForEntry(entry, normalizedPlants)
     if (!includeOwned && ownedCount > 0) continue
 
-    const guide = CARE_GUIDES[preset.key]
-    if (!guide) continue
-    const origin = getOriginForArtwork(preset.key)
+    if (filter === 'easy' && entry.level !== 'Débutant') continue
+    if (filter === 'low_light' && entry.lightLevel > 1) continue
+    if (filter === 'pet_friendly' && !entry.petFriendly) continue
+    if (
+      (filter === 'retombante' ||
+        filter === 'graphique' ||
+        filter === 'structurante' ||
+        filter === 'succulente' ||
+        filter === 'fleurie') &&
+      entry.style !== filter
+    ) {
+      continue
+    }
 
-    if (filter === 'easy' && guide.level !== 'Débutant') continue
-    if (filter === 'low_light' && guide.lightLevel > 1) continue
-    if (filter === 'pet_friendly' && !guide.petFriendly) continue
+    const baseGuide = CARE_GUIDES[entry.artworkKey]
+    const guide: CareGuide = {
+      ...baseGuide,
+      artwork: entry.artworkKey,
+      level: entry.level,
+      lightLevel: entry.lightLevel,
+      lightBadge: entry.lightBadge,
+      waterLevel: entry.waterLevel,
+      wateringPace: entry.wateringPace,
+      soilDryCue: entry.soilDryCue,
+      petFriendly: entry.petFriendly,
+    }
+
+    const baseOrigin = getOriginForArtwork(entry.artworkKey)
+    const origin: PlantOriginProfile = {
+      ...baseOrigin,
+      regionTag: entry.regionTag,
+      vibeTag: entry.vibeTag,
+    }
 
     let score = 50
-    let reason = `Originaire de ${origin.regionTag} · ${guide.lightBadge}.`
+    let reason = entry.pitch
 
     if (ownedCount > 0) {
-      score -= 15
+      score -= 18
       reason = `Vous en avez déjà ${ownedCount} dans votre herbier — pratique pour ajouter un autre exemplaire dans une autre pièce.`
     } else {
-      if (guide.level === 'Débutant') {
-        score += 18
-        reason =
-          'Facile à vivre et indulgente — idéale pour étoffer votre herbier sans stress.'
-      }
-      if (guide.petFriendly && hasPetFriendlyOwned) {
-        score += 14
-        reason =
-          '100 % Pet-friendly, parfaite pour compléter votre intérieur sans risque.'
-      }
-      if (guide.lightLevel === 1 && hasLowLightOwned) {
-        score += 12
-        reason =
-          'Tolère très bien la mi-ombre — parfaite pour un coin plus calme.'
-      } else if (guide.lightLevel === 2) {
-        score += 10
-        if (guide.level === 'Débutant') {
-          reason =
-            'S’épanouit en lumière indirecte et demande peu d’entretien.'
-        }
-      }
-      if (guide.waterLevel === 1) {
-        score += 8
-        reason =
-          'Très peu gourmande en eau : supporte facilement les oublis.'
-      }
+      if (entry.level === 'Débutant') score += 16
+      if (entry.petFriendly && hasPetFriendlyOwned) score += 12
+      if (entry.lightLevel === 1 && hasLowLightOwned) score += 10
+      else if (entry.lightLevel === 2) score += 8
+      if (entry.waterLevel === 1) score += 6
       if (
-        preset.key === 'pothos' ||
-        preset.key === 'monstera' ||
-        preset.key === 'pilea'
+        entry.id === 'pothos' ||
+        entry.id === 'monstera' ||
+        entry.id === 'pilea' ||
+        entry.id === 'sansevieria' ||
+        entry.id === 'scindapsus-pictus' ||
+        entry.id === 'chlorophytum' ||
+        entry.id === 'strelitzia-nicolai'
       ) {
         score += 9
       }
     }
 
     suggestions.push({
-      key: preset.key,
-      label: preset.label,
-      botanicalName: preset.botanicalHint,
+      key: entry.id,
+      artworkKey: entry.artworkKey,
+      label: entry.label,
+      botanicalName: entry.botanicalName,
+      style: entry.style,
+      checkIntervalDays: entry.checkIntervalDays,
       guide,
       origin,
       reason,

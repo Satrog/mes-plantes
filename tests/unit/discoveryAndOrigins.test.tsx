@@ -112,4 +112,22 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
     )
     expect(onSelectPlant).toHaveBeenCalledWith(zz)
   })
+
+  it('propose un large catalogue de plantes d’intérieur filtrable par style et recherche', () => {
+    const all = getRecommendedSpecies([], 'all', true)
+    expect(all.length).toBeGreaterThanOrEqual(55)
+
+    render(<PlantDiscoveryTab plants={[]} onQuickAddSuggestion={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retombantes' }))
+    expect(screen.getByText('Chaîne de cœurs')).toBeTruthy()
+    expect(screen.queryByText('Oiseau de paradis (Strelitzia)')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pour vous' }))
+    fireEvent.change(
+      screen.getByLabelText(/Rechercher une plante d’intérieur/i),
+      { target: { value: 'Sansevieria' } },
+    )
+    expect(screen.getByText(/Sansevieria \(Langue de belle-mère\)/i)).toBeTruthy()
+  })
 })

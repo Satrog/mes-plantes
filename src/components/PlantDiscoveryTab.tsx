@@ -3,10 +3,13 @@ import {
   Heart,
   PawPrint,
   Plus,
+  Search,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react'
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { INDOOR_PLANT_CATALOG } from '../data/indoorCatalog'
 import type { Plant } from '../types/models'
 import {
   getRecommendedSpecies,
@@ -33,13 +36,28 @@ const DISCOVERY_FILTERS: { key: DiscoveryFilter; label: string }[] = [
   { key: 'easy', label: 'Faciles' },
   { key: 'low_light', label: 'Peu de lumière' },
   { key: 'pet_friendly', label: 'Pet-friendly' },
+  { key: 'retombante', label: 'Retombantes' },
+  { key: 'graphique', label: 'Graphiques' },
+  { key: 'structurante', label: 'Grandes' },
+  { key: 'succulente', label: 'Succulentes' },
+  { key: 'fleurie', label: 'Fleuries & fougères' },
 ]
+
+function normalizeSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+}
 
 export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
   plants,
   onQuickAddSuggestion,
 }: PlantDiscoveryTabProps) {
   const [filter, setFilter] = useState<DiscoveryTabFilter>('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const deferredSearch = useDeferredValue(searchQuery)
   const [includeOwned, setIncludeOwned] = useState(false)
   const [addingKey, setAddingKey] = useState<string | null>(null)
   const [wishlist, setWishlist] = useState<WishlistSpeciesKey[]>(() =>
@@ -65,11 +83,20 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
   )
 
   const suggestions = useMemo(() => {
-    if (filter === 'wishlist') {
-      return allSuggestions.filter((item) => wishlistSet.has(item.key))
-    }
-    return getRecommendedSpecies(plants, filter, includeOwned)
-  }, [allSuggestions, plants, filter, wishlistSet, includeOwned])
+    const base =
+      filter === 'wishlist'
+        ? allSuggestions.filter((item) => wishlistSet.has(item.key))
+        : getRecommendedSpecies(plants, filter, includeOwned)
+
+    const q = normalizeSearch(deferredSearch)
+    if (!q) return base
+    return base.filter((item) => {
+      const haystack = normalizeSearch(
+        `${item.label} ${item.botanicalName} ${item.origin.vibeTag} ${item.origin.regionTag} ${item.reason}`,
+      )
+      return haystack.includes(q)
+    })
+  }, [allSuggestions, plants, filter, wishlistSet, includeOwned, deferredSearch])
 
   const toggleWishlist = (key: WishlistSpeciesKey) => {
     setWishlist((prev) => {
@@ -109,12 +136,37 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
         <div>
           <h2 id="discovery-heading" className="discovery-hero-title">
             Plantes qui pourraient vous plaire
+            <span className="count-pill" style={{ marginLeft: 8 }}>
+              {suggestions.length}
+            </span>
           </h2>
           <p className="discovery-hero-sub">
-            Sélectionnées pour compléter votre herbier actuel. Marquez vos coups
-            de cœur en envies ou ajoutez-les en 1 tap.
+            Catalogue de {INDOOR_PLANT_CATALOG.length} plantes 100 % d’intérieur.
+            Marquez vos coups de cœur en envies ou ajoutez-les en 1 tap.
           </p>
         </div>
+      </div>
+
+      <div className="search-wrap" style={{ marginBottom: 4 }}>
+        <Search size={16} className="search-icon" aria-hidden="true" />
+        <input
+          type="search"
+          className="input search-input"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Rechercher parmi les plantes d’intérieur (nom, style, origine)…"
+          aria-label="Rechercher une plante d’intérieur à découvrir"
+        />
+        {searchQuery ? (
+          <button
+            type="button"
+            className="search-clear"
+            onClick={() => setSearchQuery('')}
+            aria-label="Effacer la recherche"
+          >
+            <X size={15} aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
 
       <div
@@ -164,12 +216,16 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           <h3>
             {filter === 'wishlist'
               ? 'Votre liste d’envies est vide'
-              : 'Vous avez déjà toutes ces espèces !'}
+              : searchQuery.trim()
+                ? 'Aucune plante d’intérieur ne correspond'
+                : 'Vous avez déjà toutes ces espèces !'}
           </h3>
           <p>
             {filter === 'wishlist'
               ? 'Touchez le cœur sur une plante qui vous tente pour la garder de côté jusqu’à votre prochaine visite en jardinerie.'
-              : 'Activez « Inclure mes espèces » pour ajouter un nouvel exemplaire ou essayez un autre filtre.'}
+              : searchQuery.trim()
+                ? 'Essayez un autre mot-clé ou activez « Inclure mes espèces ».'
+                : 'Activez « Inclure mes espèces » pour ajouter un nouvel exemplaire ou essayez un autre filtre.'}
           </p>
         </div>
       ) : (
@@ -181,7 +237,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
               <article key={item.key} className="card discovery-card">
                 <div className="discovery-card-top">
                   <div className="discovery-art" aria-hidden="true">
-                    <BotanicalLeafArtwork kind={item.key} size={62} />
+                    <BotanicalLeafArtwork kind={item.artworkKey} size={62} />
                   </div>
                   <div className="discovery-titles">
                     <div className="discovery-name-row">
