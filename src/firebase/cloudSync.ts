@@ -96,8 +96,9 @@ function stripUndefined<T extends object>(obj: T): Record<string, unknown> {
  * to `illustrationKey` being added to `hasOnlyAllowedFields`).
  */
 export function toCloudPlantPayload(plant: Plant): Record<string, unknown> {
-  const { illustrationKey: _omitted, ...rest } = plant
-  void _omitted
+  const { illustrationKey: _omittedIll, nickname: _omittedNick, ...rest } = plant
+  void _omittedIll
+  void _omittedNick
   return stripUndefined({
     ...rest,
     name: (rest.name || 'Plante').slice(0, 120),
@@ -472,6 +473,7 @@ export function subscribeToCloudData(
       roomsJson?: string
       cuttingsJson?: string
       wishlistJson?: string
+      nicknamesJson?: string
     }) => void
     onError: (err: Error) => void
   },
@@ -597,15 +599,18 @@ export function subscribeToCloudData(
         const roomsJson = parseChunkedMetaJson(metaMap, 'rooms')
         const cuttingsJson = parseChunkedMetaJson(metaMap, 'cuttings')
         const wishlistJson = parseChunkedMetaJson(metaMap, 'wishlist')
+        const nicknamesJson = parseChunkedMetaJson(metaMap, 'nicknames')
         if (
           roomsJson !== undefined ||
           cuttingsJson !== undefined ||
-          wishlistJson !== undefined
+          wishlistJson !== undefined ||
+          nicknamesJson !== undefined
         ) {
           handlers.onAuxiliaryState?.({
             roomsJson,
             cuttingsJson,
             wishlistJson,
+            nicknamesJson,
           })
         }
       },

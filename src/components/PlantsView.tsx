@@ -31,6 +31,7 @@ import {
   formatRecapNextCheck,
   getTodayParis,
 } from '../utils/dates'
+import { getPlantNickname } from '../utils/nicknamesStorage'
 import {
   getLightSourceMeta,
   readRoomSpots,
@@ -226,6 +227,7 @@ export const PlantsView = memo(function PlantsView({
       const guide = getCareGuideForPlant(plant)
       const haystack = [
         plant.name,
+        getPlantNickname(plant),
         plant.botanicalName,
         plant.location,
         plant.lightNeeds,
@@ -590,6 +592,11 @@ export const PlantsView = memo(function PlantsView({
                       />
                     </div>
                     <div className="botanical-tile-name">{plant.name}</div>
+                    {getPlantNickname(plant) ? (
+                      <div className="botanical-tile-nickname">
+                        « {getPlantNickname(plant)} »
+                      </div>
+                    ) : null}
                     {plant.botanicalName ? (
                       <div className="botanical-tile-latin">
                         {plant.botanicalName}

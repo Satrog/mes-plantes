@@ -32,6 +32,7 @@ export type WateringMode = 'classic' | 'reservoir'
 export interface Plant {
   id: string
   name: string
+  nickname?: string
   botanicalName: string
   photoId: string | null
   illustrationKey?: ArtworkKey | null

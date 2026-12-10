@@ -22,6 +22,7 @@ import {
 } from '../db/storage'
 import type { CloudInitStatus } from '../firebase/cloudSync'
 import { loadCloudSync, type CloudSyncModule } from '../firebase/lazyCloudSync'
+import { setPlantNickname } from '../utils/nicknamesStorage'
 
 function makeLazyCloudFn<K extends keyof CloudSyncModule>(
   key: K,
@@ -355,9 +356,11 @@ export function usePlantsApp({
         }
 
         if (editingPlant) {
+          const trimmedNickname = (values.nickname ?? '').trim()
           const updated: Plant = {
             ...editingPlant,
             name: values.name,
+            nickname: trimmedNickname || undefined,
             botanicalName: values.botanicalName,
             illustrationKey: values.illustrationKey,
             location: values.location,
@@ -371,15 +374,18 @@ export function usePlantsApp({
             updatedAt: nowIso,
           }
           await savePlant(updated)
+          setPlantNickname(updated.id, trimmedNickname)
           setPlants((prev) =>
             prev.map((p) => (p.id === updated.id ? updated : p)),
           )
           mirrorCloud((uid) => cloudSavePlant(uid, updated))
           showToast(`Fiche « ${updated.name} » mise à jour.`)
         } else {
+          const trimmedNickname = (values.nickname ?? '').trim()
           const created: Plant = {
             id: createId('plant'),
             name: values.name,
+            ...(trimmedNickname ? { nickname: trimmedNickname } : {}),
             botanicalName: values.botanicalName,
             photoId: nextPhotoId,
             illustrationKey: values.illustrationKey,
@@ -399,6 +405,7 @@ export function usePlantsApp({
             updatedAt: nowIso,
           }
           await savePlant(created)
+          setPlantNickname(created.id, trimmedNickname)
           setPlants((prev) => [...prev, created])
           mirrorCloud((uid) => cloudSavePlant(uid, created))
           showToast(`Plante « ${created.name} » ajoutée.`)

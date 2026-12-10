@@ -302,9 +302,15 @@ export function parseAndValidateBackup(rawText: string): ValidatedBackup {
     const illustrationKey = parseIllustrationKey(item.illustrationKey, trimmedName)
 
     const mode = item.wateringMode === 'reservoir' ? 'reservoir' : 'classic'
+    const rawNickname = optionalStringMax(
+      item.nickname,
+      80,
+      `Surnom trop long pour « ${trimmedName} » (max 80).`,
+    )
     const plant: Plant = {
       id,
       name: trimmedName,
+      ...(rawNickname ? { nickname: rawNickname } : {}),
       botanicalName: optionalStringMax(
         item.botanicalName,
         120,

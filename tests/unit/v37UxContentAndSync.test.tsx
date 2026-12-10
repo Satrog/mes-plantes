@@ -174,4 +174,64 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     expect(screen.getByRole('heading', { name: 'Chambre' })).toBeTruthy()
     expect(screen.getByText(/Lampe LED · Lampe LED 10 h\/j/i)).toBeTruthy()
   })
+
+  it('permet de saisir et afficher le surnom et le nom botanique tout en protégeant la synchro Firestore', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    render(
+      <PlantFormModal
+        open
+        plant={null}
+        existingPhotoUrl={null}
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+      />,
+    )
+
+    fireEvent.change(screen.getByLabelText(/Nom courant/i), {
+      target: { value: 'Monstera' },
+    })
+    fireEvent.change(screen.getByLabelText(/Surnom/i), {
+      target: { value: 'Grosse Bertha' },
+    })
+    fireEvent.change(screen.getByLabelText(/Nom botanique/i), {
+      target: { value: 'Monstera deliciosa' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Monstera',
+        nickname: 'Grosse Bertha',
+        botanicalName: 'Monstera deliciosa',
+      }),
+    )
+
+    const plantWithNickname = makePlant({
+      name: 'Monstera',
+      nickname: 'Grosse Bertha',
+      botanicalName: 'Monstera deliciosa',
+    })
+    const payload = toCloudPlantPayload(plantWithNickname)
+    expect('nickname' in payload).toBe(false)
+    expect(payload.botanicalName).toBe('Monstera deliciosa')
+
+    cleanup()
+    render(
+      <PlantDetailModal
+        plant={plantWithNickname}
+        photoUrl={null}
+        events={[]}
+        onClose={vi.fn()}
+        onEdit={vi.fn()}
+        onToggleArchive={vi.fn()}
+        onWatered={vi.fn()}
+        onSoilHumid={vi.fn()}
+        onEditEvent={vi.fn()}
+        onAddManualEvent={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('« Grosse Bertha »')).toBeTruthy()
+    expect(screen.getByText('Grosse Bertha')).toBeTruthy()
+    expect(screen.getAllByText('Monstera deliciosa').length).toBeGreaterThanOrEqual(2)
+  })
 })

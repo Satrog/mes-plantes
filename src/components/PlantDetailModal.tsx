@@ -27,6 +27,7 @@ import {
   formatRelativePast,
   getTodayParis,
 } from '../utils/dates'
+import { getPlantNickname } from '../utils/nicknamesStorage'
 import {
   AMBIENT_TEMP_OPTIONS,
   getSeasonalWateringAdvice,
@@ -188,7 +189,14 @@ function PlantDetailContent({
           )}
         </div>
         <div className="plant-info">
-          <h3 className="plant-detail-name">{plant.name}</h3>
+          <div className="plant-detail-name-row">
+            <h3 className="plant-detail-name">{plant.name}</h3>
+            {getPlantNickname(plant) ? (
+              <span className="plant-nickname-pill">
+                « {getPlantNickname(plant)} »
+              </span>
+            ) : null}
+          </div>
           {plant.botanicalName ? (
             <p className="plant-botanical" style={{ marginTop: 0 }}>
               {plant.botanicalName}
@@ -314,6 +322,18 @@ function PlantDetailContent({
           ) : null}
 
           <div className="detail-grid">
+            <div className="detail-cell">
+              <div className="detail-cell-label">Surnom</div>
+              <div className="detail-cell-value">
+                {getPlantNickname(plant) || 'Aucun surnom'}
+              </div>
+            </div>
+            <div className="detail-cell">
+              <div className="detail-cell-label">Nom botanique</div>
+              <div className="detail-cell-value detail-cell-latin">
+                {plant.botanicalName || 'Non renseigné'}
+              </div>
+            </div>
             <div className="detail-cell">
               <div className="detail-cell-label">Emplacement</div>
               <div className="detail-cell-value">

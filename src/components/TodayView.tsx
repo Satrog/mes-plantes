@@ -22,6 +22,7 @@ import {
   getHumidIntervalSuggestion,
   summarizeRecentCare,
 } from '../utils/editorial'
+import { getPlantNickname } from '../utils/nicknamesStorage'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
 import { WeekStrip } from './WeekStrip'
@@ -169,6 +170,11 @@ export const TodayView = memo(function TodayView({
             <div className="plant-info">
               <div className="plant-name-row">
                 <h3 className="plant-name">{plant.name}</h3>
+                {getPlantNickname(plant) ? (
+                  <span className="plant-nickname-pill">
+                    « {getPlantNickname(plant)} »
+                  </span>
+                ) : null}
               </div>
 
               <div className="meta-row">
@@ -257,6 +263,7 @@ export const TodayView = memo(function TodayView({
     const shortDate = plant.nextCheckDate
       ? formatShortDate(plant.nextCheckDate)
       : null
+    const nickname = getPlantNickname(plant)
 
     return (
       <button
@@ -272,7 +279,10 @@ export const TodayView = memo(function TodayView({
           size={44}
         />
         <span className="upcoming-row-main">
-          <span className="upcoming-row-name">{plant.name}</span>
+          <span className="upcoming-row-name">
+            {plant.name}
+            {nickname ? ` · « ${nickname} »` : ''}
+          </span>
           <span className="upcoming-row-meta">
             {plant.location ? (
               <span className="upcoming-row-location">

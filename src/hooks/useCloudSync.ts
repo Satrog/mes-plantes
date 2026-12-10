@@ -28,6 +28,12 @@ import {
   type CuttingRecord,
 } from '../utils/cuttingsStorage'
 import {
+  readNicknames,
+  subscribeNicknames,
+  writeNicknames,
+  type PlantNicknamesMap,
+} from '../utils/nicknamesStorage'
+import {
   readRoomSpots,
   subscribeRoomSpots,
   writeRoomSpots,
@@ -113,7 +119,8 @@ export function useCloudSync({
     rooms: boolean
     cuttings: boolean
     wishlist: boolean
-  }>({ rooms: false, cuttings: false, wishlist: false })
+    nicknames: boolean
+  }>({ rooms: false, cuttings: false, wishlist: false, nicknames: false })
 
   const callbacksRef = useRef({
     onApplyCloudPlants,
@@ -285,7 +292,12 @@ export function useCloudSync({
             callbacksRef.current.onApplyCloudStarterBannerDismissed(dismissed)
             void setMetaFlag('starterBannerDismissed', dismissed).catch(() => {})
           },
-          onAuxiliaryState: ({ roomsJson, cuttingsJson, wishlistJson }) => {
+          onAuxiliaryState: ({
+            roomsJson,
+            cuttingsJson,
+            wishlistJson,
+            nicknamesJson,
+          }) => {
             if (cancelled) return
             applyingRemoteAuxRef.current = true
             try {
@@ -311,6 +323,16 @@ export function useCloudSync({
                 if (wishlistJson !== current) {
                   const parsed = JSON.parse(wishlistJson) as WishlistSpeciesKey[]
                   if (Array.isArray(parsed)) writeWishlist(parsed)
+                }
+              }
+              if (nicknamesJson !== undefined) {
+                receivedRemoteAuxRef.current.nicknames = true
+                const current = JSON.stringify(readNicknames())
+                if (nicknamesJson !== current) {
+                  const parsed = JSON.parse(nicknamesJson) as PlantNicknamesMap
+                  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    writeNicknames(parsed)
+                  }
                 }
               }
             } catch {
@@ -342,7 +364,7 @@ export function useCloudSync({
     }
   }, [loading, cloudUser, cloudInitStatus])
 
-  // Mirror local rooms, cuttings & wishlist edits to Firestore when signed in
+  // Mirror local rooms, cuttings, wishlist & nicknames edits to Firestore when signed in
   useEffect(() => {
     if (
       loading ||
@@ -357,9 +379,13 @@ export function useCloudSync({
       rooms: false,
       cuttings: false,
       wishlist: false,
+      nicknames: false,
     }
 
-    const pushAux = (prefix: 'rooms' | 'cuttings' | 'wishlist', json: string) => {
+    const pushAux = (
+      prefix: 'rooms' | 'cuttings' | 'wishlist' | 'nicknames',
+      json: string,
+    ) => {
       if (applyingRemoteAuxRef.current) return
       void loadCloudSync()
         .then((cs) => cs.cloudSaveChunkedMetaJson(uid, prefix, json))
@@ -375,8 +401,11 @@ export function useCloudSync({
     const unsubWishlist = subscribeWishlist(() => {
       pushAux('wishlist', JSON.stringify(readWishlist()))
     })
+    const unsubNicknames = subscribeNicknames(() => {
+      pushAux('nicknames', JSON.stringify(readNicknames()))
+    })
 
-    // Upload existing local rooms/cuttings/wishlist once if cloud had none yet
+    // Upload existing local rooms/cuttings/wishlist/nicknames once if cloud had none yet
     const seedTimer = window.setTimeout(() => {
       if (!receivedRemoteAuxRef.current.rooms) {
         const localRooms = readRoomSpots()
@@ -396,6 +425,12 @@ export function useCloudSync({
           pushAux('wishlist', JSON.stringify(localWishlist))
         }
       }
+      if (!receivedRemoteAuxRef.current.nicknames) {
+        const localNicknames = readNicknames()
+        if (Object.keys(localNicknames).length > 0) {
+          pushAux('nicknames', JSON.stringify(localNicknames))
+        }
+      }
     }, 900)
 
     return () => {
@@ -403,6 +438,7 @@ export function useCloudSync({
       unsubRooms()
       unsubCuttings()
       unsubWishlist()
+      unsubNicknames()
     }
   }, [loading, cloudUser, cloudInitStatus])
 

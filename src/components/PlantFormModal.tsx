@@ -7,6 +7,7 @@ import {
   type ArtworkKey,
 } from '../data/careGuides'
 import type { Plant, WateringMode } from '../types/models'
+import { getPlantNickname } from '../utils/nicknamesStorage'
 import { getLightSourceMeta, readRoomSpots } from '../utils/roomsStorage'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
@@ -14,6 +15,7 @@ import { PlantAvatar } from './PlantAvatar'
 
 export interface PlantFormValues {
   name: string
+  nickname?: string
   botanicalName: string
   illustrationKey: ArtworkKey | null
   location: string
@@ -51,6 +53,9 @@ function PlantFormContent({
 }: Omit<PlantFormModalProps, 'open'>) {
   const [roomSpots] = useState(() => readRoomSpots())
   const [name, setName] = useState(plant?.name ?? '')
+  const [nickname, setNickname] = useState(
+    plant ? getPlantNickname(plant) : '',
+  )
   const [botanicalName, setBotanicalName] = useState(plant?.botanicalName ?? '')
   const [illustrationKey, setIllustrationKey] = useState<ArtworkKey | null>(
     plant?.illustrationKey ?? null,
@@ -154,6 +159,12 @@ function PlantFormContent({
       return
     }
 
+    const trimmedNickname = nickname.trim()
+    if (trimmedNickname.length > 80) {
+      setError('Le surnom ne doit pas dépasser 80 caractères.')
+      return
+    }
+
     const trimmedBotanical = botanicalName.trim()
     if (trimmedBotanical.length > 120) {
       setError('Le nom botanique ne doit pas dépasser 120 caractères.')
@@ -225,6 +236,7 @@ function PlantFormContent({
     try {
       await onSubmit({
         name: trimmedName,
+        nickname: trimmedNickname,
         botanicalName: trimmedBotanical,
         illustrationKey,
         location: trimmedLocation,
@@ -362,6 +374,32 @@ function PlantFormContent({
           />
         </label>
 
+        <div className="form-grid-2">
+          <label className="field">
+            <span className="field-label">Surnom (facultatif)</span>
+            <input
+              type="text"
+              className="input"
+              maxLength={80}
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              placeholder="Ex. Grosse Bertha, Bébé Pilea…"
+            />
+          </label>
+
+          <label className="field">
+            <span className="field-label">Nom botanique</span>
+            <input
+              type="text"
+              className="input"
+              maxLength={120}
+              value={botanicalName}
+              onChange={(e) => setBotanicalName(e.target.value)}
+              placeholder="Ex. Philodendron hederaceum"
+            />
+          </label>
+        </div>
+
         <div className="field">
           <label className="field" style={{ gap: 6 }}>
             <span className="field-label">Pièce ou emplacement</span>
@@ -446,7 +484,7 @@ function PlantFormContent({
           open={Boolean(plant) || undefined}
         >
           <summary className="form-advanced-summary">
-            <span>Options avancées (botanique, lumière, arrosage, notes)</span>
+            <span>Options avancées (lumière, arrosage, notes)</span>
             <ChevronDown
               size={16}
               className="form-advanced-chevron"
@@ -455,17 +493,6 @@ function PlantFormContent({
           </summary>
 
           <div className="form-advanced-body">
-            <label className="field">
-              <span className="field-label">Nom botanique</span>
-              <input
-                type="text"
-                className="input"
-                maxLength={120}
-                value={botanicalName}
-                onChange={(e) => setBotanicalName(e.target.value)}
-                placeholder="Ex. Philodendron hederaceum"
-              />
-            </label>
 
             <label className="field">
               <span className="field-label">Besoins en lumière</span>
