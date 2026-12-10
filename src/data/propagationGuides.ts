@@ -280,6 +280,138 @@ export const SPECIES_PROPAGATION_GUIDES: Record<
     keyTip:
       'Utilisez de l’eau filtrée ou reposée (les Dracaena craignent le fluor/calcaire) et changez-la tous les 4 jours.',
   },
+  sansevieria: {
+    bestMethod: 'division',
+    bestSeason: 'Avril – Août',
+    whereToCut:
+      'Divisez les rejets avec un morceau de rhizome au rempotage (ou bouturez un tronçon de feuille de 8 cm en laissant sécher 48 h).',
+    rootingDuration: 'Reprise immédiate (division) · 5–8 sem. (feuille)',
+    difficulty: 'Facile',
+    idealTemp: '20 – 26 °C',
+    keyTip:
+      'Seule la division du rhizome conserve la bordure jaune panachée (une bouture de feuille revient au vert).',
+  },
+  oxalis: {
+    bestMethod: 'division',
+    bestSeason: 'Mars – Juin',
+    whereToCut:
+      'Séparez délicatement les petits rhizomes (écailles roses) dans le terreau lors du rempotage.',
+    rootingDuration: 'Reprise en 2 à 3 semaines',
+    difficulty: 'Très facile',
+    idealTemp: '18 – 23 °C',
+    keyTip:
+      'Plantez 4 à 6 rhizomes à 2–3 cm de profondeur dans un terreau léger, sans trop arroser au départ.',
+  },
+  dieffenbachia: {
+    bestMethod: 'water',
+    bestSeason: 'Avril – Août',
+    whereToCut:
+      'Coupez la tête d’une tige dégarnie (10–15 cm) avec des gants, en gardant au moins 2 nœuds.',
+    rootingDuration: '3 à 5 semaines',
+    difficulty: 'Facile',
+    idealTemp: '21 – 25 °C',
+    keyTip:
+      'Lavez-vous bien les mains après la coupe : la sève du Dieffenbachia est irritante.',
+  },
+  asparagus: {
+    bestMethod: 'division',
+    bestSeason: 'Mars – Juin',
+    whereToCut:
+      'Divisez la touffe au rempotage en séparant les petits tubercules racinaires en deux mottes équilibrées.',
+    rootingDuration: 'Reprise en 3 à 4 semaines',
+    difficulty: 'Intermédiaire',
+    idealTemp: '18 – 23 °C',
+    keyTip:
+      'L’Asparagus ne se bouture pas par tige : la division de touffe est la seule méthode fiable.',
+  },
+  sophora: {
+    bestMethod: 'soil',
+    bestSeason: 'Mai – Juillet',
+    whereToCut:
+      'Prélevez une extrémité semi-aoûtée de 8–10 cm, retirez les folioles du bas et plantez en terreau très aéré à l’étouffée.',
+    rootingDuration: '5 à 8 semaines',
+    difficulty: 'Intermédiaire',
+    idealTemp: '20 – 24 °C',
+    keyTip:
+      'Maintenez une atmosphère humide sous cloche transparente aérée 10 min par jour.',
+  },
+  chlorophytum: {
+    bestMethod: 'water',
+    bestSeason: 'Mars – Octobre',
+    whereToCut:
+      'Détachez une petite plantule (« bébé araignée ») au bout d’un stolon lorsqu’elle a déjà des ébauches de racines.',
+    rootingDuration: '1 à 2 semaines',
+    difficulty: 'Très facile',
+    idealTemp: '18 – 24 °C',
+    keyTip:
+      'C’est l’une des boutures les plus rapides : quelques jours dans un fond d’eau suffisent avant l’empotage.',
+  },
+  alocasia: {
+    bestMethod: 'division',
+    bestSeason: 'Avril – Juillet',
+    whereToCut:
+      'Récupérez les petits bulbilles (cormes) au rempotage et posez-les dans de la sphaigne ou perlite humide sous cloche.',
+    rootingDuration: '4 à 8 semaines',
+    difficulty: 'Intermédiaire',
+    idealTemp: '22 – 26 °C',
+    keyTip:
+      'Chaleur constante (23–25 °C) et forte humidité sont indispensables pour réveiller les bulbilles.',
+  },
+  begonia: {
+    bestMethod: 'water',
+    bestSeason: 'Avril – Septembre',
+    whereToCut:
+      'Coupez une tige saine de 10 cm juste sous un nœud en conservant 2–3 feuilles en haut.',
+    rootingDuration: '2 à 4 semaines',
+    difficulty: 'Facile',
+    idealTemp: '20 – 24 °C',
+    keyTip:
+      'Gardez les feuilles bien au sec au-dessus du bocal pour éviter toute pourriture.',
+  },
+  ceropegia: {
+    bestMethod: 'sphagnum',
+    bestSeason: 'Avril – Septembre',
+    whereToCut:
+      'Coupez une liane de 10–15 cm (ou posez les nœuds à plat « en papillon » sur de la sphaigne/terreau humide).',
+    rootingDuration: '2 à 3 semaines',
+    difficulty: 'Très facile',
+    idealTemp: '20 – 25 °C',
+    keyTip:
+      'Chaque petit tubercule aérien le long de la tige s’enracine très vite au contact d’un substrat légèrement humide.',
+  },
+  strelitzia: {
+    bestMethod: 'division',
+    bestSeason: 'Avril – Juin',
+    whereToCut:
+      'Séparez un rejet latéral déjà doté de ses propres racines épaisses lors du rempotage de printemps.',
+    rootingDuration: 'Reprise en 4 à 6 semaines',
+    difficulty: 'Intermédiaire',
+    idealTemp: '21 – 26 °C',
+    keyTip:
+      'Utilisez un couteau propre et laissez cicatriser la coupe quelques heures avant de rempoter.',
+  },
+  crassula: {
+    bestMethod: 'soil',
+    bestSeason: 'Avril – Septembre',
+    whereToCut:
+      'Coupez une tige de 6–8 cm (ou détachez une feuille entière) et laissez sécher la plaie 2 à 3 jours à l’air libre.',
+    rootingDuration: '3 à 5 semaines',
+    difficulty: 'Très facile',
+    idealTemp: '20 – 26 °C',
+    keyTip:
+      'Ne pas arroser pendant la première semaine après plantation en substrat drainant.',
+  },
+  peperomia: {
+    bestMethod: 'water',
+    bestSeason: 'Avril – Septembre',
+    whereToCut:
+      'Prélevez une feuille avec 3–4 cm de pétiole (ou une tige) et placez le pétiole dans 2 cm d’eau ou de sphaigne.',
+    rootingDuration: '3 à 5 semaines',
+    difficulty: 'Facile',
+    idealTemp: '20 – 24 °C',
+    keyTip:
+      'Ne trempez jamais le limbe de la feuille : seul le bas du pétiole doit toucher l’eau.',
+  },
   generic: {
     bestMethod: 'water',
     bestSeason: 'Mars – Septembre',

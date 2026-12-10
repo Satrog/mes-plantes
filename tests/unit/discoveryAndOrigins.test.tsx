@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { HerbierOriginsTab } from '../../src/components/HerbierOriginsTab'
 import { PlantDiscoveryTab } from '../../src/components/PlantDiscoveryTab'
 import { PLANT_ORIGINS } from '../../src/data/plantOrigins'
-import type { Plant } from '../../src/types/models'
+import { ARTWORK_KEYS, type Plant } from '../../src/types/models'
 import { getRecommendedSpecies } from '../../src/utils/plantDiscovery'
 
 function makePlant(overrides: Partial<Plant>): Plant {
@@ -37,9 +37,10 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
     vi.restoreAllMocks()
   })
 
-  it('fournit une fiche origine/biotope/bouturage complète pour toutes les 18 espèces', () => {
+  it('fournit une fiche origine/biotope/bouturage complète pour toutes les 30 espèces', () => {
     const keys = Object.keys(PLANT_ORIGINS)
-    expect(keys.length).toBe(18)
+    expect(keys.length).toBe(ARTWORK_KEYS.length)
+    expect(keys.length).toBe(30)
     for (const profile of Object.values(PLANT_ORIGINS)) {
       expect(profile.regionTag.length).toBeGreaterThan(3)
       expect(profile.originStory.length).toBeGreaterThan(20)

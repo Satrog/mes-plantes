@@ -225,6 +225,150 @@ export const PLANT_ORIGINS: Record<ArtworkKey, PlantOriginProfile> = {
     propagationTip: 'Bouture de tête ou de tronçon de tige dans l’eau ou terreau léger',
     vibeTag: 'Graphique',
   },
+  sansevieria: {
+    continent: 'Afrique & Madagascar',
+    regionTag: 'Afrique de l’Ouest tropicale (Nigeria & Congo)',
+    naturalHabitat:
+      'Sols secs et rocailleux de savanes chaudes, sous un soleil filtré ou direct.',
+    originStory:
+      'Autrefois classée dans son propre genre Sansevieria (en hommage au prince italien Raimondo di Sangro de San Severo), elle a été rattachée aux Dracaena en 2017. Ses feuilles épaisses pratiquent la photosynthèse CAM, économe en eau.',
+    growthPace: 'Lente',
+    matureSize: '50 – 100 cm',
+    propagationTip: 'Division de rejets au rempotage (ou bouture de tronçon de feuille)',
+    vibeTag: 'Sculpturale',
+  },
+  oxalis: {
+    continent: 'Amérique tropicale',
+    regionTag: 'Forêts claires du Brésil & de Bolivie',
+    naturalHabitat:
+      'Sous-bois lumineux et lisières humides d’Amérique du Sud.',
+    originStory:
+      'Surnommée « faux trèfle » ou « plante papillon », l’Oxalis triangularis pratique la nyctinastie : ses trois folioles triangulaires s’ouvrent avec la lumière du jour et se replient délicatement dès le crépuscule.',
+    growthPace: 'Rapide',
+    matureSize: '20 – 35 cm',
+    propagationTip: 'Division des petits rhizomes roses en forme de pommes de pin au printemps',
+    vibeTag: 'Poétique',
+  },
+  dieffenbachia: {
+    continent: 'Amérique tropicale',
+    regionTag: 'Forêts humides d’Amérique centrale & du Brésil',
+    naturalHabitat:
+      'Sous-bois ombragés et humides où ses larges feuilles tachetées captent la moindre lueur.',
+    originStory:
+      'Nommée au XIXe siècle en l’honneur de Joseph Dieffenbach, jardinier en chef du château de Schönbrunn à Vienne. Sa sève riche en cristaux d’oxalate lui sert de défense naturelle contre les herbivores.',
+    growthPace: 'Modérée',
+    matureSize: '80 – 150 cm en intérieur',
+    propagationTip: 'Bouture de tête ou de tronçon de tige avec gants au printemps',
+    vibeTag: 'Panachée',
+  },
+  asparagus: {
+    continent: 'Afrique & Madagascar',
+    regionTag: 'Forêts côtières d’Afrique du Sud',
+    naturalHabitat:
+      'Sous-bois côtiers doux et brumeux où ses fines tiges grimpantes s’appuient sur les arbustes.',
+    originStory:
+      'Introduit en Europe à la fin du XIXe siècle, l’Asparagus setaceus n’est pas une vraie fougère mais un parent de l’asperge. Son feuillage vaporeux a longtemps été un incontournable des bouquets de fleuristes.',
+    growthPace: 'Modérée',
+    matureSize: '40 – 90 cm (port vaporeux)',
+    propagationTip: 'Division de la motte tubéreuse au printemps',
+    vibeTag: 'Vaporeuse',
+  },
+  sophora: {
+    continent: 'Asie & Océanie',
+    regionTag: 'Île du Sud de Nouvelle-Zélande',
+    naturalHabitat:
+      'Pentes rocheuses ventées et bien drainées de Nouvelle-Zélande.',
+    originStory:
+      'Le Sophora prostrata ‘Little Baby’ est un kowhai nain endémique de Nouvelle-Zélande. Ses rameaux fins en zigzag (port divariqué) constituent une adaptation évolutive fascinante au vent et aux anciens oiseaux herbivores.',
+    growthPace: 'Lente',
+    matureSize: '40 – 80 cm en intérieur',
+    propagationTip: 'Bouture semi-aoûtée en mini-serre lumineuse au printemps',
+    vibeTag: 'Bonsaï naturel',
+  },
+  chlorophytum: {
+    continent: 'Afrique & Madagascar',
+    regionTag: 'Afrique du Sud & Afrique tropicale',
+    naturalHabitat:
+      'Sous-bois frais et falaises ombragées d’Afrique australe.',
+    originStory:
+      'Popularisée dès l’époque victorienne, la plante araignée doit son surnom aux longs stolons arqués portant de petites plantules prêtes à s’enraciner dès qu’elles touchent le sol.',
+    growthPace: 'Rapide',
+    matureSize: '30 – 50 cm (stolons jusqu’à 80 cm)',
+    propagationTip: 'Détacher un bébé stolon et le poser dans l’eau ou directement sur terreau humide',
+    vibeTag: 'Généreuse',
+  },
+  alocasia: {
+    continent: 'Asie & Océanie',
+    regionTag: 'Forêts tropicales des Philippines & d’Asie du Sud-Est',
+    naturalHabitat:
+      'Sous-bois chauds et humides à sol riche en humus et très aéré.',
+    originStory:
+      'Ses grandes feuilles en flèche ou en bouclier, soutenues par des pétioles parfois zébrés, lui valent le surnom d’oreille d’éléphant. Elle forme sous terre des petits bulbilles (cormes) qui assurent sa relève.',
+    growthPace: 'Modérée',
+    matureSize: '60 – 120 cm',
+    propagationTip: 'Récolte des petits bulbilles (cormes) au rempotage, en sphaigne humide',
+    vibeTag: 'Jungle chic',
+  },
+  begonia: {
+    continent: 'Amérique tropicale',
+    regionTag: 'Forêt atlantique du sud-est du Brésil',
+    naturalHabitat:
+      'Sous-bois humides et abrités de la côte atlantique brésilienne.',
+    originStory:
+      'Le Begonia maculata fascine par ses pois argentés presque géométriques et son revers pourpre qui aide à réfléchir la lumière dans les sous-bois sombres. Il aurait même inspiré les célèbres semelles rouges de Christian Louboutin.',
+    growthPace: 'Modérée',
+    matureSize: '50 – 100 cm',
+    propagationTip: 'Bouture de tige avec 2 nœuds dans l’eau (racines en 2 à 3 semaines)',
+    vibeTag: 'Graphique',
+  },
+  ceropegia: {
+    continent: 'Zones arides',
+    regionTag: 'Collines rocheuses d’Afrique du Sud & du Zimbabwe',
+    naturalHabitat:
+      'Rochers ensoleillés et pentes sèches où ses lianes rampent entre les pierres.',
+    originStory:
+      'Découverte en 1881 dans le Natal, la chaîne de cœurs (Ceropegia woodii) produit de minuscules tubercules aériens le long de ses tiges qui stockent l’eau et permettent de la multiplier en un clin d’œil.',
+    growthPace: 'Rapide',
+    matureSize: 'Lianes de 1 à 2 m',
+    propagationTip: 'Poser un nœud avec tubercule sur du terreau humide (méthode « papillon »)',
+    vibeTag: 'Retombante',
+  },
+  strelitzia: {
+    continent: 'Afrique & Madagascar',
+    regionTag: 'Côtes subtropicales d’Afrique du Sud',
+    naturalHabitat:
+      'Littoraux ensoleillés et boisements ouverts de la province du Cap.',
+    originStory:
+      'Nommé en hommage à la reine Charlotte de Mecklembourg-Strelitz, l’oiseau de paradis (Strelitzia nicolai) déploie de majestueuses feuilles en éventail qui se fendent naturellement pour résister aux vents côtiers.',
+    growthPace: 'Modérée',
+    matureSize: '1,5 – 2,5 m en intérieur',
+    propagationTip: 'Division des rejets basaux lors d’un rempotage de printemps',
+    vibeTag: 'Majestueuse',
+  },
+  crassula: {
+    continent: 'Zones arides',
+    regionTag: 'Régions semi-arides d’Afrique du Sud & du Mozambique',
+    naturalHabitat:
+      'Versants secs et rocheux baignés de soleil, aux nuits fraîches.',
+    originStory:
+      'Symbole de prospérité et de longévité en Asie où on l’appelle « arbre porte-bonheur », le Crassula ovata peut vivre plusieurs décennies en développant un véritable tronc miniature.',
+    growthPace: 'Lente',
+    matureSize: '40 – 90 cm',
+    propagationTip: 'Bouture de tige ou de feuille posée sur terreau sec après 48 h de cicatrisation',
+    vibeTag: 'Porte-bonheur',
+  },
+  peperomia: {
+    continent: 'Amérique tropicale',
+    regionTag: 'Forêts tropicales du nord de l’Amérique du Sud',
+    naturalHabitat:
+      'Sous-bois humides et troncs moussus d’Amérique du Sud.',
+    originStory:
+      'Membre de la grande famille du poivre (Pipéracées), le Peperomia argyreia doit son surnom de « Peperomia Pastèque » aux rayures argentées de ses feuilles qui imitent l’écorce du fruit.',
+    growthPace: 'Modérée',
+    matureSize: '20 – 30 cm',
+    propagationTip: 'Bouture de feuille coupée en deux ou avec pétiole dans un terreau léger',
+    vibeTag: 'Pet friendly',
+  },
   generic: {
     continent: 'Monde',
     regionTag: 'Plante d’intérieur',

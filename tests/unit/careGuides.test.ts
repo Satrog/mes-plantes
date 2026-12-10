@@ -124,6 +124,21 @@ describe('careGuides catalog & species matching', () => {
       ['Kentia', 'Howea forsteriana', 'palm'],
       ['Dracaena marginata', 'Dragonnier', 'dracaena'],
       ['Dracaena', 'Dracaena fragrans', 'dracaena'],
+      ['Sansevière panachée', 'Dracaena trifasciata', 'sansevieria'],
+      ['Langue de belle-mère', '', 'sansevieria'],
+      ['Oxalis pourpre', 'Oxalis triangularis', 'oxalis'],
+      ['Dieffenbachia panaché', 'Dieffenbachia seguine', 'dieffenbachia'],
+      ['Asparagus plumeux', 'Asparagus setaceus', 'asparagus'],
+      ['Fern asparagus', '', 'asparagus'],
+      ['Sophora ‘Little Baby’', 'Sophora prostrata', 'sophora'],
+      ['Plante araignée', 'Chlorophytum comosum', 'chlorophytum'],
+      ['Alocasia Zebrina', 'Alocasia zebrina', 'alocasia'],
+      ['Bégonia Maculata', 'Begonia maculata', 'begonia'],
+      ['Chaîne de cœurs', 'Ceropegia woodii', 'ceropegia'],
+      ['Chaîne de perles', 'Curio rowleyanus', 'ceropegia'],
+      ['Oiseau de paradis', 'Strelitzia nicolai', 'strelitzia'],
+      ['Arbre de jade', 'Crassula ovata', 'crassula'],
+      ['Peperomia Pastèque', 'Peperomia argyreia', 'peperomia'],
     ]
 
     for (const [name, botanicalName, expected] of keywordCases) {
@@ -172,7 +187,15 @@ describe('careGuides catalog & species matching', () => {
         name: 'Alocasia zebrina',
         botanicalName: 'Alocasia',
       }),
-    ).toBe('generic')
+    ).toBe('alocasia')
+
+    expect(
+      getArtworkKeyForPlant({
+        id: 'p5b',
+        name: 'Sansevière',
+        botanicalName: 'Dracaena trifasciata',
+      }),
+    ).toBe('sansevieria')
 
     expect(
       getArtworkKeyForPlant({
@@ -254,7 +277,7 @@ describe('careGuides catalog & species matching', () => {
         name: 'Sansevieria compacta',
         botanicalName: '',
       }),
-    ).toBe('generic')
+    ).toBe('sansevieria')
 
     expect(
       getArtworkKeyForPlant({
@@ -285,14 +308,14 @@ describe('careGuides catalog & species matching', () => {
 
     const genericGuide = getCareGuideForPlant({
       id: 'p3',
-      name: 'Alocasia',
+      name: 'Plante mystère',
       botanicalName: '',
     })
     expect(genericGuide.artwork).toBe('generic')
     expect(genericGuide.family).toBe('Plante d’intérieur')
   })
 
-  it('provides structured gauges, safety badges, soilDryCue and quickRhythm (<= 55 chars) for all 18 species', () => {
+  it('provides structured gauges, safety badges, soilDryCue and quickRhythm (<= 55 chars) for all 30 species', () => {
     for (const key of ARTWORK_KEYS) {
       const guide = getCareGuideForPlant({
         id: `species-${key}`,

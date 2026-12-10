@@ -352,6 +352,82 @@ const SPECIES_SOS_NOTES: Record<ArtworkKey, SpeciesSosEntry> = {
         'La chute lente des feuilles les plus basses dénude naturellement le tronc ; stoppez l’excès d’eau si c’est rapide.',
     },
   },
+  sansevieria: {
+    default:
+      'La Sansevière préfère la sécheresse à l’humidité : n’arrosez que lorsque le pot est sec jusqu’au fond.',
+    bySymptom: {
+      'yellow-leaves':
+        'Base molle ou jaune = excès d’eau. Déterrez, coupez les racines molles et rempotez en substrat minéral sec.',
+    },
+  },
+  oxalis: {
+    default:
+      'L’Oxalis replie naturellement ses feuilles le soir (nyctinastie) et peut marquer une pause en hiver.',
+    bySymptom: {
+      'leaf-drop-slow':
+        'S’il entre en dormance, réduisez l’arrosage quelques semaines : ses petits bulbes repartiront au printemps.',
+    },
+  },
+  dieffenbachia: {
+    default:
+      'Le Dieffenbachia aime la lumière vive sans soleil direct et un terreau qui sèche sur 2–3 cm.',
+    bySymptom: {
+      'yellow-leaves':
+        'Feuilles basses jaunes sur terreau humide = arrosages trop rapprochés ou courant d’air froid.',
+    },
+  },
+  asparagus: {
+    default:
+      'L’Asparagus plumeux aime une atmosphère douce et une motte légèrement fraîche sans excès.',
+    bySymptom: {
+      'yellow-leaves':
+        'Rameaux qui jaunissent = air trop sec ou coup de sec. Coupez à la base et éloignez des radiateurs.',
+    },
+  },
+  sophora: {
+    default:
+      'Le Sophora « Little Baby » demande une lumière douce et un terreau qui ne sèche jamais complètement.',
+    bySymptom: {
+      'leaf-drop-slow':
+        'Ses petites folioles tombent vite en cas d’oubli d’arrosage : faites un bassinage doux pour réhydrater.',
+    },
+  },
+  chlorophytum: {
+    default:
+      'La Plante araignée est très robuste ; utilisez de l’eau reposée ou filtrée pour garder des pointes vertes.',
+  },
+  alocasia: {
+    default:
+      'L’Alocasia adore la lumière vive indirecte, la chaleur douce et un substrat très aéré.',
+    bySymptom: {
+      'pests-webs':
+        'Inspectez souvent le revers des feuilles : l’Alocasia attire vite les araignées rouges en hiver.',
+    },
+  },
+  begonia: {
+    default:
+      'Le Bégonia Maculata apprécie la lumière vive indirecte sans jamais mouiller ses feuilles.',
+    bySymptom: {
+      'spots-burns':
+        'Évitez toute brumisation sur le feuillage : l’eau stagnante favorise l’oïdium.',
+    },
+  },
+  ceropegia: {
+    default:
+      'La Chaîne de cœurs stocke l’eau dans ses tubercules : attendez que le terreau soit bien sec.',
+  },
+  strelitzia: {
+    default:
+      'L’Oiseau de paradis a besoin de beaucoup de lumière vive et d’arrosages généreux au printemps-été.',
+  },
+  crassula: {
+    default:
+      'L’Arbre de jade aime le plein soleil derrière une vitre et un séchage complet entre deux arrosages.',
+  },
+  peperomia: {
+    default:
+      'Le Peperomia a des racines fines et des feuilles charnues : arrosez peu et préférez le bassinage.',
+  },
   generic: {
     default:
       'Fiez-vous toujours au toucher du terreau et au poids du pot avant d’arroser, et inspectez le revers des feuilles.',

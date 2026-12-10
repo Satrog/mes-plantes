@@ -898,6 +898,290 @@ function renderArtworkLayers(kind: ArtworkKey, uid: string): ReactNode {
         </>
       )
 
+    case 'sansevieria':
+      // Sansevieria / Dracaena trifasciata: tall sword-shaped upright blades with golden edges and tiger banding
+      return (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-sans-g`} x1="30" y1="8" x2="50" y2="72" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#3B7E5C" />
+              <stop offset="100%" stopColor="#1B4635" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="40" cy="71" rx="17" ry="3.2" fill="#E3D7C3" />
+          <path d="M28 70C23 53 20 34 22 17C26 22 30 42 33 70Z" fill="#E9C75B" />
+          <path d="M28.5 70C24.5 53 22 35 23 20C26.5 25 29.5 43 32 70Z" fill="#2A654A" />
+          <path d="M23.5 34H27.5M24.5 45H29M26 56H30.5" stroke="#629D7A" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+          <path d="M52 70C57 52 60 35 58 19C53 24 49 43 46 70Z" fill="#E9C75B" />
+          <path d="M51 70C55.5 53 58 36 57 22C53 26 49.5 44 47 70Z" fill="#22553E" />
+          <path d="M51 35H55.5M50 47H54.5M48.5 58H53" stroke="#5A9673" strokeWidth="1.6" strokeLinecap="round" opacity="0.7" />
+          <path d="M35 71C34 49 35 24 40 7C45 24 46 49 45 71Z" fill="#F0CF65" />
+          <path d="M36.5 71C35.8 49 36.6 25 40 10C43.4 25 44.2 49 43.5 71Z" fill={`url(#${uid}-sans-g)`} />
+          <path d="M37.5 24H42.5M37 35H43M37 46H43M37.5 57H42.5" stroke="#85BC98" strokeWidth="1.8" strokeLinecap="round" opacity="0.75" />
+        </>
+      )
+
+    case 'oxalis':
+      // Oxalis triangularis: deep plum-purple triangular butterfly leaflets with lilac chevrons + pale pink blossom
+      return (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-ox-dark`} x1="14" y1="18" x2="66" y2="66" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#6D286F" />
+              <stop offset="100%" stopColor="#3B1242" />
+            </linearGradient>
+          </defs>
+          <path d="M40 72C39 60 36 49 32 39M40 72C41 58 45 48 51 38M40 72C40 56 40 36 42 20" stroke="#7A3B73" strokeWidth="1.8" strokeLinecap="round" />
+          <g transform="translate(27 40)">
+            <path d="M0 0L-13 -9L-10 6Z" fill="#521C58" />
+            <path d="M0 0L2 -15L12 -4Z" fill="#63226A" />
+            <path d="M0 0L-8 11L7 10Z" fill="#46164C" />
+            <path d="M-8 -5L-5 2M2 -9L6 -3" stroke="#B678C4" strokeWidth="1.3" strokeLinecap="round" opacity="0.7" />
+          </g>
+          <g transform="translate(53 41)">
+            <path d="M0 0L13 -8L10 7Z" fill={`url(#${uid}-ox-dark)`} />
+            <path d="M0 0L-2 -14L-12 -3Z" fill="#6B2872" />
+            <path d="M0 0L9 11L-6 10Z" fill="#47164D" />
+            <path d="M8 -4L5 3M-2 -8L-6 -2" stroke="#C58AD2" strokeWidth="1.3" strokeLinecap="round" opacity="0.75" />
+          </g>
+          <g transform="translate(40 52)">
+            <path d="M0 0L-13 -6L-9 9Z" fill="#5B1F62" />
+            <path d="M0 0L13 -6L9 9Z" fill="#6D2873" />
+            <path d="M0 0L-7 -15L7 -15Z" fill="#7D3284" />
+            <path d="M-4 -10L0 -7L4 -10" stroke="#D29BE0" strokeWidth="1.4" strokeLinecap="round" />
+          </g>
+          <g transform="translate(42 18)">
+            <ellipse cx="0" cy="-6" rx="3.4" ry="5.2" fill="#F9E9F7" />
+            <ellipse cx="5.5" cy="-1.5" rx="3.4" ry="5.2" transform="rotate(72 5.5 -1.5)" fill="#F3D9F0" />
+            <ellipse cx="3.5" cy="5" rx="3.4" ry="5.2" transform="rotate(144 3.5 5)" fill="#F9E9F7" />
+            <ellipse cx="-3.5" cy="5" rx="3.4" ry="5.2" transform="rotate(-144 -3.5 5)" fill="#F3D9F0" />
+            <ellipse cx="-5.5" cy="-1.5" rx="3.4" ry="5.2" transform="rotate(-72 -5.5 -1.5)" fill="#F9E9F7" />
+            <circle cx="0" cy="0" r="2.2" fill="#E8C252" />
+          </g>
+        </>
+      )
+
+    case 'dieffenbachia':
+      // Dieffenbachia: broad lush dark-green oval leaves with creamy ivory center variegation & speckles
+      return (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-dief-g`} x1="20" y1="12" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#266446" />
+              <stop offset="100%" stopColor="#163E2B" />
+            </linearGradient>
+          </defs>
+          <path d="M40 73V45" stroke="#2D6A4A" strokeWidth="3.6" strokeLinecap="round" />
+          <g transform="rotate(-26 36 52)">
+            <path d="M26 16C36 20 42 34 38 48C35 55 29 58 26 58C23 58 17 55 14 48C10 34 16 20 26 16Z" fill="#1F563B" />
+            <path d="M26 22C31 26 33 36 31 46C29 51 27 53 26 53C25 53 23 51 21 46C19 36 21 26 26 22Z" fill="#EAF2C8" opacity="0.85" />
+            <path d="M26 19V55" stroke="#539162" strokeWidth="1.5" strokeLinecap="round" />
+          </g>
+          <g transform="rotate(14 44 50)">
+            <path d="M44 10C58 15 65 32 61 48C58 58 51 63 44 63C37 63 30 58 27 48C23 32 30 15 44 10Z" fill={`url(#${uid}-dief-g)`} />
+            <path d="M44 17C52 22 55 35 52 48C50 54 47 57 44 57C41 57 38 54 36 48C33 35 36 22 44 17Z" fill="#F2F6D5" />
+            <circle cx="40" cy="30" r="2.2" fill="#3B7E52" opacity="0.65" />
+            <circle cx="48" cy="38" r="2.5" fill="#2F6F47" opacity="0.6" />
+            <circle cx="41" cy="45" r="2" fill="#3B7E52" opacity="0.6" />
+            <circle cx="47" cy="26" r="1.7" fill="#3B7E52" opacity="0.55" />
+            <path d="M44 14V60" stroke="#64A36E" strokeWidth="2.1" strokeLinecap="round" />
+          </g>
+        </>
+      )
+
+    case 'asparagus':
+      // Asparagus setaceus (plumeux): airy feathery emerald fronds radiating in delicate cloud-like tiers
+      return (
+        <>
+          <ellipse cx="40" cy="71" rx="15" ry="3" fill="#E3D7C3" />
+          <path d="M40 70C36 52 28 38 14 31M40 70C42 49 46 31 54 14M40 70C45 54 55 43 68 38M40 70C34 56 26 49 16 49" stroke="#245D41" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M12 31C19 25 29 26 36 33C29 37 19 37 12 31Z" fill="#3D8D60" opacity="0.9" />
+          <path d="M14 49C21 44 30 45 36 51C29 54 20 54 14 49Z" fill="#2E754E" opacity="0.9" />
+          <path d="M41 25C47 16 57 12 65 16C61 24 52 29 41 25Z" fill="#4BA06D" opacity="0.92" />
+          <path d="M44 41C52 34 62 33 70 38C63 44 53 45 44 41Z" fill="#368458" opacity="0.9" />
+          <path d="M27 22C34 14 44 12 51 18C45 24 35 26 27 22Z" fill="#57B079" opacity="0.9" />
+          <path d="M16 31H32M18 49H32M45 21H60M48 39H65M31 19H46" stroke="#A8E0B7" strokeWidth="1.2" strokeLinecap="round" strokeDasharray="2 3" />
+        </>
+      )
+
+    case 'sophora':
+      // Sophora prostrata 'Little Baby': delicate zig-zagging woody brown twigs with tiny rounded green leaflets
+      return (
+        <>
+          <ellipse cx="40" cy="71" rx="14" ry="3" fill="#E3D7C3" />
+          <path d="M40 70L36 56L44 46L34 34L42 22L36 12" stroke="#6B4C35" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 56L24 50L18 39" stroke="#7A583E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M44 46L56 41L62 29" stroke="#7A583E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M34 34L22 27L26 17" stroke="#7A583E" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M42 22L54 18" stroke="#7A583E" strokeWidth="1.6" strokeLinecap="round" />
+          {[
+            [32, 14], [40, 12], [47, 17], [55, 16], [52, 22],
+            [26, 17], [20, 24], [27, 27], [38, 26], [30, 34],
+            [17, 37], [22, 43], [28, 48], [19, 49], [48, 37],
+            [56, 35], [62, 28], [63, 35], [52, 45], [40, 46],
+            [32, 54], [44, 55],
+          ].map(([cx, cy], idx) => (
+            <circle
+              key={idx}
+              cx={cx}
+              cy={cy}
+              r={idx % 3 === 0 ? 3.2 : 2.7}
+              fill={idx % 2 === 0 ? '#4B975C' : '#357A48'}
+            />
+          ))}
+        </>
+      )
+
+    case 'chlorophytum':
+      // Chlorophytum comosum (Plante araignée): arching fountain of green-and-white striped ribbons + hanging spiderettes
+      return (
+        <>
+          <ellipse cx="40" cy="69" rx="14" ry="3" fill="#E3D7C3" />
+          <path d="M40 67C30 47 21 31 11 26C21 23 32 34 40 56Z" fill="#2F7A52" />
+          <path d="M38 61C30 44 22 32 14 27" stroke="#F4F9F2" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M40 67C50 47 59 31 69 26C59 23 48 34 40 56Z" fill="#3B8C60" />
+          <path d="M42 61C50 44 58 32 66 27" stroke="#F4F9F2" strokeWidth="2.1" strokeLinecap="round" />
+          <path d="M40 66C36 43 34 22 39 10C45 22 44 43 40 66Z" fill="#296E4A" />
+          <path d="M40 60C39 40 39 24 39.5 14" stroke="#F4F9F2" strokeWidth="2" strokeLinecap="round" />
+          <path d="M40 67C28 56 17 51 9 54C16 46 28 48 40 62Z" fill="#235E3F" />
+          <path d="M40 67C52 56 63 51 71 54C64 46 52 48 40 62Z" fill="#2B724C" />
+          <path d="M46 40C58 38 66 46 66 61" stroke="#A6C88C" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M66 61L61 68M66 61L66 70M66 61L71 68" stroke="#429666" strokeWidth="2" strokeLinecap="round" />
+        </>
+      )
+
+    case 'alocasia':
+      // Alocasia Zebrina / Polly: dramatic dark-velvet arrowhead leaf with bold ivory ribs & striped petiole
+      return (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-alo-g`} x1="20" y1="14" x2="62" y2="62" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1E4D3B" />
+              <stop offset="100%" stopColor="#0E2B20" />
+            </linearGradient>
+          </defs>
+          <path d="M40 73V44" stroke="#C8CFA8" strokeWidth="4" strokeLinecap="round" />
+          <path d="M38.2 50H41.8M38.2 56H41.8M38.2 62H41.8M38.2 68H41.8" stroke="#343D2D" strokeWidth="1.7" strokeLinecap="round" />
+          <path
+            d="M40 58C31 48 18 36 16 21C15 13 24 10 32 16C36 19 38 23 40 26C42 23 44 19 48 16C56 10 65 13 64 21C62 36 49 48 40 58Z"
+            fill={`url(#${uid}-alo-g)`}
+          />
+          <path d="M40 25V55" stroke="#D8ECD4" strokeWidth="2.4" strokeLinecap="round" />
+          <path
+            d="M40 27L24 17M40 27L56 17M40 36L23 28M40 36L57 28M40 45L29 40M40 45L51 40"
+            stroke="#CBE4C6"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+        </>
+      )
+
+    case 'begonia':
+      // Begonia Maculata: asymmetric angel-wing olive-green leaves with crisp silver polka dots & burgundy underside
+      return (
+        <>
+          <path d="M38 72C38 59 40 48 42 36" stroke="#5A3038" strokeWidth="2.8" strokeLinecap="round" />
+          <path d="M38 52C25 50 15 41 14 29C22 25 32 30 39 40Z" fill="#7D2A3B" />
+          <path
+            d="M42 13C55 12 65 23 62 38C59 51 48 61 36 62C30 56 30 43 34 32C36 24 38 16 42 13Z"
+            fill="#2E6B4B"
+          />
+          <path d="M41 18C44 33 43 46 37 59" stroke="#68A880" strokeWidth="1.6" strokeLinecap="round" />
+          {[
+            [45, 21], [54, 21], [50, 29], [57, 32],
+            [45, 38], [53, 41], [42, 48], [48, 51],
+            [36, 40], [38, 30],
+          ].map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r={i % 3 === 0 ? 2.4 : 1.9} fill="#E6F2EC" />
+          ))}
+        </>
+      )
+
+    case 'ceropegia':
+      // Ceropegia woodii (Chaîne de cœurs): trailing burgundy vines strung with marbled heart-shaped leaves
+      return (
+        <>
+          <path d="M18 11H62" stroke="#B68B66" strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+          <path d="M26 11C23 28 27 46 22 68" stroke="#7A3E52" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M41 11C44 29 38 49 43 72" stroke="#7A3E52" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M55 11C52 27 57 44 53 66" stroke="#7A3E52" strokeWidth="1.6" strokeLinecap="round" />
+          {[
+            [24, 21], [25, 37], [23, 54],
+            [42, 19], [41, 35], [40, 51], [42, 65],
+            [54, 23], [55, 39], [54, 55],
+          ].map(([x, y], idx) => (
+            <g key={idx} transform={`translate(${x} ${y})`}>
+              <path d="M-1 0C-5 -4 -10 -1 -8 4C-6 7 -2 8 -1 5Z" fill="#2F6A52" />
+              <path d="M1 0C5 -4 10 -1 8 4C6 7 2 8 1 5Z" fill="#3E8064" />
+              <circle cx="-4.5" cy="2.5" r="1.2" fill="#CFE6D8" opacity="0.8" />
+              <circle cx="4.5" cy="2.5" r="1.2" fill="#CFE6D8" opacity="0.8" />
+            </g>
+          ))}
+        </>
+      )
+
+    case 'strelitzia':
+      // Strelitzia nicolai (Oiseau de paradis): majestic tall paddle-shaped tropical banana-like leaves
+      return (
+        <>
+          <defs>
+            <linearGradient id={`${uid}-str-g`} x1="20" y1="10" x2="62" y2="66" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#34825C" />
+              <stop offset="100%" stopColor="#1B4D38" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="40" cy="72" rx="14" ry="3" fill="#E3D7C3" />
+          <path d="M40 71L25 39M40 71V26M40 71L55 37" stroke="#245C43" strokeWidth="3" strokeLinecap="round" />
+          <path d="M25 42C14 36 10 22 17 13C26 17 31 28 28 40Z" fill="#2A6E4E" />
+          <path d="M18 16L26 39" stroke="#8AC5A2" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M55 40C66 34 70 20 63 11C54 15 49 26 52 38Z" fill="#398A62" />
+          <path d="M62 14L54 37" stroke="#9AD1B0" strokeWidth="1.4" strokeLinecap="round" />
+          <path d="M40 46C31 38 30 19 40 7C50 19 49 38 40 46Z" fill={`url(#${uid}-str-g)`} />
+          <path d="M40 10V44" stroke="#A7DAB9" strokeWidth="1.8" strokeLinecap="round" />
+        </>
+      )
+
+    case 'crassula':
+      // Crassula ovata (Arbre de jade): miniature woody trunk + plump glossy oval jade leaves edged in warm red
+      return (
+        <>
+          <ellipse cx="40" cy="71" rx="15" ry="3" fill="#E3D7C3" />
+          <path d="M40 70V48M40 52L27 40M40 48L53 38M40 48L40 31" stroke="#7A5A43" strokeWidth="4.4" strokeLinecap="round" />
+          {[
+            [21, 37, -30], [31, 34, 15], [25, 45, -10],
+            [35, 25, -20], [45, 25, 20], [40, 18, 0],
+            [50, 33, -15], [59, 36, 30], [54, 44, 10],
+          ].map(([cx, cy, rot], idx) => (
+            <g key={idx} transform={`translate(${cx} ${cy}) rotate(${rot})`}>
+              <ellipse cx="0" cy="0" rx="6.2" ry="8.2" fill="#B54B3E" opacity="0.55" />
+              <ellipse cx="0" cy="0" rx="5.4" ry="7.4" fill={idx % 2 === 0 ? '#3E8B5F' : '#2E724D'} />
+              <ellipse cx="-1.5" cy="-2.2" rx="1.6" ry="2.8" fill="#8FD1A7" opacity="0.55" />
+            </g>
+          ))}
+        </>
+      )
+
+    case 'peperomia':
+      // Peperomia argyreia (Pastèque): shield-shaped rounded leaves with crisp dark-green & silver watermelon stripes
+      return (
+        <>
+          <path d="M40 72C36 60 30 51 25 42M40 72C44 60 50 51 55 43M40 72V36" stroke="#9C4348" strokeWidth="2.4" strokeLinecap="round" />
+          <g transform="translate(24 41) rotate(-18)">
+            <ellipse cx="0" cy="0" rx="12" ry="15" fill="#1F593E" />
+            <path d="M-4 -13C-9 -4 -9 6 -4 13M4 -13C9 -4 9 6 4 13M0 -14V14" stroke="#BFE2CE" strokeWidth="2.3" strokeLinecap="round" opacity="0.85" />
+          </g>
+          <g transform="translate(56 42) rotate(18)">
+            <ellipse cx="0" cy="0" rx="12" ry="15" fill="#236345" />
+            <path d="M-4 -13C-9 -4 -9 6 -4 13M4 -13C9 -4 9 6 4 13M0 -14V14" stroke="#BFE2CE" strokeWidth="2.3" strokeLinecap="round" opacity="0.85" />
+          </g>
+          <g transform="translate(40 31)">
+            <path d="M0 -19C11 -18 18 -6 17 7C16 15 9 20 0 20C-9 20 -16 15 -17 7C-18 -6 -11 -18 0 -19Z" fill="#1B5238" />
+            <path d="M0 -17V18M-6 -15C-12 -5 -12 7 -6 17M6 -15C12 -5 12 7 6 17" stroke="#D1EFE0" strokeWidth="2.8" strokeLinecap="round" opacity="0.9" />
+            <circle cx="0" cy="4" r="2.1" fill="#A64E53" />
+          </g>
+        </>
+      )
+
     case 'generic':
     default:
       // Polished herbarium terracotta pot with balanced botanical leaves & veins

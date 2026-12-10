@@ -71,7 +71,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'sansevieria',
-    artworkKey: 'aloe',
+    artworkKey: 'sansevieria',
     label: 'Sansevieria (Langue de belle-mère)',
     botanicalName: 'Dracaena trifasciata',
     style: 'increvable',
@@ -90,7 +90,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'sansevieria-moonshine',
-    artworkKey: 'aloe',
+    artworkKey: 'sansevieria',
     label: 'Sansevieria ‘Moonshine’',
     botanicalName: 'Dracaena trifasciata ‘Moonshine’',
     style: 'increvable',
@@ -263,7 +263,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'ceropegia-woodii',
-    artworkKey: 'pothos',
+    artworkKey: 'ceropegia',
     label: 'Chaîne de cœurs',
     botanicalName: 'Ceropegia woodii',
     style: 'retombante',
@@ -282,7 +282,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'chaine-de-perles',
-    artworkKey: 'cactus',
+    artworkKey: 'ceropegia',
     label: 'Chaîne de perles',
     botanicalName: 'Curio rowleyanus',
     style: 'retombante',
@@ -301,7 +301,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'chlorophytum',
-    artworkKey: 'palm',
+    artworkKey: 'chlorophytum',
     label: 'Plante araignée (Chlorophytum)',
     botanicalName: 'Chlorophytum comosum',
     style: 'retombante',
@@ -493,7 +493,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'alocasia-zebrina',
-    artworkKey: 'anthurium',
+    artworkKey: 'alocasia',
     label: 'Alocasia Zebrina',
     botanicalName: 'Alocasia zebrina',
     style: 'graphique',
@@ -512,7 +512,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'alocasia-frydek',
-    artworkKey: 'anthurium',
+    artworkKey: 'alocasia',
     label: 'Alocasia ‘Frydek’ (Velours)',
     botanicalName: 'Alocasia micholitziana ‘Frydek’',
     style: 'graphique',
@@ -531,7 +531,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'begonia-maculata',
-    artworkKey: 'calathea',
+    artworkKey: 'begonia',
     label: 'Bégonia Maculata (Pois argentés)',
     botanicalName: 'Begonia maculata',
     style: 'graphique',
@@ -683,7 +683,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'peperomia-watermelon',
-    artworkKey: 'pilea',
+    artworkKey: 'peperomia',
     label: 'Peperomia Pastèque',
     botanicalName: 'Peperomia argyreia',
     style: 'graphique',
@@ -721,7 +721,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'oxalis-triangularis',
-    artworkKey: 'pilea',
+    artworkKey: 'oxalis',
     label: 'Oxalis Pourpre (Trèfle papillon)',
     botanicalName: 'Oxalis triangularis',
     style: 'graphique',
@@ -778,7 +778,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'dieffenbachia',
-    artworkKey: 'dracaena',
+    artworkKey: 'dieffenbachia',
     label: 'Dieffenbachia',
     botanicalName: 'Dieffenbachia seguine',
     style: 'graphique',
@@ -799,7 +799,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   // --- Grandes plantes structurantes & arbres d’intérieur ---
   {
     id: 'strelitzia-nicolai',
-    artworkKey: 'palm',
+    artworkKey: 'strelitzia',
     label: 'Oiseau de paradis (Strelitzia)',
     botanicalName: 'Strelitzia nicolai',
     style: 'structurante',
@@ -1029,7 +1029,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'crassula-ovata',
-    artworkKey: 'kalanchoe',
+    artworkKey: 'crassula',
     label: 'Arbre de jade (Crassula Ovata)',
     botanicalName: 'Crassula ovata',
     style: 'succulente',
@@ -1278,7 +1278,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'asparagus-setaceus',
-    artworkKey: 'fougere',
+    artworkKey: 'asparagus',
     label: 'Asparagus plumeux',
     botanicalName: 'Asparagus setaceus',
     style: 'fleurie',
@@ -1297,7 +1297,7 @@ export const INDOOR_PLANT_CATALOG: IndoorCatalogEntry[] = [
   },
   {
     id: 'sophora-little-baby',
-    artworkKey: 'ficus',
+    artworkKey: 'sophora',
     label: 'Sophora ‘Little Baby’',
     botanicalName: 'Sophora prostrata ‘Little Baby’',
     style: 'graphique',

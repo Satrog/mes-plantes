@@ -27,6 +27,18 @@ export const SPECIES_PRESETS: SpeciesPreset[] = [
   { key: 'orchidee', label: 'Orchidée', botanicalHint: 'Phalaenopsis' },
   { key: 'palm', label: 'Palmier', botanicalHint: 'Areca, Kentia, Chamaedorea' },
   { key: 'dracaena', label: 'Dracaena', botanicalHint: 'Dracaena marginata / fragrans' },
+  { key: 'sansevieria', label: 'Sansevière', botanicalHint: 'Dracaena trifasciata (Langue de belle-mère)' },
+  { key: 'oxalis', label: 'Oxalis pourpre', botanicalHint: 'Oxalis triangularis' },
+  { key: 'dieffenbachia', label: 'Dieffenbachia', botanicalHint: 'Dieffenbachia seguine' },
+  { key: 'asparagus', label: 'Asparagus plumeux', botanicalHint: 'Asparagus setaceus' },
+  { key: 'sophora', label: 'Sophora ‘Little Baby’', botanicalHint: 'Sophora prostrata' },
+  { key: 'chlorophytum', label: 'Plante araignée', botanicalHint: 'Chlorophytum comosum' },
+  { key: 'alocasia', label: 'Alocasia', botanicalHint: 'Alocasia zebrina / Polly' },
+  { key: 'begonia', label: 'Bégonia Maculata', botanicalHint: 'Begonia maculata' },
+  { key: 'ceropegia', label: 'Chaîne de cœurs', botanicalHint: 'Ceropegia woodii / Curio' },
+  { key: 'strelitzia', label: 'Oiseau de paradis', botanicalHint: 'Strelitzia nicolai / reginae' },
+  { key: 'crassula', label: 'Arbre de jade', botanicalHint: 'Crassula ovata & succulentes' },
+  { key: 'peperomia', label: 'Peperomia', botanicalHint: 'Peperomia argyreia (Pastèque)' },
   { key: 'generic', label: 'Autre plante', botanicalHint: 'Illustration herbier générique' },
 ]
 
@@ -668,6 +680,426 @@ export const CARE_GUIDES: Record<Exclude<ArtworkKey, 'generic'>, CareGuide> = {
     engrais:
       'Engrais doux plantes vertes, 1 fois par mois de mars à septembre.',
   },
+  sansevieria: {
+    artwork: 'sansevieria',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    waterLevel: 1,
+    lightLevel: 2,
+    humidityLevel: 1,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Terreau 100 % sec',
+    quickRhythm: {
+      daily: 'Ne jamais arroser si le terreau est encore frais',
+      weekly: 'Dépoussiérer les lames dressées',
+      seasonal: 'Arrosages très espacés en hiver (1×/mois)',
+    },
+    lightBadge: 'Très tolérante · mi-ombre à soleil doux',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (chats & chiens)',
+    family: 'Asparagacées',
+    origin: 'Afrique de l’Ouest tropicale',
+    temperature: '16 – 28 °C (min. 12 °C)',
+    humidity: 'Air sec parfait (30 – 50 %)',
+    substrate: 'Terreau cactées & plantes grasses très drainant',
+    story:
+      'Surnommée langue de belle-mère, la sansevière stocke l’eau dans ses feuilles rigides panachées de vert et de jaune. Elle prospère presque seule et pardonne facilement les oublis.',
+    exposition:
+      'Tolère une pièce peu lumineuse, mais ses bordures jaunes et sa croissance sont bien plus belles près d’une fenêtre lumineuse sans soleil brûlant.',
+    arrosage:
+      'Laissez sécher la totalité du pot avant d’arroser modérément, en évitant de mouiller le cœur des rosettes.',
+    arrosageTip:
+      'En hiver, réduisez drastiquement les arrosages (toutes les 3 à 5 semaines) : la pourriture du collet est son seul vrai ennemi.',
+    rempotage:
+      'Tous les 3 à 4 ans au printemps : elle aime se sentir à l’étroit dans un pot lourd en terre cuite.',
+    engrais:
+      'Engrais cactées dilué, 1 fois par mois d’avril à août seulement.',
+  },
+  oxalis: {
+    artwork: 'oxalis',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    waterLevel: 2,
+    lightLevel: 2,
+    humidityLevel: 2,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Sec sur 2–3 cm',
+    quickRhythm: {
+      daily: 'Observer les feuilles qui se replient le soir',
+      weekly: 'Tourner le pot pour éviter qu’elle ne penche',
+      seasonal: 'Respecter un repos plus sec si le feuillage fane',
+    },
+    lightBadge: 'Lumière vive · soleil doux du matin',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (oxalates · chats & chiens)',
+    family: 'Oxalidacées',
+    origin: 'Forêts claires du Brésil & d’Amérique du Sud',
+    temperature: '16 – 24 °C (min. 12 °C)',
+    humidity: 'Air ambiant normal (45 – 60 %)',
+    substrate: 'Terreau léger universel + perlite',
+    story:
+      'Avec ses feuilles triangulaires pourpre profond qui s’ouvrent le matin et se referment le soir comme des ailes de papillon, l’Oxalis triangularis met du mouvement dans l’herbier.',
+    exposition:
+      'Lumière vive indirecte ou soleil doux du matin pour garder un pourpre intense et des tiges compactes.',
+    arrosage:
+      'Arrosez dès que les 2 à 3 premiers centimètres sèchent pendant la belle saison, sans jamais laisser d’eau stagner sous les rhizomes.',
+    arrosageTip:
+      'Si le feuillage s’affaisse et disparaît en fin d’automne, pas de panique : laissez les rhizomes au repos au sec 4 à 6 semaines avant de reprendre les arrosages.',
+    rempotage:
+      'Au printemps tous les 2 ans, avec possibilité de diviser les petits rhizomes roses en forme de pommes de pin.',
+    engrais:
+      'Engrais plantes fleuries ou vertes très dilué, 1 fois par mois de mars à septembre.',
+  },
+  dieffenbachia: {
+    artwork: 'dieffenbachia',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    waterLevel: 2,
+    lightLevel: 2,
+    humidityLevel: 2,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Sec sur 3–4 cm',
+    quickRhythm: {
+      daily: 'Toucher le terreau avant d’arroser',
+      weekly: 'Essuyer les grandes feuilles panachées',
+      seasonal: 'Engrais 2×/mois mars–sept., gants si taille',
+    },
+    lightBadge: 'Lumière vive indirecte · sans soleil direct',
+    petFriendly: false,
+    toxicityLabel: 'Très toxique par ingestion & sève irritante (gants conseillés)',
+    family: 'Aracées',
+    origin: 'Sous-bois tropicaux d’Amérique centrale & du Sud',
+    temperature: '18 – 26 °C (min. 15 °C)',
+    humidity: 'Air ambiant à humide (50 – 65 %)',
+    substrate: 'Terreau plantes vertes aéré + perlite',
+    story:
+      'Très graphique avec ses grandes feuilles vert foncé éclaboussées de crème, le dieffenbachia illumine rapidement un coin de salon lumineux.',
+    exposition:
+      'Lumière vive tamisée pour préserver ses panachures crème. Trop d’ombre rend le feuillage plus vert et fait filer la tige.',
+    arrosage:
+      'Arrosez généreusement lorsque le terreau est sec sur 3 à 4 cm, puis videz bien la soucoupe.',
+    arrosageTip:
+      'Portez des gants ou lavez-vous les mains après avoir coupé une feuille : sa sève contient des cristaux irritants.',
+    rempotage:
+      'Tous les 2 ans au printemps dans un pot légèrement plus large et bien drainé.',
+    engrais:
+      'Engrais plantes vertes tous les 15 jours d’avril à septembre.',
+  },
+  asparagus: {
+    artwork: 'asparagus',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage régulier',
+    waterLevel: 3,
+    lightLevel: 2,
+    humidityLevel: 3,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Surface à peine sèche',
+    quickRhythm: {
+      daily: 'Garder le terreau légèrement frais',
+      weekly: 'Brumiser légèrement le nuage de frondes',
+      seasonal: 'Tailler les tiges jaunies, engrais doux mars–sept.',
+    },
+    lightBadge: 'Lumière douce indirecte · sans soleil brûlant',
+    petFriendly: false,
+    toxicityLabel: 'Baies et feuillage irritants/toxiques (chats & chiens)',
+    family: 'Asparagacées',
+    origin: 'Forêts côtières d’Afrique australe',
+    temperature: '16 – 24 °C (min. 12 °C)',
+    humidity: 'Atmosphère humide appréciée (55 – 70 %)',
+    substrate: 'Terreau léger riche en humus + un peu de perlite',
+    story:
+      'Malgré son allure de fougère vaporeuse, l’Asparagus setaceus est un cousin de l’asperge dont les « feuilles » sont en réalité de fines tiges plumeuses (cladodes).',
+    exposition:
+      'Lumière douce à vive tamisée. Le soleil direct jaunit rapidement son feuillage aérien.',
+    arrosage:
+      'Maintenez le substrat légèrement frais sans le détremper : un dessèchement complet provoque aussitôt la chute de petites aiguilles.',
+    arrosageTip:
+      'Éloignez-le des radiateurs en hiver et posez son pot sur un lit de billes d’argile humides pour garder son vert tendre.',
+    rempotage:
+      'Chaque printemps si ses racines charnues soulèvent la motte ; il forme de petits tubercules qui stockent un peu d’eau.',
+    engrais:
+      'Engrais plantes vertes demi-dose toutes les 2 à 3 semaines de mars à septembre.',
+  },
+  sophora: {
+    artwork: 'sophora',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage régulier',
+    waterLevel: 2,
+    lightLevel: 3,
+    humidityLevel: 2,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Sec sur 1–2 cm en surface',
+    quickRhythm: {
+      daily: 'Ne jamais laisser la motte sécher à fond',
+      weekly: 'Vérifier l’aération et tourner le pot',
+      seasonal: 'Frais et lumineux en hiver, engrais doux au printemps',
+    },
+    lightBadge: 'Très lumineux · soleil doux apprécié',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (alcaloïdes)',
+    family: 'Fabacées',
+    origin: 'Collines rocheuses de Nouvelle-Zélande (Kowhai)',
+    temperature: '12 – 22 °C (apprécie la fraîcheur hivernale)',
+    humidity: 'Air ambiant frais et aéré (45 – 60 %)',
+    substrate: 'Terreau drainant + sable ou perlite',
+    story:
+      'Avec ses rameaux fins en zigzag et ses minuscules folioles ovales, le Sophora ‘Little Baby’ a tout d’un petit arbre poétique venu de Nouvelle-Zélande.',
+    exposition:
+      'Très forte luminosité indispensable (près d’une fenêtre lumineuse). Un manque de lumière entraîne rapidement la perte de ses petites feuilles.',
+    arrosage:
+      'Arrosez régulièrement dès que la surface sèche sur 1 à 2 cm, tout en assurant un drainage impeccable.',
+    arrosageTip:
+      'Il redoute autant le coup de sec que l’air surchauffé d’un radiateur : privilégiez une pièce lumineuse et plutôt fraîche.',
+    rempotage:
+      'Tous les 2 ans au printemps dans un pot drainant à peine plus grand.',
+    engrais:
+      'Engrais plantes vertes dilué 1 fois par mois d’avril à août.',
+  },
+  chlorophytum: {
+    artwork: 'chlorophytum',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    waterLevel: 2,
+    lightLevel: 2,
+    humidityLevel: 2,
+    safetyBadge: 'safe',
+    soilDryCue: 'Sec sur 2–3 cm',
+    quickRhythm: {
+      daily: 'Arroser dès que la surface sèche',
+      weekly: 'Observer les stolons et bébés plantules',
+      seasonal: 'Bouturer les stolons dans l’eau au printemps',
+    },
+    lightBadge: 'Indirecte vive à moyenne',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (pet friendly · chats très attirés)',
+    family: 'Asparagacées',
+    origin: 'Afrique australe & tropicale',
+    temperature: '16 – 26 °C (min. 10 °C)',
+    humidity: 'Air ambiant normal (45 – 60 %)',
+    substrate: 'Terreau universel léger + perlite',
+    story:
+      'Grande classique généreuse, la plante araignée déploie une fontaine de feuilles rubanées panachées et produit des guirlandes de bébés prêts à être bouturés.',
+    exposition:
+      'Lumière indirecte vive pour des panachures bien blanches ; elle tolère aussi la mi-ombre.',
+    arrosage:
+      'Arrosez lorsque les 2 à 3 premiers centimètres sont secs. Ses racines charnues tolèrent un léger oubli.',
+    arrosageTip:
+      'Si les pointes brunissent, utilisez de l’eau filtrée ou reposée 24 h (elle est sensible au fluor de l’eau du robinet).',
+    rempotage:
+      'Chaque printemps quand les grosses racines blanches poussent hors des trous de drainage.',
+    engrais:
+      'Engrais plantes vertes 1 à 2 fois par mois de mars à septembre.',
+  },
+  alocasia: {
+    artwork: 'alocasia',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage modéré',
+    waterLevel: 2,
+    lightLevel: 2,
+    humidityLevel: 3,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Sec sur 3 cm (substrat aéré)',
+    quickRhythm: {
+      daily: 'Vérifier l’humidité du substrat et de l’air',
+      weekly: 'Inspecter le revers des feuilles (araignées rouges)',
+      seasonal: 'Réduire nettement l’eau si repos hivernal',
+    },
+    lightBadge: 'Lumière vive indirecte · sans soleil brûlant',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion & sève irritante (chats & chiens)',
+    family: 'Aracées',
+    origin: 'Forêts tropicales d’Asie du Sud-Est & des Philippines',
+    temperature: '20 – 26 °C (min. 16 °C)',
+    humidity: 'Atmosphère humide recommandée (60 – 75 %)',
+    substrate: 'Mélange très aéré (terreau + écorces + perlite)',
+    story:
+      'Reconnaissable à ses feuilles en flèche aux nervures contrastées et ses pétioles parfois zébrés, l’Alocasia apporte un côté sculptural très jungle.',
+    exposition:
+      'Lumière vive indirecte indispensable. Tournez le pot chaque semaine car ses longues tiges s’orientent vite vers la fenêtre.',
+    arrosage:
+      'Arrosez quand les 3 premiers centimètres sont secs, sans jamais laisser le bulbe baigner dans l’eau froide.',
+    arrosageTip:
+      'Une perte de feuille ancienne lors d’une nouvelle pousse est normale ; inspectez le revers des feuilles en hiver pour prévenir les acariens.',
+    rempotage:
+      'Au printemps tous les 1 à 2 ans dans un substrat très aéré ; profitez-en pour récolter les petits bulbilles.',
+    engrais:
+      'Engrais plantes vertes tous les 15 jours de mars à septembre (elle est gourmande en saison active).',
+  },
+  begonia: {
+    artwork: 'begonia',
+    level: 'Intermédiaire',
+    wateringPace: 'Arrosage modéré',
+    waterLevel: 2,
+    lightLevel: 2,
+    humidityLevel: 3,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Sec sur 2–3 cm',
+    quickRhythm: {
+      daily: 'Arroser au pied sans mouiller les feuilles',
+      weekly: 'Aérer sans courant d’air froid',
+      seasonal: 'Tuteurer les tiges, pincer au printemps pour étoffer',
+    },
+    lightBadge: 'Lumière vive tamisée',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (surtout racines · chats & chiens)',
+    family: 'Bégoniacées',
+    origin: 'Forêts atlantiques du Brésil',
+    temperature: '18 – 24 °C (min. 15 °C)',
+    humidity: 'Air humide sans brumisation directe (55 – 65 %)',
+    substrate: 'Terreau léger drainant + perlite',
+    story:
+      'Son feuillage en aile d’ange moucheté de pois argentés au recto et bordeaux au revers en fait l’une des plantes les plus graphiques d’intérieur.',
+    exposition:
+      'Lumière vive indirecte pour un contraste intense des pois et une floraison possible au printemps.',
+    arrosage:
+      'Arrosez modérément au pied dès que les 2 à 3 premiers centimètres sèchent. Ne brumisez jamais le feuillage (risque d’oïdium).',
+    arrosageTip:
+      'Pour augmenter l’humidité sans tacher les feuilles, posez le pot sur un plateau de billes d’argile humides.',
+    rempotage:
+      'Tous les 2 ans au printemps dans un pot en terre cuite bien drainé.',
+    engrais:
+      'Engrais doux plantes vertes ou fleuries tous les 15 jours d’avril à septembre.',
+  },
+  ceropegia: {
+    artwork: 'ceropegia',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    waterLevel: 1,
+    lightLevel: 3,
+    humidityLevel: 1,
+    safetyBadge: 'safe',
+    soilDryCue: 'Terreau sec en profondeur',
+    quickRhythm: {
+      daily: 'Laisser bien sécher entre deux arrosages',
+      weekly: 'Vérifier que le haut du pot reçoit de la lumière',
+      seasonal: 'Bouturer les tiges avec leurs petits tubercules',
+    },
+    lightBadge: 'Lumière vive · soleil doux apprécié',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (Ceropegia woodii · pet friendly)',
+    family: 'Apocynacées',
+    origin: 'Zones rocheuses d’Afrique du Sud',
+    temperature: '16 – 26 °C (min. 12 °C)',
+    humidity: 'Air sec parfait (35 – 50 %)',
+    substrate: 'Terreau cactées & succulentes très drainant',
+    story:
+      'Ses fines lianes retombantes ornées de petits cœurs marbrés d’argent s’allongent en rideau léger — et ses petits tubercules stockent l’eau comme des réserves naturelles.',
+    exposition:
+      'Lumière vive indispensable, notamment sur le dessus du pot pour éviter que la base ne se dégarnisse.',
+    arrosage:
+      'Attendez que le substrat soit complètement sec (ou que les cœurs deviennent légèrement souples au toucher) avant d’arroser.',
+    arrosageTip:
+      'L’arrosage par bassinage évite de mouiller les petits tubercules en surface et limite tout risque de pourriture.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps dans un pot peu profond et très drainant.',
+    engrais:
+      'Engrais cactées très dilué 1 fois par mois de mai à août.',
+  },
+  strelitzia: {
+    artwork: 'strelitzia',
+    level: 'Débutant',
+    wateringPace: 'Arrosage modéré',
+    waterLevel: 2,
+    lightLevel: 3,
+    humidityLevel: 2,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Sec sur 3–4 cm',
+    quickRhythm: {
+      daily: 'Offrir un maximum de lumière directe douce',
+      weekly: 'Dépoussiérer les grandes feuilles bananières',
+      seasonal: 'Engrais régulier mars–sept., arrosage réduit en hiver',
+    },
+    lightBadge: 'Très lumineux · soleil direct apprécié',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (chats & chiens)',
+    family: 'Strelitziacées',
+    origin: 'Côtes ensoleillées d’Afrique du Sud',
+    temperature: '18 – 28 °C (min. 12 °C)',
+    humidity: 'Air ambiant à légèrement humide (50 – 65 %)',
+    substrate: 'Terreau riche mais drainant (+ perlite)',
+    story:
+      'Avec ses immenses feuilles en pagaie évoquant le bananier, l’oiseau de paradis (Strelitzia nicolai) crée instantanément une silhouette architecturale spectaculaire.',
+    exposition:
+      'Placez-le devant votre fenêtre la plus lumineuse : il adore quelques heures de soleil direct par jour.',
+    arrosage:
+      'Arrosez généreusement en saison de croissance dès que les 3 à 4 premiers centimètres sont secs, puis espacez nettement en hiver.',
+    arrosageTip:
+      'Les fentes naturelles sur ses grandes feuilles ne sont pas une maladie : dans la nature, elles lui permettent de laisser passer le vent sans se déchirer.',
+    rempotage:
+      'Tous les 2 ans au printemps dans un grand pot lourd (ses racines sont puissantes).',
+    engrais:
+      'Engrais plantes vertes tous les 15 jours de mars à septembre.',
+  },
+  crassula: {
+    artwork: 'crassula',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    waterLevel: 1,
+    lightLevel: 3,
+    humidityLevel: 1,
+    safetyBadge: 'toxic',
+    soilDryCue: 'Terreau 100 % sec',
+    quickRhythm: {
+      daily: 'Ne pas arroser tant que les feuilles sont fermes',
+      weekly: 'Offrir un maximum de lumière',
+      seasonal: 'Repos presque au sec en hiver (1×/mois)',
+    },
+    lightBadge: 'Très lumineux · soleil direct apprécié',
+    petFriendly: false,
+    toxicityLabel: 'Toxique par ingestion (chats & chiens)',
+    family: 'Crassulacées',
+    origin: 'Régions arides d’Afrique du Sud',
+    temperature: '14 – 26 °C (min. 8 °C)',
+    humidity: 'Air sec idéal (30 – 45 %)',
+    substrate: 'Terreau cactées + sable grossier ou pouzzolane',
+    story:
+      'Surnommé arbre de jade, le Crassula ovata développe avec les années un vrai petit tronc ligneux et des feuilles charnues vert jade parfois ourlées de rouge au soleil.',
+    exposition:
+      'Beaucoup de lumière et du soleil direct doux : c’est ce qui garde ses rameaux compacts et colore ses bordures.',
+    arrosage:
+      'Attendez que le substrat soit totalement sec puis arrosez franchement en laissant bien égoutter. En hiver, un arrosage par mois suffit.',
+    arrosageTip:
+      'Des feuilles légèrement ridées signalent qu’il a soif ; des feuilles molles qui tombent vertes signalent un excès d’eau.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps dans un pot en terre cuite bien stable.',
+    engrais:
+      'Engrais cactées dilué 1 fois par mois de mai à août.',
+  },
+  peperomia: {
+    artwork: 'peperomia',
+    level: 'Débutant',
+    wateringPace: 'Faible arrosage',
+    waterLevel: 1,
+    lightLevel: 2,
+    humidityLevel: 2,
+    safetyBadge: 'safe',
+    soilDryCue: 'Moitié haute sèche',
+    quickRhythm: {
+      daily: 'Éviter l’excès d’eau sur ses fines racines',
+      weekly: 'Tourner le pot pour un port bien rond',
+      seasonal: 'Bouture de feuille très facile au printemps',
+    },
+    lightBadge: 'Lumière indirecte vive à moyenne',
+    petFriendly: true,
+    toxicityLabel: 'Non toxique (pet friendly)',
+    family: 'Pipéracées',
+    origin: 'Sous-bois d’Amérique du Sud',
+    temperature: '18 – 24 °C (min. 15 °C)',
+    humidity: 'Air ambiant normal (45 – 60 %)',
+    substrate: 'Terreau très léger (terreau + perlite + un peu d’écorce)',
+    story:
+      'Compact et sans danger pour les animaux, le Peperomia Pastèque séduit par ses feuilles rondes zébrées d’argent et de vert foncé montées sur de jolis pétioles rouges.',
+    exposition:
+      'Lumière indirecte vive pour garder des rayures bien contrastées, sans soleil brûlant qui ternit les feuilles.',
+    arrosage:
+      'Ses feuilles semi-succulentes stockent l’eau : laissez sécher la moitié supérieure du pot avant d’arroser modérément.',
+    arrosageTip:
+      'Arrosez plutôt par le bas (bassinage 10 min) pour éviter de mouiller la couronne très dense de pétioles.',
+    rempotage:
+      'Tous les 2 à 3 ans au printemps dans un petit pot peu profond (ses racines sont très fines).',
+    engrais:
+      'Engrais doux plantes vertes dilué de moitié, 1 fois par mois d’avril à septembre.',
+  },
 }
 
 const GENERIC_GUIDE: CareGuide = {
@@ -839,6 +1271,15 @@ function computeArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
     return 'aloe'
   }
 
+  // Asparagus BEFORE fougere ("fern asparagus" -> 'asparagus')
+  if (
+    haystack.includes('asparagus') ||
+    haystack.includes('setaceus') ||
+    haystack.includes('plumeux')
+  ) {
+    return 'asparagus'
+  }
+
   if (
     haystack.includes('fougere') ||
     haystack.includes('nephrolepis') ||
@@ -849,6 +1290,17 @@ function computeArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
     /\bfern\b/.test(haystack)
   ) {
     return 'fougere'
+  }
+
+  if (
+    haystack.includes('ceropegia') ||
+    haystack.includes('chaine de coeur') ||
+    haystack.includes('chaine de perle') ||
+    haystack.includes('rowleyanus') ||
+    haystack.includes('string of hearts') ||
+    haystack.includes('string of pearls')
+  ) {
+    return 'ceropegia'
   }
 
   if (
@@ -887,6 +1339,16 @@ function computeArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
     return 'palm'
   }
 
+  // Sansevieria BEFORE dracaena ("Dracaena trifasciata" -> 'sansevieria')
+  if (
+    haystack.includes('sansevi') ||
+    haystack.includes('trifasciata') ||
+    haystack.includes('langue de belle') ||
+    haystack.includes('snake plant')
+  ) {
+    return 'sansevieria'
+  }
+
   if (
     haystack.includes('dracaena') ||
     haystack.includes('dragonnier') ||
@@ -895,6 +1357,57 @@ function computeArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
     haystack.includes('lucky bamboo')
   ) {
     return 'dracaena'
+  }
+
+  if (haystack.includes('oxalis') || haystack.includes('trefle pourpre') || haystack.includes('trefle papillon')) {
+    return 'oxalis'
+  }
+
+  if (haystack.includes('dieffenbachia')) {
+    return 'dieffenbachia'
+  }
+
+  if (
+    haystack.includes('sophora') ||
+    haystack.includes('little baby') ||
+    haystack.includes('kowhai')
+  ) {
+    return 'sophora'
+  }
+
+  if (
+    haystack.includes('chlorophytum') ||
+    haystack.includes('plante araign') ||
+    haystack.includes('phalangere') ||
+    haystack.includes('spider plant')
+  ) {
+    return 'chlorophytum'
+  }
+
+  if (haystack.includes('alocasia') || haystack.includes('colocasia')) {
+    return 'alocasia'
+  }
+
+  if (haystack.includes('begonia')) {
+    return 'begonia'
+  }
+
+  if (haystack.includes('strelitzia') || haystack.includes('oiseau de paradis')) {
+    return 'strelitzia'
+  }
+
+  if (
+    haystack.includes('crassula') ||
+    haystack.includes('arbre de jade') ||
+    haystack.includes('echeveria') ||
+    haystack.includes('portulacaria') ||
+    /\bsedum\b/.test(haystack)
+  ) {
+    return 'crassula'
+  }
+
+  if (haystack.includes('peperomia')) {
+    return 'peperomia'
   }
 
   return 'generic'

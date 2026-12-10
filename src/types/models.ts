@@ -16,6 +16,18 @@ export const ARTWORK_KEYS = [
   'orchidee',
   'palm',
   'dracaena',
+  'sansevieria',
+  'oxalis',
+  'dieffenbachia',
+  'asparagus',
+  'sophora',
+  'chlorophytum',
+  'alocasia',
+  'begonia',
+  'ceropegia',
+  'strelitzia',
+  'crassula',
+  'peperomia',
   'generic',
 ] as const
 
