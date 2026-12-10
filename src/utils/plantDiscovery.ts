@@ -131,6 +131,14 @@ export function getRecommendedSpecies(
       wateringPace: entry.wateringPace,
       soilDryCue: entry.soilDryCue,
       petFriendly: entry.petFriendly,
+      safetyBadge: entry.petFriendly
+        ? 'safe'
+        : baseGuide.safetyBadge === 'spines'
+          ? 'spines'
+          : 'toxic',
+      toxicityLabel: entry.petFriendly
+        ? 'Non toxique (Pet-friendly)'
+        : 'Toxique si ingérée (animaux)',
     }
 
     const baseOrigin = getOriginForArtwork(entry.artworkKey)

@@ -195,11 +195,12 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
       .toBeGreaterThanOrEqual(44)
     await closeSheetBtn.click()
 
-    // Onglets segmentés, filtres et densité dans Plantes
+    // Onglets segmentés, filtres et densité dans Mon herbier
     await navigateToTab(page, 'plants')
     for (const locator of [
-      page.getByRole('tab', { name: 'SOS & Lumière' }),
-      page.getByRole('button', { name: 'Pet-friendly', exact: true }),
+      page.getByRole('tab', { name: 'SOS' }),
+      page.getByRole('tab', { name: 'Placement & Lumière' }),
+      page.getByRole('tab', { name: 'École de Botanique' }),
       page.getByRole('button', { name: 'Affichage liste détaillée' }),
       page.getByRole('button', { name: 'Ajouter' }),
     ]) {
@@ -407,8 +408,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
       expect(overflow).toBeLessThanOrEqual(0)
     }
 
-    // 1. Aujourd’hui : JungleHero CTA, Arrosée, Terreau encore humide, Tour hebdo
-    await assertMinHeight(page.locator('.jungle-hero-cta').first())
+    // 1. Aujourd’hui : Arrosée, Terreau encore humide, Tour hebdo
     await assertMinHeight(page.getByRole('button', { name: 'Arrosée' }).first())
     await assertMinHeight(
       page.getByRole('button', { name: 'Terreau encore humide' }).first(),
@@ -437,7 +437,7 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
       await assertNoOverflow()
     }
 
-    // 2. Mon herbier : filtres pièces (créer 1 plante placée) + Guide SOS interactif
+    // 2. Mon herbier : filtres pièces (créer 1 plante placée) + SOS + Placement & Lumière
     await navigateToTab(page, 'plants')
     await page.getByRole('button', { name: 'Ajouter' }).click()
     const addDlg = page.getByRole('dialog', { name: 'Ajouter une plante' })
@@ -449,11 +449,14 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
     await assertMinHeight(page.locator('.filter-pill-room').first())
     await assertNoOverflow()
 
-    await page.getByRole('tab', { name: 'SOS & Lumière' }).click()
+    await page.getByRole('tab', { name: 'SOS' }).click()
     await assertMinHeight(page.locator('.sos-symptom-btn').first())
     await page.getByRole('button', { name: /Feuilles jaunes/i }).click()
     await assertMinHeight(page.locator('.sos-branch-btn').first())
     await page.getByRole('button', { name: /Terreau encore humide/i }).click()
+    await assertNoOverflow()
+
+    await page.getByRole('tab', { name: 'Placement & Lumière' }).click()
     await assertMinHeight(page.locator('.placement-light-btn').first())
     await assertNoOverflow()
   })

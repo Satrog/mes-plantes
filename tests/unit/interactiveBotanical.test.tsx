@@ -307,7 +307,7 @@ describe('CareAccordions & PlantDetailModal BOT-2 integrations', () => {
     expect(screen.getByText('IDENTITÉ BOTANIQUE')).toBeInTheDocument()
 
     expect(screen.queryByRole('tab', { name: 'SOS' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Ouvrir SOS & Lumière/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Ouvrir SOS/i }))
     expect(onOpenCareGuide).toHaveBeenCalledTimes(1)
   })
 })

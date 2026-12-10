@@ -8,7 +8,10 @@ let cloudSyncPromise: Promise<CloudSyncModule> | null = null
  */
 export function loadCloudSync(): Promise<CloudSyncModule> {
   if (!cloudSyncPromise) {
-    cloudSyncPromise = import('./cloudSync')
+    cloudSyncPromise = import('./cloudSync').catch((err) => {
+      cloudSyncPromise = null
+      throw err
+    })
   }
   return cloudSyncPromise
 }

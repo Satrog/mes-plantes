@@ -9,7 +9,6 @@ import {
   PawPrint,
   Pencil,
   Plus,
-  ShieldAlert,
   Sparkles,
   Sprout,
   Thermometer,
@@ -113,6 +112,7 @@ function PlantDetailContent({
   onAdjustInterval,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
+  const [showHistory, setShowHistory] = useState(false)
   const [showGuideDetails, setShowGuideDetails] = useState(false)
   const [showManualAdd, setShowManualAdd] = useState(false)
   const [manualType, setManualType] = useState<PlantEvent['type']>('watered')
@@ -198,7 +198,6 @@ function PlantDetailContent({
             <span className={`chip ${status.isDue ? 'chip-due' : 'chip-green'}`}>
               {status.label}
             </span>
-            <span className="chip">{guide.level}</span>
             {guide.petFriendly ? (
               <span className="chip chip-green">
                 <PawPrint size={11} aria-hidden="true" />
@@ -206,7 +205,7 @@ function PlantDetailContent({
               </span>
             ) : (
               <span className="chip chip-due">
-                <ShieldAlert size={11} aria-hidden="true" />
+                <PawPrint size={11} aria-hidden="true" />
                 Toxique
               </span>
             )}
@@ -281,9 +280,10 @@ function PlantDetailContent({
                 <button
                   type="button"
                   className="detail-repotting-link"
+                  title="Ouvrir l’onglet Atelier pour gérer ce rempotage"
                   onClick={onOpenPots}
                 >
-                  Atelier pots
+                  Atelier
                   <ArrowRight size={13} aria-hidden="true" />
                 </button>
               ) : null}
@@ -369,130 +369,152 @@ function PlantDetailContent({
           </div>
 
           <div className="section-block">
-            <div className="section-header">
-              <h3 className="section-title" style={{ fontSize: 15 }}>
-                Historique ({plantEvents.length})
-              </h3>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => {
-                  setManualError(null)
-                  setShowManualAdd((prev) => !prev)
-                }}
-              >
-                <Plus size={14} aria-hidden="true" />
-                Ajouter une date
-              </button>
-            </div>
+            <button
+              type="button"
+              className="detail-expand-toggle detail-history-toggle"
+              aria-expanded={showHistory}
+              title="Déplier ou replier l’historique des arrosages et rempotages"
+              onClick={() => setShowHistory((prev) => !prev)}
+            >
+              <span>Historique ({plantEvents.length})</span>
+              <ChevronDown
+                size={17}
+                aria-hidden="true"
+                className={`accordion-chevron ${showHistory ? 'rotated' : ''}`}
+              />
+            </button>
 
-            {showManualAdd ? (
-              <div className="card form-stack">
-                {manualError ? (
-                  <div className="alert-error">{manualError}</div>
-                ) : null}
-                <div className="form-grid-2">
-                  <label className="field">
-                    <span className="field-label">Type</span>
-                    <select
-                      className="select"
-                      value={manualType}
-                      onChange={(e) =>
-                        setManualType(e.target.value as PlantEvent['type'])
-                      }
-                    >
-                      <option value="watered">Arrosage</option>
-                      <option value="soil_humid">Terreau humide</option>
-                      <option value="reservoir_filled">Réserve remplie</option>
-                      <option value="repotted">Rempotage</option>
-                    </select>
-                  </label>
-                  <label className="field">
-                    <span className="field-label">Date</span>
-                    <input
-                      type="date"
-                      className="input"
-                      value={manualDate}
-                      onChange={(e) => setManualDate(e.target.value)}
-                    />
-                  </label>
-                </div>
-                <label className="field">
-                  <span className="field-label">Note</span>
-                  <input
-                    type="text"
-                    className="input"
-                    maxLength={1000}
-                    value={manualNote}
-                    onChange={(e) => setManualNote(e.target.value)}
-                    placeholder="Facultatif"
-                  />
-                </label>
-                <div style={{ display: 'flex', gap: 8 }}>
+            {showHistory ? (
+              <div className="detail-history-body">
+                <div className="section-header" style={{ marginBottom: 8 }}>
+                  <span className="detail-cell-label">
+                    Journal des gestes enregistrés
+                  </span>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
+                    title="Ajouter manuellement une date d’arrosage ou de rempotage"
                     onClick={() => {
                       setManualError(null)
-                      setShowManualAdd(false)
+                      setShowManualAdd((prev) => !prev)
                     }}
                   >
-                    Annuler
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    style={{ flex: 1 }}
-                    onClick={handleAddManual}
-                  >
-                    Ajouter à l’historique
+                    <Plus size={14} aria-hidden="true" />
+                    Ajouter une date
                   </button>
                 </div>
-              </div>
-            ) : null}
 
-            {plantEvents.length === 0 ? (
-              <div className="empty-state" style={{ padding: 16 }}>
-                <p>
-                  Aucun arrosage, contrôle ou rempotage enregistré pour l’instant.
-                </p>
-              </div>
-            ) : (
-              <div className="history-list">
-                {plantEvents.map((ev) => (
-                  <div key={ev.id} className="history-item">
-                    <div className="history-item-main">
-                      <div className="history-type">
-                        {eventTypeLabel(ev.type)}
-                      </div>
-                      <div className="history-date">
-                        {formatFullDate(ev.date)}
-                        {ev.postponedDays
-                          ? ` · reporté de ${ev.postponedDays} j`
-                          : ''}
-                        {ev.newPotDiameterCm
-                          ? ` · pot Ø ${ev.newPotDiameterCm} cm`
-                          : ''}
-                      </div>
-                      {ev.note ? (
-                        <div className="history-note">{ev.note}</div>
-                      ) : null}
+                {showManualAdd ? (
+                  <div className="card form-stack">
+                    {manualError ? (
+                      <div className="alert-error">{manualError}</div>
+                    ) : null}
+                    <div className="form-grid-2">
+                      <label className="field">
+                        <span className="field-label">Type</span>
+                        <select
+                          className="select"
+                          value={manualType}
+                          onChange={(e) =>
+                            setManualType(e.target.value as PlantEvent['type'])
+                          }
+                        >
+                          <option value="watered">Arrosage</option>
+                          <option value="soil_humid">Terreau humide</option>
+                          <option value="reservoir_filled">Réserve remplie</option>
+                          <option value="repotted">Rempotage</option>
+                        </select>
+                      </label>
+                      <label className="field">
+                        <span className="field-label">Date</span>
+                        <input
+                          type="date"
+                          className="input"
+                          value={manualDate}
+                          onChange={(e) => setManualDate(e.target.value)}
+                        />
+                      </label>
                     </div>
-                    <div className="history-actions">
+                    <label className="field">
+                      <span className="field-label">Note</span>
+                      <input
+                        type="text"
+                        className="input"
+                        maxLength={1000}
+                        value={manualNote}
+                        onChange={(e) => setManualNote(e.target.value)}
+                        placeholder="Facultatif"
+                      />
+                    </label>
+                    <div style={{ display: 'flex', gap: 8 }}>
                       <button
                         type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => onEditEvent(ev)}
-                        aria-label="Corriger cet événement"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => {
+                          setManualError(null)
+                          setShowManualAdd(false)
+                        }}
                       >
-                        <Pencil size={14} aria-hidden="true" />
-                        Corriger
+                        Annuler
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        style={{ flex: 1 }}
+                        onClick={handleAddManual}
+                      >
+                        Ajouter à l’historique
                       </button>
                     </div>
                   </div>
-                ))}
+                ) : null}
+
+                {plantEvents.length === 0 ? (
+                  <div className="empty-state" style={{ padding: 16 }}>
+                    <p>
+                      Aucun arrosage, contrôle ou rempotage enregistré pour
+                      l’instant.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="history-list">
+                    {plantEvents.map((ev) => (
+                      <div key={ev.id} className="history-item">
+                        <div className="history-item-main">
+                          <div className="history-type">
+                            {eventTypeLabel(ev.type)}
+                          </div>
+                          <div className="history-date">
+                            {formatFullDate(ev.date)}
+                            {ev.postponedDays
+                              ? ` · reporté de ${ev.postponedDays} j`
+                              : ''}
+                            {ev.newPotDiameterCm
+                              ? ` · pot Ø ${ev.newPotDiameterCm} cm`
+                              : ''}
+                          </div>
+                          {ev.note ? (
+                            <div className="history-note">{ev.note}</div>
+                          ) : null}
+                        </div>
+                        <div className="history-actions">
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => onEditEvent(ev)}
+                            aria-label="Corriger cet événement"
+                            title="Modifier ou supprimer cet événement"
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                            Corriger
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+            ) : null}
           </div>
         </>
       ) : (
@@ -500,74 +522,12 @@ function PlantDetailContent({
         <div className="form-stack" style={{ gap: 14 }}>
           <PlantQuickGauges plant={plant} variant="full" />
 
-          <div
-            className="seasonal-watering-card"
-            aria-label="Arrosage adapté à la saison et à la température à Paris"
-          >
-            <div className="seasonal-watering-head">
-              <div>
-                <span className="care-highlight-label">
-                  <Thermometer size={12} aria-hidden="true" />{' '}
-                  {seasonalAdvice.season.label} ({seasonalAdvice.season.monthsLabel})
-                </span>
-                <p className="seasonal-watering-rythm">
-                  Rythme conseillé :{' '}
-                  <strong>tous les ~{seasonalAdvice.recommendedDays} j</strong>
-                  {plant.checkIntervalDays != null
-                    ? ` (réglage actuel : ${plant.checkIntervalDays} j)`
-                    : ''}
-                </p>
-              </div>
-              {onAdjustInterval && seasonalAdvice.shouldSuggestAdjust ? (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() =>
-                    onAdjustInterval(plant, seasonalAdvice.recommendedDays)
-                  }
-                >
-                  Appliquer ({seasonalAdvice.recommendedDays} j)
-                </button>
-              ) : null}
-            </div>
-
-            <div
-              className="paris-climate-pills"
-              role="group"
-              aria-label="Température ambiante de votre appartement"
-            >
-              {AMBIENT_TEMP_OPTIONS.map((opt) => {
-                const active = opt.key === ambientPreset
-                return (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    className={`choice-chip ${active ? 'active' : ''}`}
-                    aria-pressed={active}
-                    onClick={() => {
-                      setAmbientPreset(opt.key)
-                      writeAmbientTempPreset(opt.key)
-                    }}
-                  >
-                    {opt.shortLabel}
-                  </button>
-                )
-              })}
-            </div>
-
-            <p className="seasonal-watering-tip">{seasonalAdvice.parisTip}</p>
-            <p className="seasonal-watering-water">
-              <Droplets size={13} aria-hidden="true" />
-              <span>{seasonalAdvice.waterQualityTip}</span>
-            </p>
-          </div>
-
           {(() => {
             const highlights = getSpeciesCareHighlights(artwork)
             return (
               <div
                 className="care-highlights-card"
-                aria-label="Substrat, engrais et points de vigilance"
+                aria-label="Substrat et engrais"
               >
                 <div className="care-highlight-row">
                   <span className="care-highlight-label">Substrat conseillé</span>
@@ -584,18 +544,6 @@ function PlantDetailContent({
                     </span>
                   </span>
                 </div>
-                <div className="care-highlight-row">
-                  <span className="care-highlight-label">
-                    Points de vigilance
-                  </span>
-                  <div className="care-watchout-pills">
-                    {highlights.watchOuts.map((item) => (
-                      <span key={item} className="chip chip-due">
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                </div>
               </div>
             )
           })()}
@@ -604,12 +552,13 @@ function PlantDetailContent({
             type="button"
             className="detail-expand-toggle"
             aria-expanded={showGuideDetails}
+            title="Afficher les réglages saisonniers Paris, exposition, arrosage et identité botanique"
             onClick={() => setShowGuideDetails((prev) => !prev)}
           >
             <span>
               {showGuideDetails
                 ? 'Masquer les détails'
-                : 'Voir les détails (exposition, arrosage, identité)'}
+                : 'Voir les détails (saison Paris, exposition, arrosage, identité)'}
             </span>
             <ChevronDown
               size={17}
@@ -620,6 +569,70 @@ function PlantDetailContent({
 
           {showGuideDetails ? (
             <div className="form-stack" style={{ gap: 12 }}>
+              <div
+                className="seasonal-watering-card"
+                aria-label="Arrosage adapté à la saison et à la température à Paris"
+              >
+                <div className="seasonal-watering-head">
+                  <div>
+                    <span className="care-highlight-label">
+                      <Thermometer size={12} aria-hidden="true" />{' '}
+                      {seasonalAdvice.season.label} ({seasonalAdvice.season.monthsLabel})
+                    </span>
+                    <p className="seasonal-watering-rythm">
+                      Rythme conseillé :{' '}
+                      <strong>tous les ~{seasonalAdvice.recommendedDays} j</strong>
+                      {plant.checkIntervalDays != null
+                        ? ` (réglage actuel : ${plant.checkIntervalDays} j)`
+                        : ''}
+                    </p>
+                  </div>
+                  {onAdjustInterval && seasonalAdvice.shouldSuggestAdjust ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      title="Appliquer ce rythme saisonnier comme rappel de vérification"
+                      onClick={() =>
+                        onAdjustInterval(plant, seasonalAdvice.recommendedDays)
+                      }
+                    >
+                      Appliquer ({seasonalAdvice.recommendedDays} j)
+                    </button>
+                  ) : null}
+                </div>
+
+                <div
+                  className="paris-climate-pills"
+                  role="group"
+                  aria-label="Température ambiante de votre appartement"
+                >
+                  {AMBIENT_TEMP_OPTIONS.map((opt) => {
+                    const active = opt.key === ambientPreset
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        className={`choice-chip ${active ? 'active' : ''}`}
+                        aria-pressed={active}
+                        title={`${opt.label} (${opt.tempRange})`}
+                        onClick={() => {
+                          setAmbientPreset(opt.key)
+                          writeAmbientTempPreset(opt.key)
+                        }}
+                      >
+                        {opt.shortLabel}
+                      </button>
+                    )
+                  })}
+                </div>
+
+                <p className="seasonal-watering-tip">{seasonalAdvice.parisTip}</p>
+                <p className="seasonal-watering-water">
+                  <Droplets size={13} aria-hidden="true" />
+                  <span>{seasonalAdvice.waterQualityTip}</span>
+                </p>
+              </div>
+
               <div className="botanist-story-card">
                 <div className="botanist-story-badge">
                   <Sparkles size={13} aria-hidden="true" />
@@ -727,10 +740,11 @@ function PlantDetailContent({
             <button
               type="button"
               className="btn btn-secondary btn-block"
+              title="Ouvrir l’outil de diagnostic SOS dans Mon herbier"
               onClick={() => onOpenCareGuide()}
             >
               <BookOpen size={16} aria-hidden="true" />
-              Ouvrir SOS & Lumière →
+              Ouvrir SOS →
             </button>
           ) : null}
         </div>

@@ -4,12 +4,10 @@ import {
   PawPrint,
   Plus,
   Search,
-  Sparkles,
   Sun,
   X,
 } from 'lucide-react'
 import { memo, useDeferredValue, useEffect, useMemo, useState } from 'react'
-import { INDOOR_PLANT_CATALOG } from '../data/indoorCatalog'
 import type { Plant } from '../types/models'
 import {
   getRecommendedSpecies,
@@ -32,10 +30,8 @@ interface PlantDiscoveryTabProps {
 type DiscoveryTabFilter = DiscoveryFilter | 'wishlist'
 
 const DISCOVERY_FILTERS: { key: DiscoveryFilter; label: string }[] = [
-  { key: 'all', label: 'Pour vous' },
-  { key: 'easy', label: 'Faciles' },
+  { key: 'all', label: 'Toutes' },
   { key: 'low_light', label: 'Peu de lumière' },
-  { key: 'pet_friendly', label: 'Pet-friendly' },
   { key: 'retombante', label: 'Retombantes' },
   { key: 'graphique', label: 'Graphiques' },
   { key: 'structurante', label: 'Grandes' },
@@ -129,23 +125,9 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
       className="discovery-shell"
       aria-labelledby="discovery-heading"
     >
-      <div className="discovery-hero">
-        <span className="discovery-hero-icon" aria-hidden="true">
-          <Sparkles size={19} />
-        </span>
-        <div>
-          <h2 id="discovery-heading" className="discovery-hero-title">
-            Plantes qui pourraient vous plaire
-            <span className="count-pill" style={{ marginLeft: 8 }}>
-              {suggestions.length}
-            </span>
-          </h2>
-          <p className="discovery-hero-sub">
-            Catalogue de {INDOOR_PLANT_CATALOG.length} plantes 100 % d’intérieur.
-            Marquez vos coups de cœur en envies ou ajoutez-les en 1 tap.
-          </p>
-        </div>
-      </div>
+      <h2 id="discovery-heading" className="sr-only">
+        Catalogue des plantes d’intérieur ({suggestions.length})
+      </h2>
 
       <div className="search-wrap" style={{ marginBottom: 4 }}>
         <Search size={16} className="search-icon" aria-hidden="true" />
@@ -256,15 +238,14 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
                       )}
                     </div>
                     <p className="discovery-latin">{item.botanicalName}</p>
-                    <div className="discovery-badges">
-                      <span className="chip">{item.guide.level}</span>
-                      {item.guide.petFriendly ? (
+                    {item.guide.petFriendly ? (
+                      <div className="discovery-badges">
                         <span className="chip chip-green">
                           <PawPrint size={11} aria-hidden="true" />
                           Pet-friendly
                         </span>
-                      ) : null}
-                    </div>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 

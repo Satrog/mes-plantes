@@ -560,7 +560,7 @@ export function App() {
     (plant: Plant) => {
       setSelectedPlantId(null)
       setDiagnosticPlantId(plant.id)
-      setPlantsViewMode('guide')
+      setPlantsViewMode('sos')
       handleSelectTab('plants')
     },
     [handleSelectTab],
@@ -1123,7 +1123,7 @@ export function App() {
             }
             onOpenCareGuide={() => {
               setSelectedPlantId(null)
-              setPlantsViewMode('guide')
+              setPlantsViewMode('sos')
               handleSelectTab('plants')
             }}
             onOpenPots={() => {

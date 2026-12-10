@@ -103,6 +103,7 @@ describe('V3.9 — Arrosage saisonnier & température ambiante (Paris)', () => {
     )
 
     fireEvent.click(screen.getByRole('tab', { name: /Fiche d’entretien/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Voir les détails/i }))
     fireEvent.click(screen.getByRole('button', { name: '< 18 °C' }))
     expect(readAmbientTempPreset()).toBe('cool')
 

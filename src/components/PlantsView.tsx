@@ -50,12 +50,16 @@ const loadCuttingsTab = () => import('./CuttingsTab')
 const CuttingsTab = lazy(() =>
   loadCuttingsTab().then((m) => ({ default: m.CuttingsTab })),
 )
+const loadBotanySchoolTab = () => import('./BotanySchoolTab')
+const BotanySchoolTab = lazy(() =>
+  loadBotanySchoolTab().then((m) => ({ default: m.BotanySchoolTab })),
+)
 const loadRoomsManagerModal = () => import('./RoomsManagerModal')
 const RoomsManagerModal = lazy(() =>
   loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
 )
 
-export type PlantsSubView = 'cards' | 'cuttings' | 'guide'
+export type PlantsSubView = 'cards' | 'cuttings' | 'sos' | 'light' | 'school'
 
 interface PlantsViewProps {
   plants: Plant[]
@@ -74,13 +78,7 @@ interface PlantsViewProps {
   ) => void | Promise<void>
 }
 
-type FilterKey =
-  | 'active'
-  | 'beginner'
-  | 'pet_friendly'
-  | 'reservoir'
-  | 'archived'
-  | `room:${string}`
+type FilterKey = 'active' | 'archived' | `room:${string}`
 
 export const PlantsView = memo(function PlantsView({
   plants,
@@ -186,13 +184,7 @@ export const PlantsView = memo(function PlantsView({
     const q = deferredSearchQuery.trim().toLowerCase()
 
     return base.filter((plant) => {
-      if (effectiveFilter === 'beginner') {
-        if (getCareGuideForPlant(plant).level !== 'Débutant') return false
-      } else if (effectiveFilter === 'pet_friendly') {
-        if (!getCareGuideForPlant(plant).petFriendly) return false
-      } else if (effectiveFilter === 'reservoir') {
-        if (plant.wateringMode !== 'reservoir') return false
-      } else if (effectiveFilter.startsWith('room:')) {
+      if (effectiveFilter.startsWith('room:')) {
         const targetRoom = effectiveFilter.slice(5)
         if (plant.location.trim().toLowerCase() !== targetRoom) return false
       }
@@ -254,7 +246,7 @@ export const PlantsView = memo(function PlantsView({
   return (
     <>
       <div
-        className="segmented"
+        className="segmented segmented-wrap"
         role="tablist"
         aria-label="Mode d’affichage"
       >
@@ -273,7 +265,7 @@ export const PlantsView = memo(function PlantsView({
           role="tab"
           aria-selected={viewMode === 'cuttings'}
           className={`segmented-btn ${viewMode === 'cuttings' ? 'active' : ''}`}
-          title="Suivre vos boutures en cours et consulter le guide de multiplication"
+          title="Suivre vos boutures en cours jusqu’à l’empotage"
           onPointerDown={() => void loadCuttingsTab().catch(() => {})}
           onMouseEnter={() => void loadCuttingsTab().catch(() => {})}
           onFocus={() => void loadCuttingsTab().catch(() => {})}
@@ -284,14 +276,39 @@ export const PlantsView = memo(function PlantsView({
         <button
           type="button"
           role="tab"
-          aria-selected={viewMode === 'guide'}
-          className={`segmented-btn ${viewMode === 'guide' ? 'active' : ''}`}
-          title="Diagnostiquer un symptôme, consulter les 8 maladies/nuisibles et tester la lumière de vos pièces"
+          aria-selected={viewMode === 'sos'}
+          className={`segmented-btn ${viewMode === 'sos' ? 'active' : ''}`}
+          title="Diagnostiquer un symptôme sur une plante en difficulté"
           onMouseEnter={() => void loadCareAccordions().catch(() => {})}
           onFocus={() => void loadCareAccordions().catch(() => {})}
-          onClick={() => setViewMode('guide')}
+          onClick={() => setViewMode('sos')}
         >
-          SOS & Lumière
+          SOS
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'light'}
+          className={`segmented-btn ${viewMode === 'light' ? 'active' : ''}`}
+          title="Tester l’exposition de vos pièces et placer chaque plante à la bonne lumière"
+          onMouseEnter={() => void loadCareAccordions().catch(() => {})}
+          onFocus={() => void loadCareAccordions().catch(() => {})}
+          onClick={() => setViewMode('light')}
+        >
+          Placement & Lumière
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'school'}
+          className={`segmented-btn ${viewMode === 'school' ? 'active' : ''}`}
+          title="Tous les guides pédagogiques : boutures, maladies & nuisibles, arrosage & climat Paris"
+          onPointerDown={() => void loadBotanySchoolTab().catch(() => {})}
+          onMouseEnter={() => void loadBotanySchoolTab().catch(() => {})}
+          onFocus={() => void loadBotanySchoolTab().catch(() => {})}
+          onClick={() => setViewMode('school')}
+        >
+          École de Botanique
         </button>
       </div>
 
@@ -414,29 +431,6 @@ export const PlantsView = memo(function PlantsView({
                   </button>
                 )
               })}
-
-              {(
-                [
-                  ['beginner', 'Débutant', 'Plantes faciles d’entretien'],
-                  [
-                    'pet_friendly',
-                    'Pet-friendly',
-                    'Plantes sans danger pour les chats et chiens',
-                  ],
-                  ['reservoir', 'À réserve', 'Plantes en pot à réserve d’eau'],
-                ] as const
-              ).map(([key, label, tip]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`filter-pill ${effectiveFilter === key ? 'active' : ''}`}
-                  aria-pressed={effectiveFilter === key}
-                  title={tip}
-                  onClick={() => setActiveFilter(key)}
-                >
-                  {label}
-                </button>
-              ))}
 
               {archivedPlants.length > 0 ? (
                 <button
@@ -856,17 +850,18 @@ export const PlantsView = memo(function PlantsView({
             onNotify={onNotify}
           />
         </Suspense>
-      ) : (
+      ) : viewMode === 'sos' ? (
         <>
-          <h2 className="sr-only">SOS et lumière</h2>
+          <h2 className="sr-only">Diagnostic SOS</h2>
           <Suspense
             fallback={
               <div className="empty-state" role="status" aria-live="polite">
-                <p>Chargement du guide…</p>
+                <p>Chargement du diagnostic SOS…</p>
               </div>
             }
           >
             <CareAccordions
+              mode="sos"
               plants={activePlants}
               photoUrls={photoUrls}
               initialDiagnosticPlantId={initialDiagnosticPlantId}
@@ -874,6 +869,34 @@ export const PlantsView = memo(function PlantsView({
             />
           </Suspense>
         </>
+      ) : viewMode === 'light' ? (
+        <>
+          <h2 className="sr-only">Placement et lumière</h2>
+          <Suspense
+            fallback={
+              <div className="empty-state" role="status" aria-live="polite">
+                <p>Chargement de l’assistant lumière…</p>
+              </div>
+            }
+          >
+            <CareAccordions
+              mode="light"
+              plants={activePlants}
+              photoUrls={photoUrls}
+              onSelectPlant={onSelectPlant}
+            />
+          </Suspense>
+        </>
+      ) : (
+        <Suspense
+          fallback={
+            <div className="empty-state" role="status" aria-live="polite">
+              <p>Ouverture de l’École de Botanique…</p>
+            </div>
+          }
+        >
+          <BotanySchoolTab />
+        </Suspense>
       )}
     </>
   )

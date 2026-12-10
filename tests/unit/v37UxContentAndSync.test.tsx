@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CareAccordions } from '../../src/components/CareAccordions'
 import { PlantDetailModal } from '../../src/components/PlantDetailModal'
 import { PlantFormModal } from '../../src/components/PlantFormModal'
 import { PlantsView } from '../../src/components/PlantsView'
@@ -120,14 +119,24 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     expect(screen.getByText(/Points de vigilance/i)).toBeTruthy()
   })
 
-  it('affiche et filtre les 8 fiches maladies & nuisibles dans CareAccordions', () => {
+  it('affiche et filtre les 8 fiches maladies & nuisibles dans École de Botanique', async () => {
     expect(PESTS_AND_DISEASES).toHaveLength(8)
-    const pilea = makePlant()
+    const { BotanySchoolTab } = await import('../../src/components/BotanySchoolTab')
 
-    render(
-      <CareAccordions plants={[pilea]} initialDiagnosticPlantId={pilea.id} />,
-    )
+    render(<BotanySchoolTab />)
 
+    expect(
+      screen.getByRole('heading', { name: /École de Botanique — Boutures/i }),
+    ).toBeTruthy()
+    expect(screen.getByText(/5 points qu’on oublie souvent/i)).toBeTruthy()
+
+    // Bascule sur Maladies & nuisibles
+    fireEvent.click(screen.getByRole('tab', { name: /Maladies & nuisibles/i }))
+    expect(
+      screen.getByRole('heading', {
+        name: /École de Botanique — Maladies & nuisibles/i,
+      }),
+    ).toBeTruthy()
     expect(screen.getByText(/Cochenilles farineuses/i)).toBeTruthy()
     expect(screen.getByText(/Moucherons de terreau/i)).toBeTruthy()
 

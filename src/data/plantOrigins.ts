@@ -231,7 +231,7 @@ export const PLANT_ORIGINS: Record<ArtworkKey, PlantOriginProfile> = {
     naturalHabitat:
       'Généralement issue de climats doux ou tropicaux, adaptée à nos intérieurs tempérés.',
     originStory:
-      'Chaque plante a son propre rythme selon ta lumière, la taille du pot et la saison. Précise son espèce dans la fiche pour débloquer son histoire et son biotope détaillés.',
+      'Chaque plante a son propre rythme selon votre lumière, la taille du pot et la saison. Précisez son espèce dans la fiche pour débloquer son histoire et son biotope détaillés.',
     growthPace: 'Modérée',
     matureSize: 'Variable selon l’espèce',
     propagationTip: 'Bouture de tige ou division selon le port de la plante',
@@ -242,3 +242,220 @@ export const PLANT_ORIGINS: Record<ArtworkKey, PlantOriginProfile> = {
 export function getOriginForArtwork(artwork: ArtworkKey): PlantOriginProfile {
   return PLANT_ORIGINS[artwork] ?? PLANT_ORIGINS.generic
 }
+
+export type AtlasRegionKey =
+  | 'Amérique tropicale'
+  | 'Zones arides'
+  | 'Afrique & Madagascar'
+  | 'Asie & Océanie'
+  | 'Bassin méditerranéen'
+  | 'Montagnes humides'
+
+export interface AtlasRegionProfile {
+  key: AtlasRegionKey
+  continentMatch: ContinentKey | null
+  shortLabel: string
+  subtitle: string
+  climate: {
+    temperature: string
+    humidity: string
+    light: string
+    seasons: string
+  }
+  soilAndBiotope: string
+  apartmentRules: string[]
+  botanicalHistory: string
+  didYouKnow: string
+  emblematicSpecies: string[]
+}
+
+export const ATLAS_REGIONS: AtlasRegionProfile[] = [
+  {
+    key: 'Amérique tropicale',
+    continentMatch: 'Amérique tropicale',
+    shortLabel: 'Amériques tropicales',
+    subtitle: 'Forêts humides du Mexique à l’Amazonie et aux Andes',
+    climate: {
+      temperature: '20 – 28 °C toute l’année',
+      humidity: '65 – 85 % (air très doux)',
+      light: 'Lumière filtrée par la canopée',
+      seasons: 'Alternance pluies abondantes / accalmies courtes',
+    },
+    soilAndBiotope:
+      'Sous-bois dense recouvert d’humus très aéré, d’écorces et de mousse. Beaucoup d’espèces (Monstera, Philodendron, Anthurium) sont hémi-épiphytes : elles grimpent sur les troncs pour chercher la lumière.',
+    apartmentRules: [
+      'Privilégiez une lumière vive sans soleil direct brûlant, comme sous un feuillage d’arbres.',
+      'Utilisez un substrat très aéré (terreau + perlite + écorces) : leurs racines détestent l’eau stagnante.',
+      'En hiver parisien chauffé, éloignez-les des radiateurs et regroupez les pots pour maintenir un microclimat humide.',
+    ],
+    botanicalHistory:
+      'Au XIXe siècle, l’invention de la caisse de Ward (mini-serre vitrée hermétique) a permis aux explorateurs de rapporter vivants les premiers Philodendrons, Calatheas et Monstera d’Amérique du Sud jusqu’aux serres européennes.',
+    didYouKnow:
+      'Les fentes des feuilles de Monstera (fenestrations) servent dans la nature à laisser passer les pluies de mousson et les vents tropicaux sans déchirer le limbe, tout en laissant filtrer la lumière vers les feuilles du bas.',
+    emblematicSpecies: [
+      'Monstera deliciosa',
+      'Philodendron Brasil',
+      'Calathea & Maranta',
+      'Peperomia',
+      'Anthurium',
+      'Dieffenbachia',
+      'Oxalis pourpre',
+    ],
+  },
+  {
+    key: 'Afrique & Madagascar',
+    continentMatch: 'Afrique & Madagascar',
+    shortLabel: 'Afrique & Madagascar',
+    subtitle: 'Savanes boisées, forêts côtières et île-continent malgache',
+    climate: {
+      temperature: '18 – 27 °C',
+      humidity: '40 – 65 % (tolère l’air sec)',
+      light: 'Clairière lumineuse à mi-ombre',
+      seasons: 'Saison sèche marquée suivie de pluies franches',
+    },
+    soilAndBiotope:
+      'Sols minéraux drainants, parfois sableux ou rocailleux, avec de longues périodes sans pluie. Les plantes développent des rhizomes (Zamioculcas, Sansevière) ou des feuilles charnues pour stocker l’eau.',
+    apartmentRules: [
+      'Laissez toujours sécher le terreau en profondeur entre deux arrosages — l’excès d’eau est leur seul vrai ennemi.',
+      'Tolèrent très bien l’air sec des appartements chauffés et les oublis d’arrosage.',
+      'Offrez-leur un pot ajusté bien percé avec une belle part de matière drainante (perlite ou pouzzolane).',
+    ],
+    botanicalHistory:
+      'L’isolement de Madagascar depuis plus de 80 millions d’années y a créé une flore unique : plus de 80 % de ses espèces (comme le palmier Areca ou le Kalanchoé) n’existent naturellement nulle part ailleurs.',
+    didYouKnow:
+      'La Sansevière et le Zamioculcas pratiquent en partie la photosynthèse CAM : elles ouvrent leurs stomates plutôt la nuit pour limiter l’évaporation d’eau en climat sec.',
+    emblematicSpecies: [
+      'Sansevière (Dracaena trifasciata)',
+      'Zamioculcas (Plante ZZ)',
+      'Palmier Areca',
+      'Dracaena marginata',
+      'Ficus lyrata',
+      'Kalanchoé',
+      'Plante araignée (Chlorophytum)',
+    ],
+  },
+  {
+    key: 'Asie & Océanie',
+    continentMatch: 'Asie & Océanie',
+    shortLabel: 'Asie & Océanie',
+    subtitle: 'Forêts de mousson d’Asie du Sud-Est, Chine & îles du Pacifique',
+    climate: {
+      temperature: '18 – 26 °C',
+      humidity: '55 – 80 %',
+      light: 'Lumière douce à vive indirecte',
+      seasons: 'Mousson chaude et humide, hiver plus frais et calme',
+    },
+    soilAndBiotope:
+      'Forêts subtropicales, vallées brumeuses du Yunnan et archipels tropicaux (Polynésie, Philippines, île Lord Howe). De nombreuses espèces sont grimpantes (Pothos, Hoya) ou épiphytes (Orchidées Phalaenopsis).',
+    apartmentRules: [
+      'Arrosez avec une eau peu calcaire (filtrée ou reposée 24 h), surtout pour les fougères, orchidées et Alocasia.',
+      'En automne-hiver, réduisez nettement l’arrosage : beaucoup d’espèces asiatiques marquent une pause végétative.',
+      'Tournez régulièrement les pots d’un quart de tour (notamment Pilea et Ficus) pour garder un port équilibré.',
+    ],
+    botanicalHistory:
+      'Le Pilea peperomioides doit sa diffusion mondiale à un missionnaire norvégien, Agnar Espegren, qui en rapporta une seule bouture du Yunnan en 1946 et la partagea de voisin en voisin à travers toute la Scandinavie.',
+    didYouKnow:
+      'Le Pothos doré (Epipremnum aureum) ne fleurit presque jamais en intérieur, mais dans les forêts de Polynésie, ses feuilles matures grimpantes dépassent 60 cm et se découpent comme un Monstera.',
+    emblematicSpecies: [
+      'Pilea peperomioides',
+      'Pothos doré',
+      'Ficus elastica',
+      'Orchidée Phalaenopsis',
+      'Alocasia',
+      'Hoya carnosa',
+      'Aglaonema',
+    ],
+  },
+  {
+    key: 'Zones arides',
+    continentMatch: 'Zones arides',
+    shortLabel: 'Zones arides',
+    subtitle: 'Plateaux désertiques du Mexique, Namibie et péninsule Arabique',
+    climate: {
+      temperature: '15 – 32 °C (nuits fraîches)',
+      humidity: '20 – 40 % (air très sec)',
+      light: 'Plein soleil direct plusieurs heures par jour',
+      seasons: 'Longue sécheresse ponctuée d’orages brefs',
+    },
+    soilAndBiotope:
+      'Sols caillouteux, pauvres en humus et ultra-drainants. Les plantes succulentes et cactus accumulent l’eau dans leurs tissus épais et recouvrent leur épiderme de cire (pruine) ou d’épines pour se protéger du soleil.',
+    apartmentRules: [
+      'Placez-les impérativement collées à votre fenêtre la plus lumineuse (Sud ou Ouest).',
+      'Utilisez un pot en terre cuite non vernissée avec 50 % de minéral (sable grossier, perlite, pierre ponce).',
+      'En hiver à Paris, espacez les arrosages à toutes les 3 à 5 semaines pour éviter l’étiolement et la pourriture.',
+    ],
+    botanicalHistory:
+      'Les succulentes d’Afrique australe (Crassula, Haworthia, Aloe) et les cactus des Amériques ont évolué séparément mais ont inventé les mêmes stratégies anti-sécheresse : c’est un cas d’école de convergence évolutive.',
+    didYouKnow:
+      'La fine poudre bleutée sur certaines Echeveria ou cactus (la pruine) agit comme une crème solaire naturelle : si on l’essuie avec les doigts, elle ne repousse plus sur cette feuille.',
+    emblematicSpecies: [
+      'Aloe vera',
+      'Crassula ovata (Arbre de jade)',
+      'Echeveria',
+      'Haworthia',
+      'Cactus cierge & Mammillaria',
+      'Chaîne des cœurs (Ceropegia)',
+    ],
+  },
+  {
+    key: 'Bassin méditerranéen',
+    continentMatch: null,
+    shortLabel: 'Méditerranée',
+    subtitle: 'Côtes ensoleillées, maquis et îles de Macaronésie',
+    climate: {
+      temperature: '12 – 28 °C (hivers doux et lumineux)',
+      humidity: '40 – 60 %',
+      light: 'Lumière franche et directe',
+      seasons: 'Été chaud et sec, hiver doux et arrosé',
+    },
+    soilAndBiotope:
+      'Terrains calcaires ou volcaniques bien drainés, battus par les brises marines. Les feuillages sont souvent coriaces, argentés ou aromatiques pour limiter la perte en eau sous le soleil.',
+    apartmentRules: [
+      'Réservez-leur les rebords de fenêtres très ensoleillés et évitez les coins sombres.',
+      'Aérez régulièrement la pièce (sans courant d’air glacé en hiver) : elles aiment l’air renouvelé.',
+      'Préférez un repos hivernal dans une pièce fraîche (12 – 16 °C) si vous en avez la possibilité.',
+    ],
+    botanicalHistory:
+      'Les orangers, lauriers et figuiers ont donné naissance dès la Renaissance aux « orangeries » européennes — les ancêtres directs de nos salons remplis de plantes en pot.',
+    didYouKnow:
+      'Le lierre (Hedera helix), originaire d’Europe et du bassin méditerranéen, est l’une des rares plantes d’intérieur capables de tolérer des températures fraîches tout en gardant un feuillage persistant toute l’année.',
+    emblematicSpecies: [
+      'Lierre commun (Hedera)',
+      'Ficus carica (en véranda)',
+      'Agrumes nains (Calamondin)',
+      'Olivier en pot lumineux',
+      'Romarin & plantes aromatiques',
+    ],
+  },
+  {
+    key: 'Montagnes humides',
+    continentMatch: null,
+    shortLabel: 'Montagnes humides',
+    subtitle: 'Forêts de nuages, sous-bois frais de Nouvelle-Zélande et d’altitude',
+    climate: {
+      temperature: '15 – 22 °C (redoute la canicule)',
+      humidity: '60 – 80 %',
+      light: 'Lumière douce, jamais brûlante',
+      seasons: 'Brumes fréquentes, fraîcheur constante',
+    },
+    soilAndBiotope:
+      'Rochers moussus, berges ombragées et forêts brumeuses d’altitude (Nouvelle-Zélande pour le Sophora « Little Baby », montagnes subtropicales pour les fougères cheveu-de-Vénus).',
+    apartmentRules: [
+      'Maintenez un substrat légèrement frais (jamais détrempé, jamais complètement sec) pour les fougères délicates.',
+      'Évitez les coups de chaud estivaux et la proximité directe des radiateurs en hiver.',
+      'Un plateau de billes d’argile humides sous le pot aide beaucoup les feuillages très fins à ne pas sécher.',
+    ],
+    botanicalHistory:
+      'Les fougères de sous-bois ont connu une véritable folie en Angleterre victorienne — la « ptéridomanie » (1840-1890) — où chaque salon bourgeois exposait ses fougères sous cloche de verre.',
+    didYouKnow:
+      'Le nom « Adiantum » (fougère cheveu-de-Vénus) vient du grec « adiantos » qui signifie « qui ne se mouille pas » : ses petites folioles sont naturellement hydrophobes et font perler les gouttes d’eau.',
+    emblematicSpecies: [
+      'Fougère cheveu-de-Vénus (Adiantum)',
+      'Sophora « Little Baby »',
+      'Asparagus plumeux',
+      'Fougère de Boston (Nephrolepis)',
+      'Fougère nid d’oiseau (Asplenium)',
+    ],
+  },
+]
+

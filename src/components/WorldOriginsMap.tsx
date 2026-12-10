@@ -1,14 +1,14 @@
 import { memo } from 'react'
-import type { ContinentKey } from '../data/plantOrigins'
+import type { AtlasRegionKey } from '../data/plantOrigins'
 
 interface WorldOriginsMapProps {
-  continentCounts: Map<ContinentKey, number>
-  selectedContinent: ContinentKey | 'all'
-  onSelectContinent: (continent: ContinentKey | 'all') => void
+  regionCounts: Map<AtlasRegionKey, number>
+  selectedRegion: AtlasRegionKey
+  onSelectRegion: (region: AtlasRegionKey) => void
 }
 
 interface RegionHotspot {
-  key: ContinentKey
+  key: AtlasRegionKey
   shortLabel: string
   cx: number
   cy: number
@@ -24,11 +24,18 @@ const REGION_HOTSPOTS: RegionHotspot[] = [
     path: 'M 102 104 Q 134 98 158 122 L 178 140 Q 214 152 216 184 L 194 236 Q 178 264 162 246 L 146 196 Q 136 164 114 146 Z',
   },
   {
+    key: 'Bassin méditerranéen',
+    shortLabel: 'Méditerranée',
+    cx: 312,
+    cy: 84,
+    path: 'M 262 68 Q 312 56 364 72 L 358 96 Q 310 100 264 94 Z',
+  },
+  {
     key: 'Zones arides',
     shortLabel: 'Zones arides',
-    cx: 292,
+    cx: 296,
     cy: 122,
-    path: 'M 250 100 Q 292 88 338 106 L 348 134 Q 308 144 264 138 Z',
+    path: 'M 250 102 Q 296 96 344 106 L 354 134 Q 308 144 264 138 Z',
   },
   {
     key: 'Afrique & Madagascar',
@@ -40,32 +47,31 @@ const REGION_HOTSPOTS: RegionHotspot[] = [
   {
     key: 'Asie & Océanie',
     shortLabel: 'Asie & Océanie',
-    cx: 486,
-    cy: 158,
-    path: 'M 382 96 Q 456 76 534 102 L 552 146 Q 518 176 472 174 L 424 166 L 392 140 Z M 486 198 Q 534 190 564 216 L 554 252 Q 514 258 484 236 Z',
+    cx: 472,
+    cy: 142,
+    path: 'M 382 96 Q 456 76 534 102 L 552 146 Q 518 176 472 174 L 424 166 L 392 140 Z M 486 198 Q 524 192 548 214 L 538 246 Q 508 252 484 232 Z',
+  },
+  {
+    key: 'Montagnes humides',
+    shortLabel: 'Montagnes humides',
+    cx: 576,
+    cy: 236,
+    path: 'M 556 216 Q 584 210 598 228 L 590 256 Q 566 260 554 242 Z',
   },
 ]
 
 export const WorldOriginsMap = memo(function WorldOriginsMap({
-  continentCounts,
-  selectedContinent,
-  onSelectContinent,
+  regionCounts,
+  selectedRegion,
+  onSelectRegion,
 }: WorldOriginsMapProps) {
   return (
     <div className="origins-map-card">
       <div className="origins-map-head">
-        <span className="origins-map-title">Atlas botanique de votre herbier</span>
-        {selectedContinent !== 'all' ? (
-          <button
-            type="button"
-            className="origins-map-reset"
-            onClick={() => onSelectContinent('all')}
-          >
-            Voir tout le monde
-          </button>
-        ) : (
-          <span className="origins-map-hint">Touchez une région pour filtrer</span>
-        )}
+        <span className="origins-map-title">Atlas botanique du monde</span>
+        <span className="origins-map-hint">
+          Cliquez sur une région pour explorer son climat et son histoire
+        </span>
       </div>
 
       <div className="origins-map-stage">
@@ -73,7 +79,7 @@ export const WorldOriginsMap = memo(function WorldOriginsMap({
           viewBox="0 0 640 290"
           className="origins-map-svg"
           role="img"
-          aria-label="Carte du monde des origines de votre herbier"
+          aria-label="Atlas botanique interactif des 6 grandes régions du monde"
         >
           {/* Decorative latitude/longitude grid */}
           <g className="origins-map-grid" aria-hidden="true">
@@ -88,49 +94,48 @@ export const WorldOriginsMap = memo(function WorldOriginsMap({
           {/* Subtle northern context landmasses (non-interactive backdrop) */}
           <path
             className="origins-map-backdrop-land"
-            d="M 64 56 Q 124 38 188 58 L 176 94 Q 122 96 76 86 Z M 262 56 Q 324 44 374 62 L 364 90 Q 308 92 266 84 Z"
+            d="M 64 56 Q 124 38 188 58 L 176 94 Q 122 96 76 86 Z"
             aria-hidden="true"
           />
 
           {REGION_HOTSPOTS.map((region) => {
-            const count = continentCounts.get(region.key) ?? 0
+            const count = regionCounts.get(region.key) ?? 0
             const hasPlants = count > 0
-            const isSelected = selectedContinent === region.key
+            const isSelected = selectedRegion === region.key
             return (
               <g
                 key={region.key}
-                className={`origins-map-region ${hasPlants ? 'has-plants' : 'is-empty'} ${isSelected ? 'is-selected' : ''}`}
-                onClick={
-                  hasPlants
-                    ? () =>
-                        onSelectContinent(isSelected ? 'all' : region.key)
-                    : undefined
-                }
+                className={`origins-map-region has-plants ${hasPlants ? 'has-user-plants' : 'is-explorable'} ${isSelected ? 'is-selected' : ''}`}
+                onClick={() => onSelectRegion(region.key)}
               >
+                <title>
+                  {region.key}
+                  {hasPlants
+                    ? ` (${count} plante${count > 1 ? 's' : ''} dans votre herbier)`
+                    : ' — Explorer cette région'}
+                </title>
                 <path d={region.path} className="origins-map-land" />
+                <circle
+                  cx={region.cx}
+                  cy={region.cy}
+                  r={isSelected ? 18 : 13}
+                  className="origins-map-halo"
+                />
+                <circle
+                  cx={region.cx}
+                  cy={region.cy}
+                  r={hasPlants ? 11 : 8}
+                  className="origins-map-pin"
+                />
                 {hasPlants ? (
-                  <>
-                    <circle
-                      cx={region.cx}
-                      cy={region.cy}
-                      r={isSelected ? 19 : 15}
-                      className="origins-map-halo"
-                    />
-                    <circle
-                      cx={region.cx}
-                      cy={region.cy}
-                      r="11"
-                      className="origins-map-pin"
-                    />
-                    <text
-                      x={region.cx}
-                      y={region.cy + 4}
-                      textAnchor="middle"
-                      className="origins-map-count"
-                    >
-                      {count}
-                    </text>
-                  </>
+                  <text
+                    x={region.cx}
+                    y={region.cy + 4}
+                    textAnchor="middle"
+                    className="origins-map-count"
+                  >
+                    {count}
+                  </text>
                 ) : null}
               </g>
             )
@@ -141,27 +146,24 @@ export const WorldOriginsMap = memo(function WorldOriginsMap({
       <div
         className="origins-map-legend"
         role="group"
-        aria-label="Sélectionner une région sur la carte"
+        aria-label="Choisir une région sur l’atlas"
       >
-        {REGION_HOTSPOTS.filter(
-          (r) => (continentCounts.get(r.key) ?? 0) > 0,
-        ).map((region) => {
-          const count = continentCounts.get(region.key) ?? 0
-          const isSelected = selectedContinent === region.key
+        {REGION_HOTSPOTS.map((region) => {
+          const count = regionCounts.get(region.key) ?? 0
+          const isSelected = selectedRegion === region.key
           return (
             <button
               key={region.key}
               type="button"
               className={`origins-map-chip ${isSelected ? 'active' : ''}`}
               aria-pressed={isSelected}
-              aria-label={`Filtrer par ${region.key} (${count} plante${count > 1 ? 's' : ''})`}
-              onClick={() =>
-                onSelectContinent(isSelected ? 'all' : region.key)
-              }
+              title={`Explorer la région ${region.key}`}
+              aria-label={`Explorer ${region.key}${count > 0 ? ` (${count} plante${count > 1 ? 's' : ''})` : ''}`}
+              onClick={() => onSelectRegion(region.key)}
             >
               <span className="origins-map-dot" aria-hidden="true" />
               <span>{region.shortLabel}</span>
-              <strong>{count}</strong>
+              {count > 0 ? <strong>{count}</strong> : null}
             </button>
           )
         })}

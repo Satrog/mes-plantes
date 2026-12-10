@@ -3,6 +3,7 @@
   --surface: #FFFDF8;
   --surface-muted: #EBE4D5;
   --surface-tint: #F1ECE0;
+  --surface-alt: #F4EFE3;
   --border: #E2DACB;
   --border-strong: #CEC3AE;
   --text: #1C2420;
@@ -10,6 +11,7 @@
   --text-muted: #5B6760;
   --green: #1E4D3B;
   --green-hover: #163B2D;
+  --green-dark: #163B2D;
   --leaf: #3D7A5A;
   --sage-soft: #E5EFE8;
   --moss-border: #C5D8CB;
@@ -22,6 +24,7 @@
   --terracotta-soft: #FBECE4;
   --terracotta-border: #ECCAB9;
   --amber: #7C4F15;
+  --amber-ink: #6B410F;
   --amber-dot: #C27D2C;
   --amber-soft: #FBF4E4;
   --amber-border: #E6CFA3;
@@ -233,7 +236,7 @@ textarea:focus-visible {
 .nav-item {
   border: none;
   background: transparent;
-  padding: 6px 2px;
+  padding: 5px 2px;
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -241,10 +244,12 @@ textarea:focus-visible {
   justify-content: center;
   gap: 3px;
   color: var(--text-secondary);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
-  line-height: 1.1;
-  white-space: nowrap;
+  line-height: 1.12;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   position: relative;
   min-height: 52px;
   min-width: 0;
@@ -6737,4 +6742,319 @@ html:not([data-theme='light']) .tour-dot-btn.active {
   flex-shrink: 0;
   margin-top: 2px;
   color: var(--teal);
+}
+
+/* ============================================================================
+   V4.0 — École de Botanique, Atlas régional, Historique enroulé & Points de vigilance
+   ============================================================================ */
+
+.segmented-wrap {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.segmented-wrap .segmented-btn {
+  flex: 1 1 auto;
+  min-width: 84px;
+  padding: 9px 10px;
+}
+
+.quick-watchouts-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.detail-history-toggle {
+  width: 100%;
+}
+
+.detail-history-body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cuttings-archive-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+/* École de Botanique */
+.botany-school-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.botany-school-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--warm-card-grad);
+  border: 1px solid var(--border);
+}
+
+.botany-school-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  color: var(--green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.botany-school-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.botany-school-sub {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.botany-school-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botany-school-topic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.botany-school-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.school-climate-seasons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.school-season-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.school-season-card.is-current {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.school-season-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.school-season-months {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.school-season-desc {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Atlas botanique — Dossier de la région */
+.atlas-region-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+}
+
+.atlas-dossier-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.atlas-dossier-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--green);
+}
+
+.atlas-dossier-title {
+  margin: 4px 0 2px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--text);
+}
+
+.atlas-dossier-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.atlas-climate-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 720px) {
+  .atlas-climate-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.atlas-climate-cell {
+  padding: 11px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.atlas-climate-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.atlas-climate-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+}
+
+.atlas-dossier-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.atlas-block-heading {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.atlas-block-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.atlas-rules-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.atlas-did-you-know {
+  padding: 13px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+  border: 1px solid var(--amber-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.atlas-dyk-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--amber-ink);
+}
+
+.atlas-dyk-text {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.atlas-species-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.atlas-user-plants {
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.atlas-user-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.origins-map-region.is-explorable .origins-map-land {
+  opacity: 0.72;
+}
+
+.origins-map-region.is-explorable.is-selected .origins-map-land {
+  opacity: 1;
 }

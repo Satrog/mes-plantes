@@ -66,7 +66,7 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pet-friendly' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Peu de lumière' }))
     const addButtons = screen.getAllByRole('button', {
       name: /Ajouter .+ à mon herbier/i,
     })
@@ -75,7 +75,7 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
     expect(onQuickAddSuggestion).toHaveBeenCalledTimes(1)
   })
 
-  it('affiche les origines des plantes de l’herbier, filtre par région et ouvre la fiche', () => {
+  it('affiche l’atlas des régions avec dossier pédagogique et accès rapide aux plantes de la région', () => {
     const zz = makePlant({
       id: 'zz',
       name: 'Plante ZZ',
@@ -96,16 +96,21 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
       />,
     )
 
-    expect(screen.getByText('Carnet de voyage de votre herbier')).toBeTruthy()
-    expect(screen.getByText('Tanzanie & Zanzibar')).toBeTruthy()
-    expect(screen.getByText('Forêts atlantiques du Brésil')).toBeTruthy()
+    expect(screen.queryByText('Carnet de voyage de votre herbier')).toBeNull()
+    expect(screen.getByText('Atlas botanique du monde')).toBeTruthy()
 
-    // Filtre par région Afrique & Madagascar -> masque Maranta
+    // Sélectionne la région Afrique & Madagascar -> affiche le dossier pédagogique + Plante ZZ
     fireEvent.click(
-      screen.getAllByRole('button', { name: /Afrique & Madagascar/i })[0],
+      screen.getByRole('button', { name: /Explorer Afrique & Madagascar/i }),
     )
-    expect(screen.getByText('Plante ZZ')).toBeTruthy()
-    expect(screen.queryByText('Maranta')).toBeNull()
+    expect(screen.getByText(/3 règles pratiques en appartement/i)).toBeTruthy()
+    expect(screen.getByText(/Le saviez-vous/i)).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: /Ouvrir la fiche de Plante ZZ/i }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: /Ouvrir la fiche de Maranta/i }),
+    ).toBeNull()
 
     fireEvent.click(
       screen.getByRole('button', { name: /Ouvrir la fiche de Plante ZZ/i }),
@@ -123,7 +128,7 @@ describe('V3.2 — Onglets Découvrir & Origines', () => {
     expect(screen.getByText('Chaîne de cœurs')).toBeTruthy()
     expect(screen.queryByText('Oiseau de paradis (Strelitzia)')).toBeNull()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Pour vous' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Toutes' }))
     fireEvent.change(
       screen.getByLabelText(/Rechercher une plante d’intérieur/i),
       { target: { value: 'Sansevieria' } },

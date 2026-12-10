@@ -1,13 +1,10 @@
 import {
-  AlertCircle,
-  Calendar,
   CheckCircle2,
   Droplets,
   Plus,
   Scissors,
   Sparkles,
   Sprout,
-  Thermometer,
   Trash2,
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
@@ -18,8 +15,6 @@ import {
 } from '../data/careGuides'
 import {
   CUTTING_METHOD_LABELS,
-  IDEAL_PROPAGATION_CONDITIONS,
-  OFTEN_FORGOTTEN_TIPS,
   getPropagationGuide,
   type CuttingMethod,
 } from '../data/propagationGuides'
@@ -102,9 +97,6 @@ export const CuttingsTab = memo(function CuttingsTab({
   const [showForm, setShowForm] = useState(Boolean(initialMotherPlantId))
   const [promotingId, setPromotingId] = useState<string | null>(null)
 
-  // Guide species picker
-  const [guideSpecies, setGuideSpecies] = useState<ArtworkKey>(speciesKey)
-
   useEffect(() => {
     return subscribeCuttings(() => {
       setCuttings(readCuttings())
@@ -118,7 +110,6 @@ export const CuttingsTab = memo(function CuttingsTab({
     const key = getArtworkKeyForPlant(mother)
     setMotherPlantId(mother.id)
     setSpeciesKey(key)
-    setGuideSpecies(key)
     setMethod(getPropagationGuide(key).bestMethod)
     setLabel(`Bouture · ${mother.name}`)
     setLocation(mother.location)
@@ -135,11 +126,6 @@ export const CuttingsTab = memo(function CuttingsTab({
     [cuttings],
   )
 
-  const currentGuide = useMemo(
-    () => getPropagationGuide(guideSpecies),
-    [guideSpecies],
-  )
-
   const handleMotherChange = (nextId: string) => {
     setMotherPlantId(nextId)
     if (!nextId) return
@@ -147,7 +133,6 @@ export const CuttingsTab = memo(function CuttingsTab({
     if (!mother) return
     const key = getArtworkKeyForPlant(mother)
     setSpeciesKey(key)
-    setGuideSpecies(key)
     setMethod(getPropagationGuide(key).bestMethod)
     if (!label.trim() || label.startsWith('Bouture · ')) {
       setLabel(`Bouture · ${mother.name}`)
@@ -159,7 +144,6 @@ export const CuttingsTab = memo(function CuttingsTab({
 
   const handleSpeciesChange = (nextKey: ArtworkKey) => {
     setSpeciesKey(nextKey)
-    setGuideSpecies(nextKey)
     setMethod(getPropagationGuide(nextKey).bestMethod)
   }
 
@@ -281,6 +265,7 @@ export const CuttingsTab = memo(function CuttingsTab({
             type="button"
             className="icon-btn icon-btn-sm"
             aria-label={`Supprimer ${cutting.label}`}
+            title={`Supprimer la bouture ${cutting.label}`}
             onClick={() => deleteCutting(cutting)}
           >
             <Trash2 size={15} aria-hidden="true" />
@@ -300,6 +285,7 @@ export const CuttingsTab = memo(function CuttingsTab({
                 type="button"
                 className={`cutting-stage-btn ${active ? 'active' : ''}`}
                 aria-pressed={active}
+                title={`Passer la bouture à l’étape « ${st.shortLabel} »`}
                 onClick={() =>
                   updateCutting(cutting.id, { stage: st.key as CuttingStage })
                 }
@@ -327,6 +313,7 @@ export const CuttingsTab = memo(function CuttingsTab({
             <button
               type="button"
               className={`btn btn-sm ${waterDue ? 'btn-primary' : 'btn-secondary'}`}
+              title="Enregistrer le changement d’eau du bocal aujourd’hui"
               onClick={() => {
                 updateCutting(cutting.id, { lastWaterChangeAt: today })
                 onNotify?.(`Eau changée pour « ${cutting.label} ».`)
@@ -344,6 +331,7 @@ export const CuttingsTab = memo(function CuttingsTab({
               type="button"
               className="btn btn-primary btn-sm"
               disabled={promotingId === cutting.id}
+              title="Créer une nouvelle plante dans votre herbier à partir de cette bouture"
               onClick={() => void handlePromote(cutting)}
             >
               <Sprout size={14} aria-hidden="true" />
@@ -371,17 +359,18 @@ export const CuttingsTab = memo(function CuttingsTab({
           </span>
           <div>
             <h2 id="cuttings-heading" className="cuttings-hero-title">
-              Atelier boutures & multiplication
+              Suivi de mes boutures
             </h2>
             <p className="cuttings-hero-sub">
-              Suivez vos boutures jusqu’à l’empotage et retrouvez les conditions
-              idéales pour chaque espèce.
+              Suivez vos prélèvements jusqu’à l’empotage. Retrouvez tous les
+              guides pratiques dans l’onglet École de Botanique.
             </p>
           </div>
         </div>
         <button
           type="button"
           className="btn btn-primary btn-sm"
+          title="Enregistrer une nouvelle bouture à suivre"
           onClick={() => setShowForm((prev) => !prev)}
         >
           <Plus size={15} aria-hidden="true" />
@@ -537,107 +526,14 @@ export const CuttingsTab = memo(function CuttingsTab({
 
       {pottedCuttings.length > 0 ? (
         <details className="cuttings-archive-details">
-          <summary>Boutures empotées ({pottedCuttings.length})</summary>
+          <summary title="Afficher ou masquer vos boutures déjà empotées">
+            Boutures empotées ({pottedCuttings.length})
+          </summary>
           <div className="cuttings-list" style={{ marginTop: 10 }}>
             {pottedCuttings.map((c) => renderCuttingCard(c))}
           </div>
         </details>
       ) : null}
-
-      {/* Guide interactif par espèce */}
-      <section
-        className="card cutting-guide-card"
-        aria-labelledby="cutting-guide-heading"
-      >
-        <div className="cutting-guide-head">
-          <div>
-            <h3 id="cutting-guide-heading" className="cutting-guide-title">
-              Comment bien bouturer selon l’espèce
-            </h3>
-            <p className="cutting-guide-sub">
-              Sélectionnez une espèce pour voir où couper, la meilleure méthode
-              et le temps d’enracinement.
-            </p>
-          </div>
-          <select
-            className="select cutting-guide-select"
-            aria-label="Choisir une espèce pour le guide de bouturage"
-            value={guideSpecies}
-            onChange={(e) => setGuideSpecies(e.target.value as ArtworkKey)}
-          >
-            {SPECIES_PRESETS.map((preset) => (
-              <option key={preset.key} value={preset.key}>
-                {preset.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="cutting-guide-badges">
-          <span className="chip chip-green">
-            Méthode : {CUTTING_METHOD_LABELS[currentGuide.bestMethod].label}
-          </span>
-          <span className="chip">{currentGuide.difficulty}</span>
-          <span className="chip chip-week">
-            <Calendar size={12} aria-hidden="true" />
-            {currentGuide.bestSeason}
-          </span>
-          <span className="chip">
-            <Thermometer size={12} aria-hidden="true" />
-            {currentGuide.idealTemp}
-          </span>
-        </div>
-
-        <div className="cutting-guide-body">
-          <p>
-            <strong>Où et comment prélever :</strong> {currentGuide.whereToCut}
-          </p>
-          <p>
-            <strong>Temps d’enracinement :</strong>{' '}
-            {currentGuide.rootingDuration}
-          </p>
-          <p className="cutting-guide-tip">
-            <Sparkles size={14} aria-hidden="true" />
-            <span>{currentGuide.keyTip}</span>
-          </p>
-        </div>
-      </section>
-
-      {/* Conditions idéales */}
-      <section
-        className="card cutting-conditions-card"
-        aria-labelledby="cutting-conditions-heading"
-      >
-        <h3 id="cutting-conditions-heading" className="cutting-guide-title">
-          Conditions idéales pour réussir ses boutures
-        </h3>
-        <div className="cutting-conditions-grid">
-          {IDEAL_PROPAGATION_CONDITIONS.map((item) => (
-            <div key={item.title} className="cutting-condition-box">
-              <strong>{item.title}</strong>
-              <p>{item.detail}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Ce qu'on oublie souvent */}
-      <section
-        className="card cutting-checklist-card"
-        aria-labelledby="cutting-forgotten-heading"
-      >
-        <h3 id="cutting-forgotten-heading" className="cutting-guide-title">
-          <AlertCircle size={16} aria-hidden="true" />
-          Les 5 points qu’on oublie souvent
-        </h3>
-        <ul className="cutting-forgotten-list">
-          {OFTEN_FORGOTTEN_TIPS.map((tip) => (
-            <li key={tip.title}>
-              <strong>{tip.title} :</strong> {tip.detail}
-            </li>
-          ))}
-        </ul>
-      </section>
     </section>
   )
 })

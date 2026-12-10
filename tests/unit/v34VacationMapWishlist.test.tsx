@@ -100,7 +100,7 @@ describe('V3.4 — Mode Vacances, Atlas SVG Origines & Wishlist Découvrir', () 
     expect(screen.getByRole('button', { name: '14 jours' }).getAttribute('aria-pressed')).toBe('true')
   })
 
-  it('filtre Origines via la carte du monde SVG interactive', () => {
+  it('explore les régions du monde via l’atlas SVG interactif', () => {
     const zz = makePlant({
       id: 'zz',
       name: 'Plante ZZ',
@@ -122,17 +122,21 @@ describe('V3.4 — Mode Vacances, Atlas SVG Origines & Wishlist Découvrir', () 
 
     expect(
       screen.getByRole('img', {
-        name: /Carte du monde des origines de votre herbier/i,
+        name: /Atlas botanique interactif des 6 grandes régions du monde/i,
       }),
     ).toBeTruthy()
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: /Filtrer par Afrique & Madagascar/i,
+        name: /Explorer Afrique & Madagascar/i,
       }),
     )
-    expect(screen.getByText('Plante ZZ')).toBeTruthy()
-    expect(screen.queryByText('Maranta')).toBeNull()
+    expect(
+      screen.getByRole('button', { name: /Ouvrir la fiche de Plante ZZ/i }),
+    ).toBeTruthy()
+    expect(
+      screen.queryByRole('button', { name: /Ouvrir la fiche de Maranta/i }),
+    ).toBeNull()
   })
 
   it('ajoute et filtre des plantes dans la Wishlist Mes envies de Découvrir', () => {

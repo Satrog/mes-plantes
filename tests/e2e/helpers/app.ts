@@ -73,12 +73,10 @@ export async function navigateToTab(
     ).toBeVisible()
   } else if (tab === 'discover') {
     await expect(
-      page.getByRole('heading', { level: 2, name: /Plantes qui pourraient vous plaire/i }),
+      page.getByRole('searchbox', { name: /Rechercher une plante d’intérieur/i }),
     ).toBeVisible()
   } else if (tab === 'origins') {
-    await expect(
-      page.getByRole('heading', { level: 2, name: /Carnet de voyage de votre herbier/i }),
-    ).toBeVisible()
+    await expect(page.getByText('Atlas botanique du monde')).toBeVisible()
   } else {
     await expect(
       page.getByRole('tablist', { name: 'Sections pots' }),

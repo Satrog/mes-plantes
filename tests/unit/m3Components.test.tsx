@@ -125,7 +125,7 @@ describe('PlantDetailModal', () => {
     fireEvent.click(guideTab)
     expect(guideTab).toHaveAttribute('aria-selected', 'true')
     expect(
-      screen.getByRole('button', { name: /Ouvrir SOS & Lumière/i }),
+      screen.getByRole('button', { name: /Ouvrir SOS/i }),
     ).toBeInTheDocument()
 
     // Switch directly to plantB -> tab must reset back to Suivi & historique
@@ -137,7 +137,10 @@ describe('PlantDetailModal', () => {
       screen.getByRole('tab', { name: /Fiche d’entretien/i }),
     ).toHaveAttribute('aria-selected', 'false')
 
-    // Open manual add form on plantB, then switch back to plantA -> form closes
+    // History is collapsed by default; expand it, open manual add form on plantB, then switch back to plantA -> form closes
+    const historyToggle = screen.getByRole('button', { name: /Historique \(0\)/i })
+    expect(historyToggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(historyToggle)
     fireEvent.click(screen.getByRole('button', { name: /Ajouter une date/i }))
     expect(
       screen.getByRole('button', { name: /Ajouter à l’historique/i }),
@@ -177,7 +180,7 @@ describe('PlantDetailModal', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Fiche d’entretien/i }))
     fireEvent.click(
-      screen.getByRole('button', { name: /Ouvrir SOS & Lumière/i }),
+      screen.getByRole('button', { name: /Ouvrir SOS/i }),
     )
     expect(onOpenCareGuide).toHaveBeenCalledTimes(1)
   })
@@ -258,8 +261,10 @@ describe('PlantsView', () => {
     // aria-pressed on filter pills & density toggle
     const allFilter = screen.getByRole('button', { name: /Toutes \(1\)/i })
     expect(allFilter).toHaveAttribute('aria-pressed', 'true')
-    const beginnerFilter = screen.getByRole('button', { name: 'Débutant' })
-    expect(beginnerFilter).toHaveAttribute('aria-pressed', 'false')
+    const filterGroup = screen.getByRole('group', { name: /Filtrer les plantes/i })
+    const roomFilter = within(filterGroup).getByRole('button', { name: /Salon/i })
+    expect(roomFilter).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('button', { name: 'Débutant' })).toBeNull()
 
     const herbiBtn = screen.getByRole('button', {
       name: /Affichage grille botanique/i,

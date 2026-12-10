@@ -57,28 +57,23 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   })
 
-  test('@tier1 @v3 exécute une Tournée express et consulte la frise 7 jours dans Prochaines vérifications', async ({
+  test('@tier1 @v3 affiche Aujourd’hui épuré et consulte la frise 7 jours dans Prochaines vérifications', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
     await gotoApp(page)
 
-    // JungleHero visible avec CTA Tournée express (5 plantes dues au démarrage)
+    // JungleHero visible, sans Tournée express, Vacances, Guide ni température
     await expect(page.getByText('5 terreaux à sentir')).toBeVisible()
-    await page.getByRole('button', { name: /Tournée express/i }).click()
+    await expect(page.getByRole('button', { name: /Tournée express/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Vacances/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Guide/i })).toHaveCount(0)
 
-    const dialog = page.getByRole('dialog', { name: 'Tournée express' })
-    await expect(dialog).toBeVisible()
-    await expect(dialog.getByText('1 / 5')).toBeVisible()
-
-    // Action Terreau encore humide sur la 1re plante -> report +2 j par défaut -> avance à 2 / 5
-    await dialog.getByRole('button', { name: /Terreau encore humide/i }).click()
+    // Reporter la 1re plante à +2 j -> Prochaines vérifications + WeekStrip visibles
+    await page.getByRole('button', { name: /Terreau encore humide/i }).first().click()
     const postponeDialog = page.getByRole('dialog').last()
     await postponeDialog.getByRole('button', { name: /Reporter|Enregistrer|Valider/i }).click()
-    await expect(dialog.getByText('2 / 5')).toBeVisible()
 
-    // Fermer la tournée -> Prochaines vérifications + WeekStrip visibles
-    await dialog.getByRole('button', { name: 'Fermer' }).click()
     const weekStrip = page.getByRole('group', { name: 'Jours de la semaine' })
     await expect(weekStrip).toBeVisible()
 
@@ -89,14 +84,14 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await expect(page.getByRole('region', { name: /Détail du/ })).toBeVisible()
   })
 
-  test('@tier1 @v3 utilise SOS & Lumière (LightPlacementAssistant) pour classer ses plantes et ouvrir une fiche', async ({
+  test('@tier1 @v3 utilise Placement & Lumière pour classer ses plantes et ouvrir une fiche', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
     await gotoApp(page)
 
     await navigateToTab(page, 'plants')
-    await page.getByRole('tab', { name: 'SOS & Lumière' }).click()
+    await page.getByRole('tab', { name: 'Placement & Lumière' }).click()
 
     await expect(page.getByText('Où placer mes plantes ?')).toBeVisible()
     await page.getByRole('button', { name: 'Plein soleil' }).click()
@@ -111,32 +106,20 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await expect(page.getByRole('dialog', { name: 'Plante ZZ' })).toBeVisible()
   })
 
-  test('@tier1 @v3 utilise le Guide rapide Aujourd’hui, Origines et Découvrir (ajout 1-tap)', async ({
+  test('@tier1 @v3 explore Carnet botanique (Atlas) et Découvrir (ajout 1-tap)', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
     await gotoApp(page)
 
-    // 1. Tutoriel interactif Aujourd'hui
-    await page.getByRole('button', { name: /Ouvrir le guide rapide/i }).click()
-    const tour = page.getByRole('dialog', { name: /Guide rapide · Aujourd’hui/i })
-    await expect(tour).toBeVisible()
-    await tour.getByRole('button', { name: /Suivant/i }).click()
-    await expect(tour.getByText('Bouton « Arrosée »')).toBeVisible()
-    await tour.getByRole('tab', { name: /Étape 4/i }).click()
-    await tour.getByRole('button', { name: /C’est compris/i }).click()
-    await expect(tour).toBeHidden()
-
-    // 2. Onglet Origines (navigation principale)
+    // 1. Onglet Carnet botanique (Atlas + Dossier régional)
     await navigateToTab(page, 'origins')
-    await expect(
-      page.getByText('Carnet de voyage de votre herbier'),
-    ).toBeVisible()
-    await expect(page.getByText('Tanzanie & Zanzibar')).toBeVisible()
+    await expect(page.getByText('Atlas botanique du monde')).toBeVisible()
+    await expect(page.getByText(/3 règles pratiques en appartement/i)).toBeVisible()
 
-    // 3. Onglet Découvrir (navigation principale) + ajout 1-tap d'une nouvelle plante
+    // 2. Onglet Découvrir + ajout 1-tap d'une nouvelle plante
     await navigateToTab(page, 'discover')
-    await expect(page.getByText('Plantes qui pourraient vous plaire')).toBeVisible()
+    await expect(page.getByText('Plantes qui pourraient vous plaire')).toHaveCount(0)
     await page
       .getByRole('button', { name: /Ajouter .+ à mon herbier/i })
       .first()
@@ -150,61 +133,51 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await page.setViewportSize(DESKTOP_1280)
     await gotoApp(page)
 
-    // Filtrer dans Plantes (recherche)
+    // Filtrer dans Mon herbier (recherche)
     await navigateToTab(page, 'plants')
     const search = page.getByRole('searchbox')
     await search.fill('Maranta')
     await expect(search).toHaveValue('Maranta')
 
-    // Filtrer dans Origines (région)
+    // Sélectionner Afrique & Madagascar dans Carnet botanique
     await navigateToTab(page, 'origins')
-    const africaBtn = page.getByRole('button', { name: /Afrique & Madagascar/i }).first()
+    const africaBtn = page.getByRole('button', { name: /Explorer Afrique & Madagascar/i })
     await africaBtn.click()
     await expect(africaBtn).toHaveAttribute('aria-pressed', 'true')
 
-    // Aller sur Aujourd'hui puis revenir sur Plantes et Origines : les filtres restent intacts
+    // Aller sur Aujourd'hui puis revenir sur Mon herbier et Carnet botanique : les filtres restent intacts
     await navigateToTab(page, 'today')
     await navigateToTab(page, 'plants')
     await expect(page.getByRole('searchbox')).toHaveValue('Maranta')
 
     await navigateToTab(page, 'origins')
     await expect(
-      page.getByRole('button', { name: /Afrique & Madagascar/i }).first(),
+      page.getByRole('button', { name: /Explorer Afrique & Madagascar/i }),
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('@tier1 @v3 utilise le Mode Vacances, l’Atlas SVG Origines et la Wishlist Mes envies', async ({
+  test('@tier1 @v3 explore l’Atlas SVG des 6 régions et la Wishlist Mes envies', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
     await gotoApp(page)
 
-    // 1. Mode Vacances depuis Aujourd'hui
-    await page
-      .getByRole('button', { name: /Ouvrir le mode Vacances/i })
-      .click()
-    const vacDialog = page.getByRole('dialog', { name: 'Mode Vacances & Garde' })
-    await expect(vacDialog).toBeVisible()
-    await vacDialog.getByRole('button', { name: '14 jours' }).click()
-    await expect(
-      vacDialog.getByRole('button', { name: /Copier la fiche/i }),
-    ).toBeVisible()
-    await vacDialog.getByRole('button', { name: 'Fermer' }).click()
-    await expect(vacDialog).toBeHidden()
-
-    // 2. Atlas SVG interactif dans Origines
+    // 1. Atlas SVG interactif dans Carnet botanique
     await navigateToTab(page, 'origins')
     await expect(
       page.getByRole('img', {
-        name: /Carte du monde des origines de votre herbier/i,
+        name: /Atlas botanique interactif des 6 grandes régions du monde/i,
       }),
     ).toBeVisible()
     await page
-      .getByRole('button', { name: /Filtrer par Afrique & Madagascar/i })
+      .getByRole('button', { name: /Explorer Afrique & Madagascar/i })
       .click()
-    await expect(page.getByText('Tanzanie & Zanzibar')).toBeVisible()
+    await expect(page.getByText(/Le saviez-vous/i)).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: /Ouvrir la fiche de Plante ZZ/i }),
+    ).toBeVisible()
 
-    // 3. Wishlist Mes envies dans Découvrir (persiste au rechargement)
+    // 2. Wishlist Mes envies dans Découvrir
     await navigateToTab(page, 'discover')
     await page
       .getByRole('button', { name: /Ajouter .+ à mes envies/i })
@@ -255,7 +228,7 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     )
   })
 
-  test('@tier1 @v3 gère plusieurs exemplaires d’une espèce et suit une bouture dans Plantes → Boutures', async ({
+  test('@tier1 @v3 gère plusieurs exemplaires, suit une bouture et consulte École de Botanique', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
@@ -272,23 +245,26 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
       .click()
     await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
 
-    // 2. Origines regroupe les 2 Plante ZZ avec le badge ×2 exemplaires
-    await navigateToTab(page, 'origins')
-    await expect(page.getByText('×2 exemplaires')).toBeVisible()
-
-    // 3. Onglet Boutures dans Plantes : créer une bouture et vérifier les guides
+    // 2. Onglet Boutures dans Mon herbier : suivi épuré (sans les cadres pédagogiques)
     await navigateToTab(page, 'plants')
     await page.getByRole('tab', { name: /Boutures/i }).click()
-    await expect(
-      page.getByText('Atelier boutures & multiplication'),
-    ).toBeVisible()
+    await expect(page.getByText('Suivi de mes boutures')).toBeVisible()
     await expect(
       page.getByText('Les 5 points qu’on oublie souvent'),
-    ).toBeVisible()
+    ).toHaveCount(0)
 
     await page.getByRole('button', { name: /Nouvelle bouture/i }).click()
     await page.getByRole('button', { name: /Lancer le suivi/i }).click()
     await expect(page.getByRole('tab', { name: 'Boutures (1)' })).toBeVisible()
+
+    // 3. École de Botanique — Boutures & Maladies
+    await page.getByRole('tab', { name: 'École de Botanique' }).click()
+    await expect(
+      page.getByRole('heading', { name: /École de Botanique — Boutures/i }),
+    ).toBeVisible()
+    await expect(
+      page.getByText(/5 points qu’on oublie souvent/i),
+    ).toBeVisible()
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -323,17 +299,24 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await page.getByRole('button', { name: /Affichage par pièce/i }).click()
     await expect(page.locator('.herbier-room-group').first()).toBeVisible()
 
-    // 4. Ouvrir une fiche → Fiche d'entretien (Substrat/Vigilances + Paris saisonnier)
+    // 4. Ouvrir une fiche → Historique enroulé par défaut + Points de vigilance en 10 secondes
     await page.getByRole('button', { name: /Pilea/ }).first().click()
     const detail = page.getByRole('dialog', { name: 'Pilea' })
+    await expect(
+      detail.getByRole('button', { name: /Historique/i }),
+    ).toHaveAttribute('aria-expanded', 'false')
     await detail.getByRole('tab', { name: /Fiche d’entretien/i }).click()
+    await expect(detail.getByText(/Points de vigilance/i)).toBeVisible()
     await expect(detail.getByText(/Substrat conseillé/i)).toBeVisible()
     await detail.getByRole('button', { name: 'Fermer' }).click()
 
-    // 5. SOS & Lumière → 8 fiches maladies & nuisibles
-    await page.getByRole('tab', { name: /SOS & Lumière/i }).click()
+    // 5. École de Botanique → Maladies & nuisibles (8 fiches)
+    await page.getByRole('tab', { name: 'École de Botanique' }).click()
+    await page.getByRole('tab', { name: /Maladies & nuisibles/i }).click()
     await expect(
-      page.getByText(/Fiches maladies & nuisibles/i),
+      page.getByRole('heading', {
+        name: /École de Botanique — Maladies & nuisibles/i,
+      }),
     ).toBeVisible()
     await expect(page.getByText(/Cochenilles farineuses/i)).toBeVisible()
 

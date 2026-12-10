@@ -2,16 +2,12 @@ import {
   CheckCircle2,
   ChevronDown,
   Droplets,
-  HelpCircle,
-  Luggage,
   MapPin,
   Sparkles,
   Sprout,
-  Thermometer,
   X,
-  Zap,
 } from 'lucide-react'
-import { Suspense, lazy, memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import type { Plant, PlantEvent, PotItem, RepottingPlan } from '../types/models'
 import {
@@ -26,25 +22,9 @@ import {
   getHumidIntervalSuggestion,
   summarizeRecentCare,
 } from '../utils/editorial'
-import {
-  AMBIENT_TEMP_OPTIONS,
-  getAmbientTempMeta,
-  getParisSeason,
-  readAmbientTempPreset,
-  subscribeAmbientTempPreset,
-  writeAmbientTempPreset,
-  type AmbientTempPreset,
-} from '../utils/seasonalWatering'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
-import { QuickTourModal } from './QuickTourModal'
-import { TodayInteractiveTour } from './TodayInteractiveTour'
 import { WeekStrip } from './WeekStrip'
-
-const loadVacationModeModal = () => import('./VacationModeModal')
-const VacationModeModal = lazy(() =>
-  loadVacationModeModal().then((m) => ({ default: m.VacationModeModal })),
-)
 
 interface TodayViewProps {
   plants: Plant[]
@@ -74,27 +54,12 @@ export const TodayView = memo(function TodayView({
   onDismissStarterBanner,
   onSelectPlant,
   onWatered,
-  onQuickHumid,
   onSoilHumid,
-  onReservoirFilled,
   onAdjustInterval,
-  onNotify,
 }: TodayViewProps) {
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
   const [showLater, setShowLater] = useState(false)
-  const [tourOpen, setTourOpen] = useState(false)
-  const [guideTourOpen, setGuideTourOpen] = useState(false)
-  const [vacationOpen, setVacationOpen] = useState(false)
-  const [ambientPreset, setAmbientPreset] = useState<AmbientTempPreset>(() =>
-    readAmbientTempPreset(),
-  )
   const pulseTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    return subscribeAmbientTempPreset(() => {
-      setAmbientPreset(readAmbientTempPreset())
-    })
-  }, [])
 
   useEffect(() => {
     return () => {
@@ -403,17 +368,7 @@ export const TodayView = memo(function TodayView({
             </div>
           </div>
 
-          {duePlants.length >= 2 ? (
-            <button
-              type="button"
-              className="btn btn-primary quick-tour-launch jungle-hero-cta"
-              title="Vérifier vos plantes à contrôler une par une, sans scroller"
-              onClick={() => setTourOpen(true)}
-            >
-              <Zap size={15} aria-hidden="true" />
-              Tournée express
-            </button>
-          ) : allClear ? (
+          {allClear ? (
             <span className="jungle-hero-pill" aria-hidden="true">
               <Sparkles size={14} />
               À jour
@@ -421,65 +376,6 @@ export const TodayView = memo(function TodayView({
           ) : null}
         </section>
       ) : null}
-
-      {(() => {
-        const parisSeason = getParisSeason(today)
-        const ambientMeta = getAmbientTempMeta(ambientPreset)
-        return (
-          <details
-            className="paris-climate-bar"
-            aria-label="Saison à Paris et température ambiante"
-          >
-            <summary
-              className="paris-climate-summary"
-              title="Ajuster la température ambiante de votre appartement pour affiner les conseils d’arrosage"
-            >
-              <span className="paris-climate-summary-main">
-                <Thermometer size={14} aria-hidden="true" />
-                <strong>{parisSeason.label}</strong>
-                <span className="paris-climate-sep">·</span>
-                <span>{ambientMeta.shortLabel}</span>
-              </span>
-              <span className="paris-climate-toggle">
-                Ajuster
-                <ChevronDown
-                  size={14}
-                  className="paris-climate-chevron"
-                  aria-hidden="true"
-                />
-              </span>
-            </summary>
-            <div className="paris-climate-body">
-              <p className="paris-climate-tip">{parisSeason.summary}</p>
-              <div
-                className="paris-climate-pills"
-                role="group"
-                aria-label="Température ambiante de votre appartement"
-              >
-                {AMBIENT_TEMP_OPTIONS.map((opt) => {
-                  const active = opt.key === ambientPreset
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      className={`choice-chip ${active ? 'active' : ''}`}
-                      aria-pressed={active}
-                      title={`${opt.label} (${opt.tempRange}) — ${opt.hint}`}
-                      onClick={() => {
-                        setAmbientPreset(opt.key)
-                        writeAmbientTempPreset(opt.key)
-                      }}
-                    >
-                      {opt.shortLabel}
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="paris-climate-sub">{ambientMeta.hint}</p>
-            </div>
-          </details>
-        )
-      })()}
 
       {showStarterBanner ? (
         <div className="info-banner" role="note">
@@ -510,64 +406,8 @@ export const TodayView = memo(function TodayView({
               {duePlants.length}
             </span>
           </h2>
-          <div className="today-header-tools">
-            <button
-              type="button"
-              className="today-guide-trigger"
-              onPointerDown={() => void loadVacationModeModal().catch(() => {})}
-              onClick={() => setVacationOpen(true)}
-              aria-label="Ouvrir le mode Vacances et fiche Garde de plantes"
-              title="Préparer une fiche d’arrosage à partager pendant vos vacances"
-            >
-              <Luggage size={15} aria-hidden="true" />
-              Vacances
-            </button>
-            <button
-              type="button"
-              className="today-guide-trigger"
-              onClick={() => setGuideTourOpen(true)}
-              aria-label="Ouvrir le guide rapide des boutons"
-              title="Afficher le guide rapide des boutons de cette page"
-            >
-              <HelpCircle size={15} aria-hidden="true" />
-              Guide
-            </button>
-          </div>
         </div>
 
-        {vacationOpen ? (
-          <Suspense fallback={null}>
-            <VacationModeModal
-              open
-              plants={plants}
-              photoUrls={photoUrls}
-              today={today}
-              onClose={() => setVacationOpen(false)}
-              onNotify={onNotify}
-            />
-          </Suspense>
-        ) : null}
-
-        {guideTourOpen ? (
-          <TodayInteractiveTour
-            open
-            onClose={() => setGuideTourOpen(false)}
-          />
-        ) : null}
-
-        {tourOpen ? (
-          <QuickTourModal
-            open
-            duePlants={duePlants}
-            today={today}
-            photoUrls={photoUrls}
-            onClose={() => setTourOpen(false)}
-            onWatered={onWatered}
-            onQuickHumid={onQuickHumid}
-            onSoilHumid={onSoilHumid}
-            onReservoirFilled={onReservoirFilled}
-          />
-        ) : null}
         {duePlants.length === 0 ? (
           <div className="empty-state empty-state-calm">
             <div className="empty-state-badge" aria-hidden="true">
@@ -576,7 +416,7 @@ export const TodayView = memo(function TodayView({
             <h3>Tout est vérifié pour aujourd’hui</h3>
             <p>
               {activePlants.length === 0
-                ? 'Ajoutez votre première plante dans l’onglet Plantes pour démarrer votre herbier.'
+                ? 'Ajoutez votre première plante dans l’onglet Mon herbier pour démarrer votre herbier.'
                 : getAllClearMessage(today)}
             </p>
             {activePlants.length > 0 && recentCare.todayCount > 0 ? (

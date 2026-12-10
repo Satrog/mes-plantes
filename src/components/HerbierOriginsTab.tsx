@@ -1,271 +1,242 @@
 import {
+  BookOpen,
+  Calendar,
   ChevronRight,
   Compass,
-  Globe2,
-  MapPin,
-  Scissors,
+  Droplets,
+  Home,
+  Lightbulb,
   Sprout,
+  Sun,
+  Thermometer,
   Trees,
 } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
 import {
+  ATLAS_REGIONS,
   getOriginForArtwork,
-  type ContinentKey,
-  type PlantOriginProfile,
+  type AtlasRegionKey,
 } from '../data/plantOrigins'
-import type { ArtworkKey, Plant } from '../types/models'
-import { PlantAvatar } from './PlantAvatar'
+import type { Plant } from '../types/models'
 import { WorldOriginsMap } from './WorldOriginsMap'
 
 interface HerbierOriginsTabProps {
   plants: Plant[]
-  photoUrls: Record<string, string>
+  photoUrls?: Record<string, string>
   onSelectPlant: (plant: Plant) => void
 }
 
-interface OriginSpeciesGroup {
-  groupKey: string
-  artwork: ArtworkKey
-  origin: PlantOriginProfile
-  plants: Plant[]
+function getAtlasRegionForPlant(plant: Plant): AtlasRegionKey | null {
+  const artwork = getArtworkKeyForPlant(plant)
+  if (artwork === 'fougere') return 'Montagnes humides'
+  const origin = getOriginForArtwork(artwork)
+  const matched = ATLAS_REGIONS.find(
+    (r) => r.continentMatch !== null && r.continentMatch === origin.continent,
+  )
+  return matched ? matched.key : null
 }
 
 export const HerbierOriginsTab = memo(function HerbierOriginsTab({
   plants,
-  photoUrls,
   onSelectPlant,
 }: HerbierOriginsTabProps) {
-  const [selectedContinent, setSelectedContinent] = useState<
-    ContinentKey | 'all'
-  >('all')
-
   const activePlants = useMemo(
     () => plants.filter((p) => !p.archived),
     [plants],
   )
 
-  // Group multiple copies of the same species (e.g. 2 Pileas) into one Origins card
-  // while keeping generic/unclassified plants individual.
-  const groups = useMemo<OriginSpeciesGroup[]>(() => {
-    const map = new Map<string, OriginSpeciesGroup>()
+  const { regionCounts, plantsByRegion, defaultRegion } = useMemo(() => {
+    const counts = new Map<AtlasRegionKey, number>()
+    const byRegion = new Map<AtlasRegionKey, Plant[]>()
+
     for (const plant of activePlants) {
-      const artwork = getArtworkKeyForPlant(plant)
-      const origin = getOriginForArtwork(artwork)
-      const groupKey = artwork === 'generic' ? `generic:${plant.id}` : artwork
-      const existing = map.get(groupKey)
-      if (existing) {
-        existing.plants.push(plant)
-      } else {
-        map.set(groupKey, {
-          groupKey,
-          artwork,
-          origin,
-          plants: [plant],
-        })
+      const regionKey = getAtlasRegionForPlant(plant)
+      if (!regionKey) continue
+      counts.set(regionKey, (counts.get(regionKey) ?? 0) + 1)
+      const list = byRegion.get(regionKey) ?? []
+      list.push(plant)
+      byRegion.set(regionKey, list)
+    }
+
+    let best: AtlasRegionKey = 'Amérique tropicale'
+    let bestCount = -1
+    for (const region of ATLAS_REGIONS) {
+      const c = counts.get(region.key) ?? 0
+      if (c > bestCount) {
+        bestCount = c
+        best = region.key
       }
     }
-    return Array.from(map.values())
+
+    return {
+      regionCounts: counts,
+      plantsByRegion: byRegion,
+      defaultRegion: best,
+    }
   }, [activePlants])
 
-  const { continents, continentCountsMap } = useMemo(() => {
-    const counts = new Map<ContinentKey, number>()
-    for (const group of groups) {
-      counts.set(
-        group.origin.continent,
-        (counts.get(group.origin.continent) ?? 0) + group.plants.length,
-      )
-    }
-    return {
-      continents: Array.from(counts.entries()).sort((a, b) => b[1] - a[1]),
-      continentCountsMap: counts,
-    }
-  }, [groups])
-
-  const effectiveContinent =
-    selectedContinent !== 'all' &&
-    !continents.some(([c]) => c === selectedContinent)
-      ? 'all'
-      : selectedContinent
-
-  const visibleGroups = useMemo(
-    () =>
-      effectiveContinent === 'all'
-        ? groups
-        : groups.filter((g) => g.origin.continent === effectiveContinent),
-    [groups, effectiveContinent],
+  const [selectedRegion, setSelectedRegion] = useState<AtlasRegionKey>(
+    () => defaultRegion,
   )
 
-  if (activePlants.length === 0) {
-    return (
-      <div className="empty-state">
-        <h2>Aucune plante dans votre herbier</h2>
-        <p>
-          Ajoutez vos premières plantes pour découvrir leurs origines, leurs
-          biotopes naturels et leurs anecdotes botaniques.
-        </p>
-      </div>
-    )
-  }
+  const activeRegion =
+    ATLAS_REGIONS.find((r) => r.key === selectedRegion) ?? ATLAS_REGIONS[0]
+  const userPlantsInRegion = plantsByRegion.get(activeRegion.key) ?? []
 
   return (
     <section className="origins-shell" aria-labelledby="origins-heading">
-      <div className="origins-hero">
-        <span className="origins-hero-icon" aria-hidden="true">
-          <Globe2 size={20} />
-        </span>
-        <div>
-          <h2 id="origins-heading" className="origins-hero-title">
-            Carnet de voyage de votre herbier
-          </h2>
-          <p className="origins-hero-sub">
-            Vos {activePlants.length} plante
-            {activePlants.length > 1 ? 's' : ''} ({groups.length} espèce
-            {groups.length > 1 ? 's' : ''}) viennent de{' '}
-            <strong>
-              {continents.length} grande{continents.length > 1 ? 's' : ''} région
-              {continents.length > 1 ? 's' : ''}
-            </strong>{' '}
-            du monde.
-          </p>
-        </div>
-      </div>
+      <h2 id="origins-heading" className="sr-only">
+        Atlas botanique interactif
+      </h2>
 
       <WorldOriginsMap
-        continentCounts={continentCountsMap}
-        selectedContinent={effectiveContinent}
-        onSelectContinent={setSelectedContinent}
+        regionCounts={regionCounts}
+        selectedRegion={activeRegion.key}
+        onSelectRegion={setSelectedRegion}
       />
 
-      {continents.length > 1 ? (
-        <div
-          className="filter-row"
-          role="group"
-          aria-label="Filtrer par région d’origine"
-        >
-          <button
-            type="button"
-            className={`filter-pill ${effectiveContinent === 'all' ? 'active' : ''}`}
-            aria-pressed={effectiveContinent === 'all'}
-            onClick={() => setSelectedContinent('all')}
-          >
-            Toutes ({activePlants.length})
-          </button>
-          {continents.map(([continent, count]) => (
-            <button
-              key={continent}
-              type="button"
-              className={`filter-pill ${effectiveContinent === continent ? 'active' : ''}`}
-              aria-pressed={effectiveContinent === continent}
-              onClick={() => setSelectedContinent(continent)}
-            >
-              {continent} ({count})
-            </button>
-          ))}
+      <article
+        className="card atlas-region-dossier"
+        aria-labelledby="atlas-dossier-title"
+      >
+        <div className="atlas-dossier-head">
+          <div>
+            <span className="atlas-dossier-kicker">
+              <Compass size={13} aria-hidden="true" />
+              Dossier de la région
+            </span>
+            <h3 id="atlas-dossier-title" className="atlas-dossier-title">
+              {activeRegion.key}
+            </h3>
+            <p className="atlas-dossier-sub">{activeRegion.subtitle}</p>
+          </div>
+          {userPlantsInRegion.length > 0 ? (
+            <span className="chip chip-green">
+              {userPlantsInRegion.length} plante
+              {userPlantsInRegion.length > 1 ? 's' : ''} chez vous
+            </span>
+          ) : (
+            <span className="chip">Région à explorer</span>
+          )}
         </div>
-      ) : null}
 
-      <div className="origins-grid">
-        {visibleGroups.map(({ groupKey, artwork, origin, plants: copies }) => {
-          const primaryPlant = copies[0]
-          const photoUrl = primaryPlant.photoId
-            ? (photoUrls[primaryPlant.photoId] ?? null)
-            : null
-          const isMulti = copies.length > 1
+        <div
+          className="atlas-climate-grid"
+          aria-label="Climat naturel de la région"
+        >
+          <div className="atlas-climate-cell">
+            <span className="atlas-climate-label">
+              <Thermometer size={13} aria-hidden="true" />
+              Température
+            </span>
+            <span className="atlas-climate-val">
+              {activeRegion.climate.temperature}
+            </span>
+          </div>
+          <div className="atlas-climate-cell">
+            <span className="atlas-climate-label">
+              <Droplets size={13} aria-hidden="true" />
+              Hygrométrie
+            </span>
+            <span className="atlas-climate-val">
+              {activeRegion.climate.humidity}
+            </span>
+          </div>
+          <div className="atlas-climate-cell">
+            <span className="atlas-climate-label">
+              <Sun size={13} aria-hidden="true" />
+              Lumière
+            </span>
+            <span className="atlas-climate-val">{activeRegion.climate.light}</span>
+          </div>
+          <div className="atlas-climate-cell">
+            <span className="atlas-climate-label">
+              <Calendar size={13} aria-hidden="true" />
+              Saisons
+            </span>
+            <span className="atlas-climate-val">
+              {activeRegion.climate.seasons}
+            </span>
+          </div>
+        </div>
 
-          return (
-            <article key={groupKey} className="card origin-card">
-              <div className="origin-card-head">
-                <PlantAvatar
-                  photoUrl={photoUrl}
-                  name={primaryPlant.name}
-                  artwork={artwork}
-                  size={52}
-                />
-                <div className="origin-card-titles">
-                  <div className="origin-card-name-row">
-                    <h3 className="origin-card-name">{primaryPlant.name}</h3>
-                    {isMulti ? (
-                      <span className="chip chip-week">
-                        ×{copies.length} exemplaires
-                      </span>
-                    ) : null}
-                    <span className="chip chip-green">{origin.vibeTag}</span>
-                  </div>
-                  {primaryPlant.botanicalName ? (
-                    <p className="origin-card-latin">
-                      {primaryPlant.botanicalName}
-                    </p>
-                  ) : null}
-                  <div className="origin-card-badges">
-                    <span className="origin-region-pill">
-                      <Compass size={12} aria-hidden="true" />
-                      {origin.regionTag}
-                    </span>
-                    {!isMulti && primaryPlant.location ? (
-                      <span className="origin-room-pill">
-                        <MapPin size={11} aria-hidden="true" />
-                        {primaryPlant.location}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
+        <div className="atlas-dossier-block">
+          <h4 className="atlas-block-heading">
+            <Trees size={15} aria-hidden="true" />
+            Biotope &amp; sol naturel
+          </h4>
+          <p className="atlas-block-text">{activeRegion.soilAndBiotope}</p>
+        </div>
 
-              <div className="origin-story-block">
-                <p className="origin-habitat">
-                  <Trees size={13} aria-hidden="true" />
-                  <span>
-                    <strong>Biotope :</strong> {origin.naturalHabitat}
-                  </span>
-                </p>
-                <p className="origin-story">{origin.originStory}</p>
-              </div>
+        <div className="atlas-dossier-block">
+          <h4 className="atlas-block-heading">
+            <Home size={15} aria-hidden="true" />
+            3 règles pratiques en appartement
+          </h4>
+          <ul className="atlas-rules-list">
+            {activeRegion.apartmentRules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+        </div>
 
-              <div className="origin-facts-row">
-                <span className="origin-fact">
-                  <Sprout size={12} aria-hidden="true" />
-                  Croissance : {origin.growthPace} · {origin.matureSize}
-                </span>
-                <span className="origin-fact">
-                  <Scissors size={12} aria-hidden="true" />
-                  {origin.propagationTip}
-                </span>
-              </div>
+        <div className="atlas-dossier-block">
+          <h4 className="atlas-block-heading">
+            <BookOpen size={15} aria-hidden="true" />
+            Histoire botanique
+          </h4>
+          <p className="atlas-block-text">{activeRegion.botanicalHistory}</p>
+        </div>
 
-              {isMulti ? (
-                <div className="origin-copies-row">
-                  {copies.map((copy) => (
-                    <button
-                      key={copy.id}
-                      type="button"
-                      className="origin-open-btn origin-copy-btn"
-                      aria-label={`Ouvrir la fiche de ${copy.name}`}
-                      onClick={() => onSelectPlant(copy)}
-                    >
-                      <span>
-                        {copy.name}
-                        {copy.location ? ` · ${copy.location}` : ''}
-                      </span>
-                      <ChevronRight size={14} aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              ) : (
+        <div className="atlas-did-you-know">
+          <span className="atlas-dyk-label">
+            <Lightbulb size={14} aria-hidden="true" />
+            Le saviez-vous ?
+          </span>
+          <p className="atlas-dyk-text">{activeRegion.didYouKnow}</p>
+        </div>
+
+        <div className="atlas-dossier-block">
+          <h4 className="atlas-block-heading">
+            <Sprout size={15} aria-hidden="true" />
+            Espèces emblématiques
+          </h4>
+          <div className="atlas-species-pills">
+            {activeRegion.emblematicSpecies.map((sp) => (
+              <span key={sp} className="chip">
+                {sp}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {userPlantsInRegion.length > 0 ? (
+          <div className="atlas-user-plants">
+            <h4 className="atlas-block-heading">
+              Dans votre herbier ({userPlantsInRegion.length})
+            </h4>
+            <div className="atlas-user-chips">
+              {userPlantsInRegion.map((plant) => (
                 <button
+                  key={plant.id}
                   type="button"
-                  className="origin-open-btn"
-                  aria-label={`Ouvrir la fiche de ${primaryPlant.name}`}
-                  onClick={() => onSelectPlant(primaryPlant)}
+                  className="origin-open-btn origin-copy-btn"
+                  title={`Ouvrir la fiche de ${plant.name}`}
+                  aria-label={`Ouvrir la fiche de ${plant.name}`}
+                  onClick={() => onSelectPlant(plant)}
                 >
-                  <span>Ouvrir sa fiche</span>
-                  <ChevronRight size={15} aria-hidden="true" />
+                  <span>
+                    {plant.name}
+                    {plant.location ? ` · ${plant.location}` : ''}
+                  </span>
+                  <ChevronRight size={14} aria-hidden="true" />
                 </button>
-              )}
-            </article>
-          )
-        })}
-      </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </article>
     </section>
   )
 })

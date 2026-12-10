@@ -58,7 +58,7 @@ describe('V3.6 — Multi-exemplaires même espèce & Onglet Boutures', () => {
       />,
     )
 
-    expect(screen.getByText('×2 exemplaires')).toBeTruthy()
+    expect(screen.getByText(/2 plantes chez vous/i)).toBeTruthy()
     fireEvent.click(
       screen.getByRole('button', { name: /Ouvrir la fiche de Pilea #2/i }),
     )
@@ -79,7 +79,7 @@ describe('V3.6 — Multi-exemplaires même espèce & Onglet Boutures', () => {
     expect(screen.getByText('Déjà ×1')).toBeTruthy()
   })
 
-  it('crée une bouture, affiche le guide par espèce et promeut la bouture dans l’herbier', async () => {
+  it('crée une bouture dans CuttingsTab (sans cadres pédagogiques) et promeut la bouture dans l’herbier', async () => {
     const pilea = makePlant({ id: 'p-1', name: 'Pilea', illustrationKey: 'pilea' })
     const onPromote = vi.fn()
 
@@ -94,10 +94,7 @@ describe('V3.6 — Multi-exemplaires même espèce & Onglet Boutures', () => {
       />,
     )
 
-    expect(
-      screen.getByRole('heading', { name: /Conditions idéales/i }),
-    ).toBeTruthy()
-    expect(screen.getByText(/5 points qu’on oublie souvent/i)).toBeTruthy()
+    expect(screen.queryByText(/5 points qu’on oublie souvent/i)).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Nouvelle bouture/i }))
     fireEvent.click(screen.getByRole('button', { name: /Lancer le suivi/i }))

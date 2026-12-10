@@ -1,19 +1,21 @@
 import {
+  AlertTriangle,
   CalendarClock,
   Droplets,
   PawPrint,
-  ShieldAlert,
   Sparkles,
   Sun,
   Wind,
 } from 'lucide-react'
 import { memo } from 'react'
 import {
+  getArtworkKeyForPlant,
   getCareGuideForPlant,
   type GaugeLevel,
   type PlantArtworkLookup,
   type SafetyBadge,
 } from '../data/careGuides'
+import { getSpeciesCareHighlights } from '../data/pestsAndDiseases'
 
 interface PlantQuickGaugesProps {
   plant: PlantArtworkLookup
@@ -97,6 +99,8 @@ export const PlantQuickGauges = memo(function PlantQuickGauges({
   variant = 'full',
 }: PlantQuickGaugesProps) {
   const guide = getCareGuideForPlant(plant)
+  const artwork = getArtworkKeyForPlant(plant)
+  const highlights = getSpeciesCareHighlights(artwork)
   const waterLabel = WATER_LABELS[guide.waterLevel]
   const lightLabel = LIGHT_LABELS[guide.lightLevel]
   const humidityLabel = HUMIDITY_LABELS[guide.humidityLevel]
@@ -153,7 +157,6 @@ export const PlantQuickGauges = memo(function PlantQuickGauges({
           <Sparkles size={13} aria-hidden="true" />
           En 10 secondes
         </span>
-        <span className="quick-gauges-level">{guide.level}</span>
       </div>
 
       <div className="quick-gauges-grid">
@@ -210,18 +213,30 @@ export const PlantQuickGauges = memo(function PlantQuickGauges({
         >
           <div className="quick-gauge-top">
             <span className="quick-gauge-label">
-              {safety.tone === 'safe' ? (
-                <PawPrint size={14} aria-hidden="true" />
-              ) : (
-                <ShieldAlert size={14} aria-hidden="true" />
-              )}
-              Sécurité
+              <PawPrint size={14} aria-hidden="true" />
+              Animaux
             </span>
           </div>
           <strong className="quick-gauge-value">{safety.label}</strong>
           <span className="quick-gauge-sub">{safety.sub}</span>
         </div>
       </div>
+
+      {highlights.watchOuts.length > 0 ? (
+        <div className="quick-watchouts-strip" aria-label="Points de vigilance">
+          <div className="quick-rhythm-head">
+            <AlertTriangle size={13} aria-hidden="true" />
+            <span>Points de vigilance</span>
+          </div>
+          <div className="care-watchout-pills">
+            {highlights.watchOuts.map((item) => (
+              <span key={item} className="chip chip-due">
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
 
       <div className="quick-rhythm-strip" aria-label="Rythmes clés">
         <div className="quick-rhythm-head">

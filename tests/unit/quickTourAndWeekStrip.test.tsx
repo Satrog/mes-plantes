@@ -90,31 +90,14 @@ describe('QuickTourModal & intégration TodayView — Tournée express', () => {
     vi.restoreAllMocks()
   })
 
-  it('masque le bouton Tournée express s’il y a moins de 2 plantes dues, et l’affiche dès 2 plantes', () => {
+  it('n’affiche plus Tournée express, Vacances, Guide ni le bandeau température dans TodayView (V4.0)', () => {
     const today = getTodayParis()
-    const oneDue = [makePlant({ id: 'p-1', name: 'Maranta', nextCheckDate: today })]
-
-    const { rerender } = render(
-      <TodayView
-        plants={oneDue}
-        photoUrls={{}}
-        showStarterBanner={false}
-        onDismissStarterBanner={vi.fn()}
-        onSelectPlant={vi.fn()}
-        onWatered={vi.fn()}
-        onQuickHumid={vi.fn()}
-        onSoilHumid={vi.fn()}
-        onReservoirFilled={vi.fn()}
-      />,
-    )
-
-    expect(screen.queryByRole('button', { name: /Tournée express/ })).toBeNull()
-
     const twoDue = [
-      ...oneDue,
+      makePlant({ id: 'p-1', name: 'Maranta', nextCheckDate: today }),
       makePlant({ id: 'p-2', name: 'Plante ZZ', nextCheckDate: today }),
     ]
-    rerender(
+
+    render(
       <TodayView
         plants={twoDue}
         photoUrls={{}}
@@ -128,7 +111,10 @@ describe('QuickTourModal & intégration TodayView — Tournée express', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /Tournée express/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Tournée express/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Vacances/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Guide/i })).toBeNull()
+    expect(screen.queryByLabelText(/Saison à Paris et température/i)).toBeNull()
   })
 
   it('enchaîne les plantes une par une, gère Passer et affiche Tournée terminée', () => {
