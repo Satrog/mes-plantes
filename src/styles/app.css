@@ -229,14 +229,14 @@ textarea:focus-visible {
   border-top: 1px solid var(--border);
   padding: 8px 6px max(10px, env(safe-area-inset-bottom));
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
 }
 
 .nav-item {
   border: none;
   background: transparent;
-  padding: 5px 2px;
+  padding: 6px 2px;
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -244,12 +244,11 @@ textarea:focus-visible {
   justify-content: center;
   gap: 3px;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 1.12;
+  line-height: 1.15;
   text-align: center;
   white-space: normal;
-  overflow-wrap: anywhere;
   position: relative;
   min-height: 52px;
   min-width: 0;
@@ -967,6 +966,8 @@ textarea:focus-visible {
 .sheet-body {
   padding: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -6749,14 +6750,52 @@ html:not([data-theme='light']) .tour-dot-btn.active {
    ============================================================================ */
 
 .segmented-wrap {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
 .segmented-wrap .segmented-btn {
-  flex: 1 1 auto;
-  min-width: 84px;
-  padding: 9px 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (min-width: 640px) {
+  .segmented-wrap {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+
+  .segmented-wrap .segmented-btn {
+    flex: 1 1 0;
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+}
+
+button,
+[role='tab'],
+summary {
+  touch-action: manipulation;
+}
+
+@media (max-width: 430px) {
+  .app-header-titles {
+    min-width: 0;
+  }
+
+  .app-brand {
+    font-size: clamp(18px, 5vw, 22px);
+    line-height: 1.15;
+  }
 }
 
 .quick-watchouts-strip {

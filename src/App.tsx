@@ -5,7 +5,6 @@ import {
   Globe2,
   Leaf,
   Moon,
-  Package,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -46,7 +45,6 @@ import type { PlantSuggestion } from './utils/plantDiscovery'
 const loadPlantsView = () => import('./components/PlantsView')
 const loadPlantDiscoveryTab = () => import('./components/PlantDiscoveryTab')
 const loadHerbierOriginsTab = () => import('./components/HerbierOriginsTab')
-const loadPotsView = () => import('./components/PotsView')
 const loadPlantDetailModal = () => import('./components/PlantDetailModal')
 const loadPlantFormModal = () => import('./components/PlantFormModal')
 const loadSettingsModal = () => import('./components/SettingsModal')
@@ -55,7 +53,6 @@ function prefetchTabChunk(tab: ActiveTab) {
   if (tab === 'plants') void loadPlantsView().catch(() => {})
   else if (tab === 'discover') void loadPlantDiscoveryTab().catch(() => {})
   else if (tab === 'origins') void loadHerbierOriginsTab().catch(() => {})
-  else if (tab === 'pots') void loadPotsView().catch(() => {})
 }
 
 const PlantsView = lazy(() =>
@@ -66,9 +63,6 @@ const PlantDiscoveryTab = lazy(() =>
 )
 const HerbierOriginsTab = lazy(() =>
   loadHerbierOriginsTab().then((m) => ({ default: m.HerbierOriginsTab })),
-)
-const PotsView = lazy(() =>
-  loadPotsView().then((m) => ({ default: m.PotsView })),
 )
 const PlantDetailModal = lazy(() =>
   loadPlantDetailModal().then((m) => ({ default: m.PlantDetailModal })),
@@ -121,7 +115,6 @@ export function App() {
     plants: false,
     discover: false,
     origins: false,
-    pots: false,
   })
   const [plantsViewMode, setPlantsViewMode] = useState<PlantsSubView>('cards')
   const { theme, setTheme, toggleTheme } = useTheme()
@@ -238,13 +231,13 @@ export function App() {
     let wave2Timer: number | null = null
     const runPrefetch = () => {
       void loadPlantsView().catch(() => {})
-      void loadPotsView().catch(() => {})
       void loadPlantDetailModal().catch(() => {})
       wave2Timer = window.setTimeout(() => {
         void loadPlantDiscoveryTab().catch(() => {})
         void loadHerbierOriginsTab().catch(() => {})
         void loadPlantFormModal().catch(() => {})
         void loadSettingsModal().catch(() => {})
+        void import('./components/PotsView').catch(() => {})
         void import('./components/CareAccordions').catch(() => {})
       }, 350)
     }
@@ -316,7 +309,8 @@ export function App() {
   }, [])
 
   const handleOpenPotsTab = useCallback(() => {
-    handleSelectTab('pots')
+    setPlantsViewMode('pots')
+    handleSelectTab('plants')
   }, [handleSelectTab])
 
   const {
@@ -612,9 +606,7 @@ export function App() {
         ? 'Mon herbier'
         : activeTab === 'discover'
           ? 'Découvrir'
-          : activeTab === 'origins'
-            ? 'Carnet botanique'
-            : 'Atelier'
+          : 'Carnet botanique'
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -672,7 +664,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'plants' ? 'active' : ''}`}
                 aria-current={activeTab === 'plants' ? 'page' : undefined}
-                title="Gérer votre herbier, vos boutures et le guide SOS & Lumière"
+                title="Gérer votre herbier, vos boutures, votre atelier pots, SOS, lumière et École de Botanique"
                 onPointerDown={() => prefetchTabChunk('plants')}
                 onMouseEnter={() => prefetchTabChunk('plants')}
                 onFocus={() => prefetchTabChunk('plants')}
@@ -680,13 +672,19 @@ export function App() {
               >
                 <Leaf size={17} aria-hidden="true" />
                 <span>Mon herbier</span>
+                {potsAttentionCount > 0 ? (
+                  <span className="desktop-nav-badge desktop-nav-badge-teal">
+                    {potsAttentionCount}
+                    <span className="sr-only"> en attente</span>
+                  </span>
+                ) : null}
               </button>
 
               <button
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'discover' ? 'active' : ''}`}
                 aria-current={activeTab === 'discover' ? 'page' : undefined}
-                title="Explorer 63 plantes d’intérieur et garder vos envies"
+                title="Explorer les plantes d’intérieur et garder vos envies"
                 onPointerDown={() => prefetchTabChunk('discover')}
                 onMouseEnter={() => prefetchTabChunk('discover')}
                 onFocus={() => prefetchTabChunk('discover')}
@@ -700,7 +698,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'origins' ? 'active' : ''}`}
                 aria-current={activeTab === 'origins' ? 'page' : undefined}
-                title="Découvrir la provenance géographique et l’histoire de vos plantes"
+                title="Explorer l’atlas botanique des régions du monde"
                 onPointerDown={() => prefetchTabChunk('origins')}
                 onMouseEnter={() => prefetchTabChunk('origins')}
                 onFocus={() => prefetchTabChunk('origins')}
@@ -708,26 +706,6 @@ export function App() {
               >
                 <Globe2 size={17} aria-hidden="true" />
                 <span>Carnet botanique</span>
-              </button>
-
-              <button
-                type="button"
-                className={`desktop-nav-item ${activeTab === 'pots' ? 'active' : ''}`}
-                aria-current={activeTab === 'pots' ? 'page' : undefined}
-                title="Suivre vos rempotages, votre stock de pots et vos achats"
-                onPointerDown={() => prefetchTabChunk('pots')}
-                onMouseEnter={() => prefetchTabChunk('pots')}
-                onFocus={() => prefetchTabChunk('pots')}
-                onClick={() => handleSelectTab('pots')}
-              >
-                <Package size={17} aria-hidden="true" />
-                <span>Atelier</span>
-                {potsAttentionCount > 0 ? (
-                  <span className="desktop-nav-badge desktop-nav-badge-teal">
-                    {potsAttentionCount}
-                    <span className="sr-only"> en attente</span>
-                  </span>
-                ) : null}
               </button>
             </nav>
 
@@ -941,6 +919,16 @@ export function App() {
                     }
                     initialDiagnosticPlantId={diagnosticPlantId}
                     onPromoteCuttingToPlant={handlePromoteCuttingToPlant}
+                    potItems={app.potItems}
+                    repottings={app.repottings}
+                    potsAttentionCount={potsAttentionCount}
+                    onSavePotItem={handleSavePotItem}
+                    onDeletePotItem={handleDeletePotItem}
+                    onMarkPotAvailable={handleMarkPotAvailable}
+                    onSaveRepotting={handleSaveRepotting}
+                    onDeleteRepotting={handleDeleteRepotting}
+                    onChangeRepottingStatus={handleChangeRepottingStatus}
+                    onCompleteRepotting={handleCompleteRepotting}
                   />
                 </Suspense>
               </KeepAliveTabPanel>
@@ -964,26 +952,6 @@ export function App() {
                     plants={activePlantsList}
                     photoUrls={cloud.photoUrls}
                     onSelectPlant={handleSelectPlant}
-                  />
-                </Suspense>
-              </KeepAliveTabPanel>
-            ) : null}
-
-            {visitedTabs.pots ? (
-              <KeepAliveTabPanel active={activeTab === 'pots'}>
-                <Suspense fallback={VIEW_FALLBACK}>
-                  <PotsView
-                    plants={app.plants}
-                    potItems={app.potItems}
-                    repottings={app.repottings}
-                    onSavePotItem={handleSavePotItem}
-                    onDeletePotItem={handleDeletePotItem}
-                    onMarkPotAvailable={handleMarkPotAvailable}
-                    onSaveRepotting={handleSaveRepotting}
-                    onDeleteRepotting={handleDeleteRepotting}
-                    onChangeRepottingStatus={handleChangeRepottingStatus}
-                    onCompleteRepotting={handleCompleteRepotting}
-                    onNotify={showToast}
                   />
                 </Suspense>
               </KeepAliveTabPanel>
@@ -1017,12 +985,18 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'plants' ? 'active' : ''}`}
           aria-current={activeTab === 'plants' ? 'page' : undefined}
-          title="Gérer votre herbier, vos boutures et le guide SOS & Lumière"
+          title="Gérer votre herbier, vos boutures, votre atelier pots, SOS, lumière et École de Botanique"
           onPointerDown={() => prefetchTabChunk('plants')}
           onClick={() => handleSelectTab('plants')}
         >
           <span className="nav-icon-wrap">
             <Leaf size={20} aria-hidden="true" />
+            {potsAttentionCount > 0 ? (
+              <span className="nav-badge nav-badge-teal">
+                {potsAttentionCount}
+                <span className="sr-only"> en attente</span>
+              </span>
+            ) : null}
           </span>
           <span>Mon herbier</span>
         </button>
@@ -1031,7 +1005,7 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'discover' ? 'active' : ''}`}
           aria-current={activeTab === 'discover' ? 'page' : undefined}
-          title="Explorer 63 plantes d’intérieur et garder vos envies"
+          title="Explorer les plantes d’intérieur et garder vos envies"
           onPointerDown={() => prefetchTabChunk('discover')}
           onClick={() => handleSelectTab('discover')}
         >
@@ -1045,7 +1019,7 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'origins' ? 'active' : ''}`}
           aria-current={activeTab === 'origins' ? 'page' : undefined}
-          title="Découvrir la provenance géographique et l’histoire de vos plantes"
+          title="Explorer l’atlas botanique des régions du monde"
           onPointerDown={() => prefetchTabChunk('origins')}
           onClick={() => handleSelectTab('origins')}
         >
@@ -1053,26 +1027,6 @@ export function App() {
             <Globe2 size={20} aria-hidden="true" />
           </span>
           <span>Carnet botanique</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-item ${activeTab === 'pots' ? 'active' : ''}`}
-          aria-current={activeTab === 'pots' ? 'page' : undefined}
-          title="Suivre vos rempotages, votre stock de pots et vos achats"
-          onPointerDown={() => prefetchTabChunk('pots')}
-          onClick={() => handleSelectTab('pots')}
-        >
-          <span className="nav-icon-wrap">
-            <Package size={20} aria-hidden="true" />
-            {potsAttentionCount > 0 ? (
-              <span className="nav-badge nav-badge-teal">
-                {potsAttentionCount}
-                <span className="sr-only"> en attente</span>
-              </span>
-            ) : null}
-          </span>
-          <span>Atelier</span>
         </button>
       </nav>
 
@@ -1128,7 +1082,8 @@ export function App() {
             }}
             onOpenPots={() => {
               setSelectedPlantId(null)
-              handleSelectTab('pots')
+              setPlantsViewMode('pots')
+              handleSelectTab('plants')
             }}
             onDuplicatePlant={handleDuplicatePlant}
             onStartCutting={handleStartCutting}

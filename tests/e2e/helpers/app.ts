@@ -52,16 +52,15 @@ export async function navigateToTab(
   tab: 'today' | 'plants' | 'discover' | 'origins' | 'pots',
 ): Promise<void> {
   const nav = getVisibleNav(page)
+  const navTab = tab === 'pots' ? 'plants' : tab
   const namePattern =
-    tab === 'today'
+    navTab === 'today'
       ? /Aujourd’hui/
-      : tab === 'plants'
-        ? /^Mon herbier$/
-        : tab === 'discover'
+      : navTab === 'plants'
+        ? /Mon herbier/
+        : navTab === 'discover'
           ? /^Découvrir$/
-          : tab === 'origins'
-            ? /^Carnet botanique$/
-            : /^Atelier/
+          : /^Carnet botanique$/
   const btn = nav.getByRole('button', { name: namePattern })
   await btn.click()
   await expect(btn).toHaveAttribute('aria-current', 'page')
@@ -71,6 +70,10 @@ export async function navigateToTab(
     await expect(
       page.getByRole('tablist', { name: 'Mode d’affichage' }),
     ).toBeVisible()
+    const herbierTab = page.getByRole('tab', { name: /^Herbier/ })
+    if ((await herbierTab.getAttribute('aria-selected')) !== 'true') {
+      await herbierTab.click()
+    }
   } else if (tab === 'discover') {
     await expect(
       page.getByRole('searchbox', { name: /Rechercher une plante d’intérieur/i }),
@@ -78,6 +81,10 @@ export async function navigateToTab(
   } else if (tab === 'origins') {
     await expect(page.getByText('Atlas botanique du monde')).toBeVisible()
   } else {
+    await expect(
+      page.getByRole('tablist', { name: 'Mode d’affichage' }),
+    ).toBeVisible()
+    await page.getByRole('tab', { name: /Atelier/i }).click()
     await expect(
       page.getByRole('tablist', { name: 'Sections pots' }),
     ).toBeVisible()

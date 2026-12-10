@@ -23,7 +23,7 @@ import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
 } from '../data/careGuides'
-import type { Plant } from '../types/models'
+import type { Plant, PotItem, RepottingPlan } from '../types/models'
 import { copyToClipboard } from '../utils/clipboard'
 import { readCuttings, subscribeCuttings } from '../utils/cuttingsStorage'
 import {
@@ -41,6 +41,9 @@ import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import type { PromoteCuttingPayload } from './CuttingsTab'
 import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
+import type { ComponentProps } from 'react'
+
+type PotsViewProps = ComponentProps<typeof import('./PotsView').PotsView>
 
 const loadCareAccordions = () => import('./CareAccordions')
 const CareAccordions = lazy(() =>
@@ -54,12 +57,22 @@ const loadBotanySchoolTab = () => import('./BotanySchoolTab')
 const BotanySchoolTab = lazy(() =>
   loadBotanySchoolTab().then((m) => ({ default: m.BotanySchoolTab })),
 )
+const loadPotsView = () => import('./PotsView')
+const PotsView = lazy(() =>
+  loadPotsView().then((m) => ({ default: m.PotsView })),
+)
 const loadRoomsManagerModal = () => import('./RoomsManagerModal')
 const RoomsManagerModal = lazy(() =>
   loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
 )
 
-export type PlantsSubView = 'cards' | 'cuttings' | 'sos' | 'light' | 'school'
+export type PlantsSubView =
+  | 'cards'
+  | 'cuttings'
+  | 'pots'
+  | 'sos'
+  | 'light'
+  | 'school'
 
 interface PlantsViewProps {
   plants: Plant[]
@@ -76,6 +89,16 @@ interface PlantsViewProps {
   onPromoteCuttingToPlant?: (
     payload: PromoteCuttingPayload,
   ) => void | Promise<void>
+  potItems?: PotItem[]
+  repottings?: RepottingPlan[]
+  potsAttentionCount?: number
+  onSavePotItem?: PotsViewProps['onSavePotItem']
+  onDeletePotItem?: PotsViewProps['onDeletePotItem']
+  onMarkPotAvailable?: PotsViewProps['onMarkPotAvailable']
+  onSaveRepotting?: PotsViewProps['onSaveRepotting']
+  onDeleteRepotting?: PotsViewProps['onDeleteRepotting']
+  onChangeRepottingStatus?: PotsViewProps['onChangeRepottingStatus']
+  onCompleteRepotting?: PotsViewProps['onCompleteRepotting']
 }
 
 type FilterKey = 'active' | 'archived' | `room:${string}`
@@ -93,6 +116,16 @@ export const PlantsView = memo(function PlantsView({
   onClearInitialCuttingMother,
   initialDiagnosticPlantId,
   onPromoteCuttingToPlant,
+  potItems = [],
+  repottings = [],
+  potsAttentionCount = 0,
+  onSavePotItem,
+  onDeletePotItem,
+  onMarkPotAvailable,
+  onSaveRepotting,
+  onDeleteRepotting,
+  onChangeRepottingStatus,
+  onCompleteRepotting,
 }: PlantsViewProps) {
   const [internalViewMode, setInternalViewMode] =
     useState<PlantsSubView>('cards')
@@ -272,6 +305,19 @@ export const PlantsView = memo(function PlantsView({
           onClick={() => setViewMode('cuttings')}
         >
           Boutures{activeCuttingsCount > 0 ? ` (${activeCuttingsCount})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'pots'}
+          className={`segmented-btn ${viewMode === 'pots' ? 'active' : ''}`}
+          title="Suivre vos rempotages, votre stock de pots et vos achats"
+          onPointerDown={() => void loadPotsView().catch(() => {})}
+          onMouseEnter={() => void loadPotsView().catch(() => {})}
+          onFocus={() => void loadPotsView().catch(() => {})}
+          onClick={() => setViewMode('pots')}
+        >
+          Atelier{potsAttentionCount > 0 ? ` (${potsAttentionCount})` : ''}
         </button>
         <button
           type="button"
@@ -847,6 +893,28 @@ export const PlantsView = memo(function PlantsView({
             initialMotherPlantId={initialCuttingMotherId}
             onClearInitialMother={onClearInitialCuttingMother}
             onPromoteCuttingToPlant={onPromoteCuttingToPlant}
+            onNotify={onNotify}
+          />
+        </Suspense>
+      ) : viewMode === 'pots' ? (
+        <Suspense
+          fallback={
+            <div className="empty-state" role="status" aria-live="polite">
+              <p>Ouverture de l’atelier pots &amp; rempotages…</p>
+            </div>
+          }
+        >
+          <PotsView
+            plants={plants}
+            potItems={potItems}
+            repottings={repottings}
+            onSavePotItem={onSavePotItem ?? (() => {})}
+            onDeletePotItem={onDeletePotItem ?? (() => {})}
+            onMarkPotAvailable={onMarkPotAvailable ?? (() => {})}
+            onSaveRepotting={onSaveRepotting ?? (() => {})}
+            onDeleteRepotting={onDeleteRepotting ?? (() => {})}
+            onChangeRepottingStatus={onChangeRepottingStatus ?? (() => {})}
+            onCompleteRepotting={onCompleteRepotting ?? (() => {})}
             onNotify={onNotify}
           />
         </Suspense>

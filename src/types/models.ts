@@ -131,4 +131,4 @@ export interface BackupPayload {
   photos: ExportedPhoto[]
 }
 
-export type ActiveTab = 'today' | 'plants' | 'discover' | 'origins' | 'pots'
+export type ActiveTab = 'today' | 'plants' | 'discover' | 'origins'
