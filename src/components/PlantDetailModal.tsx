@@ -4,19 +4,14 @@ import {
   ArrowRight,
   BookOpen,
   ChevronDown,
-  Clock,
-  CopyPlus,
   Droplets,
-  GlassWater,
   Package,
   PawPrint,
   Pencil,
   Plus,
-  Scissors,
   ShieldAlert,
   Sparkles,
   Sprout,
-  Stethoscope,
   Thermometer,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -60,7 +55,7 @@ interface PlantDetailModalProps {
   onWatered: (plant: Plant) => void
   onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
-  onReservoirFilled: (plant: Plant) => void
+  onReservoirFilled?: (plant: Plant) => void
   onEditEvent: (event: PlantEvent) => void
   onAddManualEvent: (
     plant: Plant,
@@ -93,9 +88,7 @@ interface PlantDetailContentProps {
   events: PlantEvent[]
   repottings?: RepottingPlan[]
   onWatered: (plant: Plant) => void
-  onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
-  onReservoirFilled: (plant: Plant) => void
   onEditEvent: (event: PlantEvent) => void
   onAddManualEvent: (
     plant: Plant,
@@ -103,9 +96,6 @@ interface PlantDetailContentProps {
   ) => void
   onOpenCareGuide?: () => void
   onOpenPots?: () => void
-  onDuplicatePlant?: (plant: Plant) => void
-  onStartCutting?: (plant: Plant) => void
-  onDiagnosePlant?: (plant: Plant) => void
   onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
 }
 
@@ -115,16 +105,11 @@ function PlantDetailContent({
   events,
   repottings,
   onWatered,
-  onQuickHumid,
   onSoilHumid,
-  onReservoirFilled,
   onEditEvent,
   onAddManualEvent,
   onOpenCareGuide,
   onOpenPots,
-  onDuplicatePlant,
-  onStartCutting,
-  onDiagnosePlant,
   onAdjustInterval,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
@@ -306,58 +291,25 @@ function PlantDetailContent({
           ) : null}
 
           {!plant.archived ? (
-            <div
-              className={`card-actions ${onQuickHumid ? 'card-actions-compact' : ''}`}
-              style={{ marginTop: 0 }}
-            >
+            <div className="card-actions" style={{ marginTop: 0 }}>
               <button
                 type="button"
                 className="btn btn-primary"
+                title="Enregistrer un arrosage aujourd’hui et programmer la prochaine vérification"
                 onClick={() => onWatered(plant)}
               >
                 <Droplets size={16} aria-hidden="true" />
                 Arrosée
               </button>
-              {onQuickHumid ? (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => onQuickHumid(plant)}
-                  >
-                    <Sprout size={16} aria-hidden="true" />
-                    Humide +2 j
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-icon-compact"
-                    onClick={() => onSoilHumid(plant)}
-                    aria-label="Terreau humide · autre délai"
-                    title="Terreau humide · autre délai"
-                  >
-                    <Clock size={16} aria-hidden="true" />
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => onSoilHumid(plant)}
-                >
-                  <Sprout size={16} aria-hidden="true" />
-                  Terreau humide
-                </button>
-              )}
-              {plant.wateringMode === 'reservoir' ? (
-                <button
-                  type="button"
-                  className="btn btn-teal card-actions-full"
-                  onClick={() => onReservoirFilled(plant)}
-                >
-                  <GlassWater size={16} aria-hidden="true" />
-                  Réserve remplie
-                </button>
-              ) : null}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                title="Le terreau est encore frais : reporter la vérification sans arroser"
+                onClick={() => onSoilHumid(plant)}
+              >
+                <Sprout size={16} aria-hidden="true" />
+                Terreau encore humide
+              </button>
             </div>
           ) : null}
 
@@ -415,50 +367,6 @@ function PlantDetailContent({
               </div>
             ) : null}
           </div>
-
-          {!plant.archived &&
-          (onDiagnosePlant || onStartCutting || onDuplicatePlant) ? (
-            <div
-              className="detail-secondary-actions"
-              aria-label="Actions sur cette plante"
-            >
-              <span className="detail-secondary-label">
-                Actions sur cette plante
-              </span>
-              <div className="detail-multi-actions">
-                {onDiagnosePlant ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => onDiagnosePlant(plant)}
-                  >
-                    <Stethoscope size={14} aria-hidden="true" />
-                    Un souci ? Diagnostic
-                  </button>
-                ) : null}
-                {onStartCutting ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => onStartCutting(plant)}
-                  >
-                    <Scissors size={14} aria-hidden="true" />
-                    Bouturer
-                  </button>
-                ) : null}
-                {onDuplicatePlant ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => onDuplicatePlant(plant)}
-                  >
-                    <CopyPlus size={14} aria-hidden="true" />
-                    Ajouter un autre exemplaire
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
 
           <div className="section-block">
             <div className="section-header">
@@ -840,16 +748,11 @@ export function PlantDetailModal({
   onEdit,
   onToggleArchive,
   onWatered,
-  onQuickHumid,
   onSoilHumid,
-  onReservoirFilled,
   onEditEvent,
   onAddManualEvent,
   onOpenCareGuide,
   onOpenPots,
-  onDuplicatePlant,
-  onStartCutting,
-  onDiagnosePlant,
   onAdjustInterval,
 }: PlantDetailModalProps) {
   return (
@@ -863,6 +766,11 @@ export function PlantDetailModal({
             <button
               type="button"
               className="btn btn-secondary"
+              title={
+                plant.archived
+                  ? 'Remettre cette plante dans votre herbier actif'
+                  : 'Mettre cette plante de côté sans la supprimer'
+              }
               onClick={() => onToggleArchive(plant)}
             >
               {plant.archived ? (
@@ -881,6 +789,7 @@ export function PlantDetailModal({
               type="button"
               className="btn btn-primary"
               style={{ flex: 1 }}
+              title="Modifier le nom, la pièce, l’intervalle ou les notes de cette plante"
               onClick={() => onEdit(plant)}
             >
               <Pencil size={16} aria-hidden="true" />
@@ -898,16 +807,11 @@ export function PlantDetailModal({
           events={events}
           repottings={repottings}
           onWatered={onWatered}
-          onQuickHumid={onQuickHumid}
           onSoilHumid={onSoilHumid}
-          onReservoirFilled={onReservoirFilled}
           onEditEvent={onEditEvent}
           onAddManualEvent={onAddManualEvent}
           onOpenCareGuide={onOpenCareGuide}
           onOpenPots={onOpenPots}
-          onDuplicatePlant={onDuplicatePlant}
-          onStartCutting={onStartCutting}
-          onDiagnosePlant={onDiagnosePlant}
           onAdjustInterval={onAdjustInterval}
         />
       ) : null}

@@ -166,20 +166,20 @@ describe('QuickTourModal & intégration TodayView — Tournée express', () => {
       />,
     )
 
-    // Étape 1 : Anthurium cristal (avec bouton Réserve remplie)
+    // Étape 1 : Anthurium cristal (boutons simplifiés sans Réserve remplie ni Humide +2 j)
     expect(screen.getByText('1 / 2')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Anthurium cristal' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Réserve remplie/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Réserve remplie/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Humide \+2 j/ })).toBeNull()
 
     // Passer la 1re plante avance à la 2e
     fireEvent.click(screen.getByRole('button', { name: /Passer/ }))
     expect(screen.getByText('2 / 2')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Plante ZZ' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Réserve remplie/ })).toBeNull()
 
-    // Humide +2 j déclenche onQuickHumid
-    fireEvent.click(screen.getByRole('button', { name: /Humide \+2 j/ }))
-    expect(onQuickHumid).toHaveBeenCalledWith(p2)
+    // Terreau encore humide déclenche onSoilHumid
+    fireEvent.click(screen.getByRole('button', { name: /Terreau encore humide/ }))
+    expect(onSoilHumid).toHaveBeenCalledWith(p2)
 
     // Simuler la mise à jour des plantes dues après action sur p2 (p1 reste due car passée)
     rerender(

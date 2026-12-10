@@ -407,14 +407,19 @@ test.describe('F-A11y-Mobile — Responsive, accessibilité & ergonomie tactile'
       expect(overflow).toBeLessThanOrEqual(0)
     }
 
-    // 1. Aujourd’hui : JungleHero CTA, Humide +2 j, bouton subtil autre délai, Tour hebdo, CommitActivityWidget
+    // 1. Aujourd’hui : JungleHero CTA, Arrosée, Terreau encore humide, Tour hebdo
     await assertMinHeight(page.locator('.jungle-hero-cta').first())
-    await assertMinHeight(page.getByRole('button', { name: 'Humide +2 j' }).first())
-    await assertMinHeight(page.locator('.btn-icon-compact').first())
+    await assertMinHeight(page.getByRole('button', { name: 'Arrosée' }).first())
+    await assertMinHeight(
+      page.getByRole('button', { name: 'Terreau encore humide' }).first(),
+    )
     await assertMinHeight(page.getByRole('button', { name: /Tour hebdo/i }))
 
-    // Déclencher Humide +2 j (1 tap) et un rappel > 7 j pour vérifier .rhythm-later-toggle
-    await page.getByRole('button', { name: 'Humide +2 j' }).first().click()
+    // Déclencher Terreau encore humide (+2 j par défaut) et un rappel > 7 j pour vérifier .rhythm-later-toggle
+    await page.getByRole('button', { name: 'Terreau encore humide' }).first().click()
+    const humidModal = page.getByRole('dialog')
+    await humidModal.getByRole('button', { name: /Reporter|Enregistrer|Valider/i }).click()
+
     await page.getByRole('button', { name: 'Arrosée' }).first().click()
     const firstModal = page.getByRole('dialog')
     await firstModal.getByRole('button', { name: 'Dans 10 j' }).click()

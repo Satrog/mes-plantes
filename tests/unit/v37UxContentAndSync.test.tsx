@@ -88,8 +88,7 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     expect(screen.getByText(/Fiche pré-remplie pour/i)).toBeTruthy()
   })
 
-  it('affiche les actions secondaires séparées et l’encart Substrat/Engrais/Vigilances dans PlantDetailModal', () => {
-    const onDiagnose = vi.fn()
+  it('affiche les actions épurées avec tooltips et l’encart Substrat/Engrais/Vigilances dans PlantDetailModal', () => {
     const pilea = makePlant()
 
     expect(getSpeciesCareHighlights('pilea').substrateMix).toContain('perlite')
@@ -103,21 +102,18 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
         onEdit={vi.fn()}
         onToggleArchive={vi.fn()}
         onWatered={vi.fn()}
-        onQuickHumid={vi.fn()}
         onSoilHumid={vi.fn()}
-        onReservoirFilled={vi.fn()}
         onEditEvent={vi.fn()}
         onAddManualEvent={vi.fn()}
-        onDiagnosePlant={onDiagnose}
-        onStartCutting={vi.fn()}
-        onDuplicatePlant={vi.fn()}
       />,
     )
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /Un souci \? Diagnostic/i }),
-    )
-    expect(onDiagnose).toHaveBeenCalledWith(pilea)
+    expect(screen.queryByText(/Actions sur cette plante/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: /Humide \+2 j/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Réserve remplie/i })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Arrosée' }).getAttribute('title'),
+    ).toMatch(/arrosage/i)
 
     fireEvent.click(screen.getByRole('tab', { name: /Fiche d’entretien/i }))
     expect(screen.getByText(/Substrat conseillé/i)).toBeTruthy()

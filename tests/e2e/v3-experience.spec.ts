@@ -71,8 +71,10 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await expect(dialog).toBeVisible()
     await expect(dialog.getByText('1 / 5')).toBeVisible()
 
-    // Action rapide Humide +2 j sur la 1re plante -> avance à 2 / 5
-    await dialog.getByRole('button', { name: /Humide \+2 j/i }).click()
+    // Action Terreau encore humide sur la 1re plante -> report +2 j par défaut -> avance à 2 / 5
+    await dialog.getByRole('button', { name: /Terreau encore humide/i }).click()
+    const postponeDialog = page.getByRole('dialog').last()
+    await postponeDialog.getByRole('button', { name: /Reporter|Enregistrer|Valider/i }).click()
     await expect(dialog.getByText('2 / 5')).toBeVisible()
 
     // Fermer la tournée -> Prochaines vérifications + WeekStrip visibles
@@ -121,7 +123,7 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await expect(tour).toBeVisible()
     await tour.getByRole('button', { name: /Suivant/i }).click()
     await expect(tour.getByText('Bouton « Arrosée »')).toBeVisible()
-    await tour.getByRole('tab', { name: /Étape 5/i }).click()
+    await tour.getByRole('tab', { name: /Étape 4/i }).click()
     await tour.getByRole('button', { name: /C’est compris/i }).click()
     await expect(tour).toBeHidden()
 
@@ -253,18 +255,20 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     )
   })
 
-  test('@tier1 @v3 duplique une plante (multi-exemplaires) et suit une bouture dans Plantes → Boutures', async ({
+  test('@tier1 @v3 gère plusieurs exemplaires d’une espèce et suit une bouture dans Plantes → Boutures', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
     await gotoApp(page)
 
-    // 1. Dupliquer Plante ZZ depuis sa fiche -> crée Plante ZZ #2
-    await navigateToTab(page, 'plants')
-    await page.getByRole('button', { name: /Plante ZZ/ }).click()
-    const detail = page.getByRole('dialog', { name: 'Plante ZZ' })
-    await detail
-      .getByRole('button', { name: /Ajouter un autre exemplaire/i })
+    // 1. Ajouter un 2e exemplaire de Plante ZZ via Découvrir (Inclure mes espèces)
+    await navigateToTab(page, 'discover')
+    await page.getByRole('button', { name: /Inclure mes espèces/i }).click()
+    await page
+      .getByLabel(/Rechercher une plante d’intérieur/i)
+      .fill('Plante ZZ')
+    await page
+      .getByRole('button', { name: /^Ajouter Plante ZZ à mon herbier$/i })
       .click()
     await expect(page.getByRole('tab', { name: 'Herbier (6)' })).toBeVisible()
 
@@ -292,7 +296,7 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
-  test('@tier1 @v3 affiche le statut Local, pré-remplit une plante en 1 tap, regroupe Par pièce et ouvre le diagnostic maladies depuis une fiche', async ({
+  test('@tier1 @v3 affiche le statut Local, pré-remplit une plante en 1 tap, regroupe Par pièce et consulte les 8 fiches maladies', async ({
     page,
   }) => {
     await page.setViewportSize(MOBILE_390)
@@ -319,16 +323,15 @@ test.describe('V3 Experience — Serre de Nuit, Tournée express, WeekStrip & SO
     await page.getByRole('button', { name: /Affichage par pièce/i }).click()
     await expect(page.locator('.herbier-room-group').first()).toBeVisible()
 
-    // 4. Ouvrir une fiche → Fiche d'entretien (Substrat/Vigilances) → Un souci ? Diagnostic → 8 maladies
+    // 4. Ouvrir une fiche → Fiche d'entretien (Substrat/Vigilances + Paris saisonnier)
     await page.getByRole('button', { name: /Pilea/ }).first().click()
     const detail = page.getByRole('dialog', { name: 'Pilea' })
     await detail.getByRole('tab', { name: /Fiche d’entretien/i }).click()
     await expect(detail.getByText(/Substrat conseillé/i)).toBeVisible()
-    await detail.getByRole('tab', { name: /Suivi & historique/i }).click()
-    await detail
-      .getByRole('button', { name: /Un souci \? Diagnostic/i })
-      .click()
+    await detail.getByRole('button', { name: 'Fermer' }).click()
 
+    // 5. SOS & Lumière → 8 fiches maladies & nuisibles
+    await page.getByRole('tab', { name: /SOS & Lumière/i }).click()
     await expect(
       page.getByText(/Fiches maladies & nuisibles/i),
     ).toBeVisible()

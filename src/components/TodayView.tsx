@@ -1,9 +1,7 @@
 import {
   CheckCircle2,
   ChevronDown,
-  Clock,
   Droplets,
-  GlassWater,
   HelpCircle,
   Luggage,
   MapPin,
@@ -258,12 +256,11 @@ export const TodayView = memo(function TodayView({
           )
         })()}
 
-        <div
-          className={`card-actions ${onQuickHumid ? 'card-actions-compact' : ''}`}
-        >
+        <div className="card-actions">
           <button
             type="button"
             className="btn btn-primary"
+            title="Enregistrer un arrosage aujourd’hui et programmer la prochaine vérification"
             onClick={() => {
               triggerWaterPulse(plant.id)
               onWatered(plant)
@@ -273,51 +270,15 @@ export const TodayView = memo(function TodayView({
             Arrosée
           </button>
 
-          {onQuickHumid ? (
-            <>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => onQuickHumid(plant)}
-                title="Terreau encore humide : reporter directement de 2 jours"
-              >
-                <Sprout size={16} aria-hidden="true" />
-                Humide +2 j
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-icon-compact"
-                onClick={() => onSoilHumid(plant)}
-                aria-label="Terreau encore humide · autre délai"
-                title="Terreau encore humide · autre délai"
-              >
-                <Clock size={16} aria-hidden="true" />
-              </button>
-            </>
-          ) : (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => onSoilHumid(plant)}
-            >
-              <Sprout size={16} aria-hidden="true" />
-              Terreau encore humide
-            </button>
-          )}
-
-          {plant.wateringMode === 'reservoir' ? (
-            <button
-              type="button"
-              className="btn btn-teal card-actions-full"
-              onClick={() => {
-                triggerWaterPulse(plant.id)
-                onReservoirFilled(plant)
-              }}
-            >
-              <GlassWater size={16} aria-hidden="true" />
-              Réserve remplie
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="btn btn-secondary"
+            title="Le terreau est encore frais : reporter la vérification sans arroser"
+            onClick={() => onSoilHumid(plant)}
+          >
+            <Sprout size={16} aria-hidden="true" />
+            Terreau encore humide
+          </button>
         </div>
       </article>
     )
@@ -446,6 +407,7 @@ export const TodayView = memo(function TodayView({
             <button
               type="button"
               className="btn btn-primary quick-tour-launch jungle-hero-cta"
+              title="Vérifier vos plantes à contrôler une par une, sans scroller"
               onClick={() => setTourOpen(true)}
             >
               <Zap size={15} aria-hidden="true" />
@@ -468,7 +430,10 @@ export const TodayView = memo(function TodayView({
             className="paris-climate-bar"
             aria-label="Saison à Paris et température ambiante"
           >
-            <summary className="paris-climate-summary">
+            <summary
+              className="paris-climate-summary"
+              title="Ajuster la température ambiante de votre appartement pour affiner les conseils d’arrosage"
+            >
               <span className="paris-climate-summary-main">
                 <Thermometer size={14} aria-hidden="true" />
                 <strong>{parisSeason.label}</strong>
@@ -499,6 +464,7 @@ export const TodayView = memo(function TodayView({
                       type="button"
                       className={`choice-chip ${active ? 'active' : ''}`}
                       aria-pressed={active}
+                      title={`${opt.label} (${opt.tempRange}) — ${opt.hint}`}
                       onClick={() => {
                         setAmbientPreset(opt.key)
                         writeAmbientTempPreset(opt.key)
@@ -527,6 +493,7 @@ export const TodayView = memo(function TodayView({
             className="info-banner-close"
             onClick={onDismissStarterBanner}
             aria-label="Masquer le conseil"
+            title="Masquer ce conseil de démarrage"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -550,6 +517,7 @@ export const TodayView = memo(function TodayView({
               onPointerDown={() => void loadVacationModeModal().catch(() => {})}
               onClick={() => setVacationOpen(true)}
               aria-label="Ouvrir le mode Vacances et fiche Garde de plantes"
+              title="Préparer une fiche d’arrosage à partager pendant vos vacances"
             >
               <Luggage size={15} aria-hidden="true" />
               Vacances
@@ -559,6 +527,7 @@ export const TodayView = memo(function TodayView({
               className="today-guide-trigger"
               onClick={() => setGuideTourOpen(true)}
               aria-label="Ouvrir le guide rapide des boutons"
+              title="Afficher le guide rapide des boutons de cette page"
             >
               <HelpCircle size={15} aria-hidden="true" />
               Guide

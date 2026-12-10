@@ -1,9 +1,7 @@
 import {
   ArrowRight,
   CheckCircle2,
-  Clock,
   Droplets,
-  GlassWater,
   MapPin,
   RotateCcw,
   Sprout,
@@ -25,7 +23,7 @@ interface QuickTourModalProps {
   onWatered: (plant: Plant) => void
   onQuickHumid?: (plant: Plant) => void
   onSoilHumid: (plant: Plant) => void
-  onReservoirFilled: (plant: Plant) => void
+  onReservoirFilled?: (plant: Plant) => void
 }
 
 export function QuickTourModal({
@@ -35,9 +33,7 @@ export function QuickTourModal({
   photoUrls,
   onClose,
   onWatered,
-  onQuickHumid,
   onSoilHumid,
-  onReservoirFilled,
 }: QuickTourModalProps) {
   const [skippedIds, setSkippedIds] = useState<string[]>([])
   const [initialTotal] = useState(() => duePlants.length)
@@ -163,6 +159,7 @@ export function QuickTourModal({
                 <button
                   type="button"
                   className="btn btn-primary quick-tour-thumb-btn"
+                  title="Enregistrer un arrosage aujourd’hui et passer à la plante suivante"
                   onClick={() => onWatered(currentPlant)}
                 >
                   <Droplets size={18} aria-hidden="true" />
@@ -172,41 +169,19 @@ export function QuickTourModal({
                 <button
                   type="button"
                   className="btn btn-secondary quick-tour-thumb-btn"
-                  onClick={() =>
-                    onQuickHumid
-                      ? onQuickHumid(currentPlant)
-                      : onSoilHumid(currentPlant)
-                  }
+                  title="Le terreau est encore frais : choisir un report sans arroser"
+                  onClick={() => onSoilHumid(currentPlant)}
                 >
                   <Sprout size={18} aria-hidden="true" />
-                  Humide +2 j
+                  Terreau encore humide
                 </button>
-
-                {currentPlant.wateringMode === 'reservoir' ? (
-                  <button
-                    type="button"
-                    className="btn btn-teal quick-tour-thumb-btn quick-tour-thumb-full"
-                    onClick={() => onReservoirFilled(currentPlant)}
-                  >
-                    <GlassWater size={18} aria-hidden="true" />
-                    Réserve remplie
-                  </button>
-                ) : null}
               </div>
 
               <div className="quick-tour-secondary-actions">
                 <button
                   type="button"
                   className="quick-tour-subtle-btn"
-                  onClick={() => onSoilHumid(currentPlant)}
-                >
-                  <Clock size={14} aria-hidden="true" />
-                  Autre délai
-                </button>
-
-                <button
-                  type="button"
-                  className="quick-tour-subtle-btn"
+                  title="Passer cette plante pour la vérifier plus tard"
                   onClick={() => handleSkip(currentPlant.id)}
                 >
                   Passer

@@ -702,6 +702,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'today' ? 'active' : ''}`}
                 aria-current={activeTab === 'today' ? 'page' : undefined}
+                title="Voir les plantes à vérifier aujourd’hui et le planning de la semaine"
                 onClick={() => handleSelectTab('today')}
               >
                 <CalendarCheck2 size={17} aria-hidden="true" />
@@ -718,6 +719,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'plants' ? 'active' : ''}`}
                 aria-current={activeTab === 'plants' ? 'page' : undefined}
+                title="Gérer votre herbier, vos boutures et le guide SOS & Lumière"
                 onPointerDown={() => prefetchTabChunk('plants')}
                 onMouseEnter={() => prefetchTabChunk('plants')}
                 onFocus={() => prefetchTabChunk('plants')}
@@ -731,6 +733,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'discover' ? 'active' : ''}`}
                 aria-current={activeTab === 'discover' ? 'page' : undefined}
+                title="Explorer 63 plantes d’intérieur et garder vos envies"
                 onPointerDown={() => prefetchTabChunk('discover')}
                 onMouseEnter={() => prefetchTabChunk('discover')}
                 onFocus={() => prefetchTabChunk('discover')}
@@ -744,6 +747,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'origins' ? 'active' : ''}`}
                 aria-current={activeTab === 'origins' ? 'page' : undefined}
+                title="Découvrir la provenance géographique et l’histoire de vos plantes"
                 onPointerDown={() => prefetchTabChunk('origins')}
                 onMouseEnter={() => prefetchTabChunk('origins')}
                 onFocus={() => prefetchTabChunk('origins')}
@@ -757,6 +761,7 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'pots' ? 'active' : ''}`}
                 aria-current={activeTab === 'pots' ? 'page' : undefined}
+                title="Suivre vos rempotages, votre stock de pots et vos achats"
                 onPointerDown={() => prefetchTabChunk('pots')}
                 onMouseEnter={() => prefetchTabChunk('pots')}
                 onFocus={() => prefetchTabChunk('pots')}
@@ -779,7 +784,7 @@ export function App() {
                   className="offline-pill"
                   role="status"
                   aria-live="polite"
-                  title="Mode hors ligne actif"
+                  title="Mode hors ligne actif : vos actions sont enregistrées localement"
                 >
                   <WifiOff size={13} aria-hidden="true" />
                   Hors ligne
@@ -789,7 +794,7 @@ export function App() {
                   type="button"
                   className={`chip ${cloud.cloudInitStatus === 'conflict' ? 'chip-due' : 'chip-green'} header-cloud-btn`}
                   onClick={() => setShowSettings(true)}
-                  title="Synchronisation cloud active"
+                  title="Synchronisation cloud active — cliquez pour voir l’état ou gérer votre compte"
                 >
                   <Cloud size={13} aria-hidden="true" />
                   {cloudBadgeLabel}
@@ -835,6 +840,7 @@ export function App() {
                 onFocus={() => void loadSettingsModal().catch(() => {})}
                 onClick={() => setShowSettings(true)}
                 aria-label="Synchro, sauvegarde et aide iPhone"
+                title="Ouvrir les réglages : synchronisation Google, sauvegarde JSON et aide iPhone"
               >
                 <SlidersHorizontal size={19} aria-hidden="true" />
               </button>

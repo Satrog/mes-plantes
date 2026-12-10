@@ -65,8 +65,8 @@ describe('TodayInteractiveTour — Guide rapide des boutons', () => {
     fireEvent.click(screen.getByRole('button', { name: /Suivant/i }))
     expect(screen.getByText('Bouton « Arrosée »')).toBeTruthy()
 
-    // Sauter directement à l'étape 5 via la pastille
-    fireEvent.click(screen.getByRole('tab', { name: /Étape 5/i }))
+    // Sauter directement à l'étape 4 via la pastille
+    fireEvent.click(screen.getByRole('tab', { name: /Étape 4/i }))
     expect(screen.getByText('Frise 7 jours & Routines')).toBeTruthy()
 
     // Terminer le guide

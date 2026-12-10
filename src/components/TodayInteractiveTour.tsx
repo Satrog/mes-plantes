@@ -3,9 +3,7 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  Clock,
   Droplets,
-  GlassWater,
   Sprout,
   Zap,
 } from 'lucide-react'
@@ -58,45 +56,24 @@ const TOUR_STEPS: TourStep[] = [
   },
   {
     id: 'humid',
-    kicker: 'Étape 3 · Report en 1 tap',
-    title: 'Bouton « Humide +2 j »',
+    kicker: 'Étape 3 · Report sans arroser',
+    title: 'Bouton « Terreau encore humide »',
     summary:
-      'Reporte la vérification de 2 jours d’un seul geste, sans modifier la date du dernier arrosage.',
+      'Reporte la prochaine vérification (1, 2, 3, 5, 7 j ou date libre) sans modifier la date du dernier arrosage.',
     whenToUse:
-      'Quand vous touchez le terreau et qu’il est encore frais : inutile d’arroser, vous repasserez dans 2 jours.',
+      'Quand vous touchez le terreau et qu’il est encore frais : inutile d’arroser, choisissez simplement quand repasser.',
     preview: (
       <div className="tour-preview-row">
         <span className="btn btn-secondary tour-preview-chip" aria-hidden="true">
           <Sprout size={15} />
-          Humide +2 j
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'other-reservoir',
-    kicker: 'Étape 4 · Cas particuliers',
-    title: '« Autre délai » & « Réserve remplie »',
-    summary:
-      'Autre délai ouvre le choix libre (1, 3, 5, 7 j ou date précise). Pour les pots à réserve (ex. Anthurium), Réserve remplie note le niveau d’eau séparément.',
-    whenToUse:
-      'Pratique en hiver si le terreau sèche lentement, ou pour suivre l’eau de la réserve à part.',
-    preview: (
-      <div className="tour-preview-row">
-        <span className="btn btn-teal tour-preview-chip" aria-hidden="true">
-          <GlassWater size={15} />
-          Réserve remplie
-        </span>
-        <span className="tour-preview-subtle" aria-hidden="true">
-          <Clock size={14} />
-          Autre délai
+          Terreau encore humide
         </span>
       </div>
     ),
   },
   {
     id: 'week',
-    kicker: 'Étape 5 · Anticiper la semaine',
+    kicker: 'Étape 4 · Anticiper la semaine',
     title: 'Frise 7 jours & Routines',
     summary:
       'Sous vos cartes du jour, la frise 7 jours montre le nombre de vérifications à venir. Cliquez sur un jour pour voir quelles plantes arrivent.',

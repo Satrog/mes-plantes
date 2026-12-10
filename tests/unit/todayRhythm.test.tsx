@@ -100,10 +100,9 @@ describe('TodayView — Pulse, rythmes 3 horizons et report express', () => {
     expect(screen.getByText('Plante ZZ')).toBeInTheDocument()
   })
 
-  it('déclenche Humide +2 j en 1 tap et laisse accès au délai personnalisé', () => {
+  it('affiche uniquement Arrosée et Terreau encore humide avec tooltips explicatifs', () => {
     const today = getTodayParis()
     const plant = makePlant({ id: 'p-1', name: 'Philodendron', nextCheckDate: today })
-    const onQuickHumid = vi.fn()
     const onSoilHumid = vi.fn()
 
     render(
@@ -114,20 +113,21 @@ describe('TodayView — Pulse, rythmes 3 horizons et report express', () => {
         onDismissStarterBanner={vi.fn()}
         onSelectPlant={vi.fn()}
         onWatered={vi.fn()}
-        onQuickHumid={onQuickHumid}
+        onQuickHumid={vi.fn()}
         onSoilHumid={onSoilHumid}
         onReservoirFilled={vi.fn()}
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Humide +2 j' }))
-    expect(onQuickHumid).toHaveBeenCalledWith(plant)
+    expect(screen.queryByRole('button', { name: /Humide \+2 j/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Réserve remplie/i })).toBeNull()
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /Terreau encore humide · autre délai/i,
-      }),
-    )
+    const wateredBtn = screen.getByRole('button', { name: 'Arrosée' })
+    expect(wateredBtn.getAttribute('title')).toMatch(/Enregistrer un arrosage/i)
+
+    const humidBtn = screen.getByRole('button', { name: /Terreau encore humide/i })
+    expect(humidBtn.getAttribute('title')).toMatch(/reporter la vérification/i)
+    fireEvent.click(humidBtn)
     expect(onSoilHumid).toHaveBeenCalledWith(plant)
   })
 })

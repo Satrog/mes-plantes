@@ -182,6 +182,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
               type="button"
               className={`filter-pill ${active ? 'active' : ''}`}
               aria-pressed={active}
+              title={`Filtrer par : ${item.label}`}
               onClick={() => setFilter(item.key)}
             >
               {item.label}
@@ -192,6 +193,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           type="button"
           className={`filter-pill filter-pill-wishlist ${filter === 'wishlist' ? 'active' : ''}`}
           aria-pressed={filter === 'wishlist'}
+          title="Afficher uniquement les plantes que vous avez mises en favori"
           onClick={() => setFilter('wishlist')}
         >
           <Heart
@@ -205,6 +207,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           type="button"
           className={`filter-pill ${includeOwned ? 'active' : ''}`}
           aria-pressed={includeOwned}
+          title="Afficher aussi les espèces déjà présentes dans votre herbier pour ajouter un autre exemplaire"
           onClick={() => setIncludeOwned((prev) => !prev)}
         >
           Inclure mes espèces
@@ -305,6 +308,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
                       className="btn btn-primary btn-sm discovery-add-btn"
                       disabled={isAdding}
                       aria-label={`Ajouter ${item.label} à mon herbier`}
+                      title={`Créer directement une fiche ${item.label} pré-remplie dans votre herbier`}
                       onClick={() => void handleQuickAdd(item)}
                     >
                       <Plus size={15} aria-hidden="true" />

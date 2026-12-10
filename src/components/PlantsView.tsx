@@ -263,6 +263,7 @@ export const PlantsView = memo(function PlantsView({
           role="tab"
           aria-selected={viewMode === 'cards'}
           className={`segmented-btn ${viewMode === 'cards' ? 'active' : ''}`}
+          title="Afficher la collection de toutes vos plantes"
           onClick={() => setViewMode('cards')}
         >
           Herbier ({activePlants.length})
@@ -272,6 +273,7 @@ export const PlantsView = memo(function PlantsView({
           role="tab"
           aria-selected={viewMode === 'cuttings'}
           className={`segmented-btn ${viewMode === 'cuttings' ? 'active' : ''}`}
+          title="Suivre vos boutures en cours et consulter le guide de multiplication"
           onPointerDown={() => void loadCuttingsTab().catch(() => {})}
           onMouseEnter={() => void loadCuttingsTab().catch(() => {})}
           onFocus={() => void loadCuttingsTab().catch(() => {})}
@@ -284,6 +286,7 @@ export const PlantsView = memo(function PlantsView({
           role="tab"
           aria-selected={viewMode === 'guide'}
           className={`segmented-btn ${viewMode === 'guide' ? 'active' : ''}`}
+          title="Diagnostiquer un symptôme, consulter les 8 maladies/nuisibles et tester la lumière de vos pièces"
           onMouseEnter={() => void loadCareAccordions().catch(() => {})}
           onFocus={() => void loadCareAccordions().catch(() => {})}
           onClick={() => setViewMode('guide')}
@@ -367,6 +370,7 @@ export const PlantsView = memo(function PlantsView({
             <button
               type="button"
               className="btn btn-primary btn-sm herbier-add-btn"
+              title="Ajouter une nouvelle plante à votre herbier"
               onClick={onAddPlant}
             >
               <Plus size={15} aria-hidden="true" />
@@ -382,6 +386,7 @@ export const PlantsView = memo(function PlantsView({
                 type="button"
                 className={`filter-pill ${effectiveFilter === 'active' ? 'active' : ''}`}
                 aria-pressed={effectiveFilter === 'active'}
+                title="Afficher toutes les plantes actives de votre herbier"
                 onClick={() => setActiveFilter('active')}
               >
                 Toutes ({activePlants.length})
@@ -396,6 +401,7 @@ export const PlantsView = memo(function PlantsView({
                     type="button"
                     className={`filter-pill filter-pill-room ${isSelected ? 'active' : ''}`}
                     aria-pressed={isSelected}
+                    title={`Afficher uniquement les plantes dans ${room.label}`}
                     onClick={() =>
                       setActiveFilter((prev) =>
                         prev === roomKey ? 'active' : roomKey,
@@ -411,16 +417,21 @@ export const PlantsView = memo(function PlantsView({
 
               {(
                 [
-                  ['beginner', 'Débutant'],
-                  ['pet_friendly', 'Pet-friendly'],
-                  ['reservoir', 'À réserve'],
+                  ['beginner', 'Débutant', 'Plantes faciles d’entretien'],
+                  [
+                    'pet_friendly',
+                    'Pet-friendly',
+                    'Plantes sans danger pour les chats et chiens',
+                  ],
+                  ['reservoir', 'À réserve', 'Plantes en pot à réserve d’eau'],
                 ] as const
-              ).map(([key, label]) => (
+              ).map(([key, label, tip]) => (
                 <button
                   key={key}
                   type="button"
                   className={`filter-pill ${effectiveFilter === key ? 'active' : ''}`}
                   aria-pressed={effectiveFilter === key}
+                  title={tip}
                   onClick={() => setActiveFilter(key)}
                 >
                   {label}
@@ -432,6 +443,7 @@ export const PlantsView = memo(function PlantsView({
                   type="button"
                   className={`filter-pill ${effectiveFilter === 'archived' ? 'active' : ''}`}
                   aria-pressed={effectiveFilter === 'archived'}
+                  title="Afficher les plantes archivées"
                   onClick={() => setActiveFilter('archived')}
                 >
                   Archivées ({archivedPlants.length})
@@ -444,6 +456,7 @@ export const PlantsView = memo(function PlantsView({
                 onPointerDown={() => void loadRoomsManagerModal().catch(() => {})}
                 onClick={() => setRoomsOpen(true)}
                 aria-label="Gérer les pièces de mon appartement et leur lumière"
+                title="Créer les pièces de votre appartement et indiquer leur exposition (fenêtre ou lampe LED)"
               >
                 <Home size={13} aria-hidden="true" />
                 Mes pièces
@@ -453,6 +466,7 @@ export const PlantsView = memo(function PlantsView({
                 <button
                   type="button"
                   className="filter-pill"
+                  title="Copier un résumé texte de toutes vos plantes dans le presse-papiers"
                   onClick={() => void handleCopyRecap()}
                 >
                   <Copy size={13} aria-hidden="true" />
