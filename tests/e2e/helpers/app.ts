@@ -56,12 +56,12 @@ export async function navigateToTab(
     tab === 'today'
       ? /Aujourd’hui/
       : tab === 'plants'
-        ? /^Plantes$/
+        ? /^Mon herbier$/
         : tab === 'discover'
           ? /^Découvrir$/
           : tab === 'origins'
-            ? /^Origines$/
-            : /^Pots/
+            ? /^Carnet botanique$/
+            : /^Atelier/
   const btn = nav.getByRole('button', { name: namePattern })
   await btn.click()
   await expect(btn).toHaveAttribute('aria-current', 'page')

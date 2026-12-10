@@ -41,7 +41,6 @@ import { useToast } from './hooks/useToast'
 import type { ActiveTab, Plant, PlantEvent } from './types/models'
 import { buildNextCopyName } from './utils/cuttingsStorage'
 import { addDays, formatHeaderDateParis } from './utils/dates'
-import { getTodayKicker } from './utils/editorial'
 import type { PlantSuggestion } from './utils/plantDiscovery'
 
 const loadPlantsView = () => import('./components/PlantsView')
@@ -584,22 +583,8 @@ export function App() {
     [app.plants],
   )
 
-  const distinctRoomsCount = useMemo(() => {
-    const rooms = new Set(
-      activePlantsList
-        .map((p) => p.location.trim().toLowerCase())
-        .filter(Boolean),
-    )
-    return rooms.size
-  }, [activePlantsList])
-
   const readyRepottingsCount = useMemo(
     () => app.repottings.filter((r) => r.status === 'ready').length,
-    [app.repottings],
-  )
-
-  const openRepottingsCount = useMemo(
-    () => app.repottings.filter((r) => r.status !== 'done').length,
     [app.repottings],
   )
 
@@ -620,12 +605,6 @@ export function App() {
     [app.today],
   )
 
-  const todayKicker = useMemo(
-    () => getTodayKicker(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [app.today],
-  )
-
   const headerTitle =
     activeTab === 'today'
       ? 'Aujourd’hui'
@@ -634,29 +613,14 @@ export function App() {
         : activeTab === 'discover'
           ? 'Découvrir'
           : activeTab === 'origins'
-            ? 'Origines'
-            : 'Atelier pots'
+            ? 'Carnet botanique'
+            : 'Atelier'
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
       document.title = `${headerTitle} · Mes plantes`
     }
   }, [headerTitle])
-
-  const headerSubtitle =
-    activeTab === 'today'
-      ? todayHeaderDate
-      : activeTab === 'plants'
-        ? `${activePlantsList.length} plante${activePlantsList.length > 1 ? 's' : ''}${
-            distinctRoomsCount > 0
-              ? ` · ${distinctRoomsCount} pièce${distinctRoomsCount > 1 ? 's' : ''}`
-              : ''
-          }`
-        : activeTab === 'discover'
-          ? 'Nouvelles espèces adaptées'
-          : activeTab === 'origins'
-            ? 'Provenance & biotopes'
-            : `${openRepottingsCount} rempotage${openRepottingsCount > 1 ? 's' : ''} · ${toBuyCount} achat${toBuyCount > 1 ? 's' : ''}`
 
   const showStarterBanner =
     !app.starterBannerDismissed &&
@@ -679,19 +643,8 @@ export function App() {
         <div className="app-header-inner">
           <div className="app-header-row">
             <div className="app-header-titles">
-              <span className="app-brand-kicker" aria-hidden="true">
-                {activeTab === 'today'
-                  ? todayKicker
-                  : activeTab === 'plants'
-                    ? 'Votre jungle intérieure'
-                    : activeTab === 'discover'
-                      ? 'Nouvelles envies'
-                      : activeTab === 'origins'
-                        ? 'Carnet botanique'
-                        : 'Côté terreau & pots'}
-              </span>
               <h1 className="app-brand">{headerTitle}</h1>
-              <p className="app-subtitle">{headerSubtitle}</p>
+              <p className="app-subtitle">{todayHeaderDate}</p>
             </div>
 
             <nav
@@ -726,7 +679,7 @@ export function App() {
                 onClick={() => handleSelectTab('plants')}
               >
                 <Leaf size={17} aria-hidden="true" />
-                <span>Plantes</span>
+                <span>Mon herbier</span>
               </button>
 
               <button
@@ -754,7 +707,7 @@ export function App() {
                 onClick={() => handleSelectTab('origins')}
               >
                 <Globe2 size={17} aria-hidden="true" />
-                <span>Origines</span>
+                <span>Carnet botanique</span>
               </button>
 
               <button
@@ -768,7 +721,7 @@ export function App() {
                 onClick={() => handleSelectTab('pots')}
               >
                 <Package size={17} aria-hidden="true" />
-                <span>Pots</span>
+                <span>Atelier</span>
                 {potsAttentionCount > 0 ? (
                   <span className="desktop-nav-badge desktop-nav-badge-teal">
                     {potsAttentionCount}
@@ -1045,6 +998,7 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'today' ? 'active' : ''}`}
           aria-current={activeTab === 'today' ? 'page' : undefined}
+          title="Voir les plantes à vérifier aujourd’hui et le planning de la semaine"
           onClick={() => handleSelectTab('today')}
         >
           <span className="nav-icon-wrap">
@@ -1063,19 +1017,21 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'plants' ? 'active' : ''}`}
           aria-current={activeTab === 'plants' ? 'page' : undefined}
+          title="Gérer votre herbier, vos boutures et le guide SOS & Lumière"
           onPointerDown={() => prefetchTabChunk('plants')}
           onClick={() => handleSelectTab('plants')}
         >
           <span className="nav-icon-wrap">
             <Leaf size={20} aria-hidden="true" />
           </span>
-          <span>Plantes</span>
+          <span>Mon herbier</span>
         </button>
 
         <button
           type="button"
           className={`nav-item ${activeTab === 'discover' ? 'active' : ''}`}
           aria-current={activeTab === 'discover' ? 'page' : undefined}
+          title="Explorer 63 plantes d’intérieur et garder vos envies"
           onPointerDown={() => prefetchTabChunk('discover')}
           onClick={() => handleSelectTab('discover')}
         >
@@ -1089,19 +1045,21 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'origins' ? 'active' : ''}`}
           aria-current={activeTab === 'origins' ? 'page' : undefined}
+          title="Découvrir la provenance géographique et l’histoire de vos plantes"
           onPointerDown={() => prefetchTabChunk('origins')}
           onClick={() => handleSelectTab('origins')}
         >
           <span className="nav-icon-wrap">
             <Globe2 size={20} aria-hidden="true" />
           </span>
-          <span>Origines</span>
+          <span>Carnet botanique</span>
         </button>
 
         <button
           type="button"
           className={`nav-item ${activeTab === 'pots' ? 'active' : ''}`}
           aria-current={activeTab === 'pots' ? 'page' : undefined}
+          title="Suivre vos rempotages, votre stock de pots et vos achats"
           onPointerDown={() => prefetchTabChunk('pots')}
           onClick={() => handleSelectTab('pots')}
         >
@@ -1114,7 +1072,7 @@ export function App() {
               </span>
             ) : null}
           </span>
-          <span>Pots</span>
+          <span>Atelier</span>
         </button>
       </nav>
 
