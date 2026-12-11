@@ -361,10 +361,6 @@ export const CuttingsTab = memo(function CuttingsTab({
             <h2 id="cuttings-heading" className="cuttings-hero-title">
               Suivi de mes boutures
             </h2>
-            <p className="cuttings-hero-sub">
-              Suivez vos prélèvements jusqu’à l’empotage. Retrouvez tous les
-              guides pratiques dans l’onglet École de Botanique.
-            </p>
           </div>
         </div>
         <button
@@ -516,11 +512,6 @@ export const CuttingsTab = memo(function CuttingsTab({
       ) : (
         <div className="empty-state">
           <h3>Aucune bouture en cours</h3>
-          <p>
-            Cliquez sur « Nouvelle bouture » pour suivre un prélèvement (rappel
-            changement d’eau, étapes racines et passage en 1 tap dans votre
-            herbier).
-          </p>
         </div>
       )}
 

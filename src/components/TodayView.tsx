@@ -18,7 +18,6 @@ import {
   getTodayParis,
 } from '../utils/dates'
 import {
-  getAllClearMessage,
   getHumidIntervalSuggestion,
   summarizeRecentCare,
 } from '../utils/editorial'
@@ -360,20 +359,18 @@ export const TodayView = memo(function TodayView({
               <p className="jungle-hero-title">
                 {allClear
                   ? 'Jungle sereine'
-                  : `${duePlants.length} terreau${duePlants.length > 1 ? 'x' : ''} à sentir`}
+                  : `${duePlants.length} à vérifier`}
               </p>
               <p className="jungle-hero-sub">
                 {allClear
                   ? nextUpcomingDays !== null
-                    ? `Prochain coucou ${nextUpcomingDays === 1 ? 'demain' : `dans ${nextUpcomingDays} j`}${
-                        recentCare.last7DaysCount > 0
-                          ? ` · ${recentCare.last7DaysCount} soin${recentCare.last7DaysCount > 1 ? 's' : ''} sur 7 j`
-                          : ''
-                      }`
-                    : 'Vos plantes respirent tranquillement.'
+                    ? nextUpcomingDays === 1
+                      ? 'Prochain : demain'
+                      : `Prochain : J+${nextUpcomingDays}`
+                    : 'Tout est ok'
                   : recentCare.todayCount > 0
-                    ? `${recentCare.todayCount} geste${recentCare.todayCount > 1 ? 's' : ''} déjà fait${recentCare.todayCount > 1 ? 's' : ''} aujourd’hui · ${calmCount} tranquille${calmCount > 1 ? 's' : ''}`
-                    : 'Touchez le terreau avant d’arroser — 2 minutes suffisent.'}
+                    ? `${recentCare.todayCount} fait${recentCare.todayCount > 1 ? 's' : ''} · ${calmCount} ok`
+                    : 'Touchez le terreau'}
               </p>
             </div>
           </div>
@@ -386,6 +383,8 @@ export const TodayView = memo(function TodayView({
           ) : null}
         </section>
       ) : null}
+
+      <CareRhythmChecklist plants={activePlants} variant="compact" />
 
       {showStarterBanner ? (
         <div className="info-banner" role="note">
@@ -423,12 +422,8 @@ export const TodayView = memo(function TodayView({
             <div className="empty-state-badge" aria-hidden="true">
               <CheckCircle2 size={26} />
             </div>
-            <h3>Tout est vérifié pour aujourd’hui</h3>
-            <p>
-              {activePlants.length === 0
-                ? 'Ajoutez votre première plante dans l’onglet Mon herbier pour démarrer votre herbier.'
-                : getAllClearMessage(today)}
-            </p>
+            <h3>Tout est vérifié</h3>
+            {activePlants.length === 0 ? <p>Ajoutez une plante</p> : null}
             {activePlants.length > 0 && recentCare.todayCount > 0 ? (
               <div className="empty-state-stats">
                 <span className="chip chip-green">
@@ -518,8 +513,6 @@ export const TodayView = memo(function TodayView({
           ) : null}
         </section>
       ) : null}
-
-      <CareRhythmChecklist plants={activePlants} variant="compact" />
     </>
   )
 })

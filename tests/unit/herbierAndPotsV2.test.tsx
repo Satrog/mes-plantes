@@ -75,7 +75,7 @@ function makeRepotting(overrides: Partial<RepottingPlan> = {}): RepottingPlan {
 }
 
 describe('UI-2 — Mon herbier (PlantsView)', () => {
-  it('generates dynamic 1-tap room filter pills with counts, aria-pressed, and accurate filtering', () => {
+  it('places SOS between Herbier and Boutures and renders plants without filter pills', () => {
     const today = getTodayParis()
     const plants = [
       makePlant({
@@ -117,40 +117,26 @@ describe('UI-2 — Mon herbier (PlantsView)', () => {
       />,
     )
 
-    const filterGroup = screen.getByRole('group', { name: 'Filtrer les plantes' })
-    const salonBtn = within(filterGroup).getByRole('button', {
-      name: /Salon\s*2/i,
-    })
-    const bureauBtn = within(filterGroup).getByRole('button', {
-      name: /Bureau\s*1/i,
-    })
+    const tabs = within(
+      screen.getByRole('tablist', { name: /Mode d’affichage/i }),
+    ).getAllByRole('tab')
+    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
+      'Herbier (4)',
+      'SOS',
+      'Boutures',
+      'Atelier',
+      'Placement & Lumière',
+      'École de Botanique',
+    ])
 
-    expect(salonBtn).toHaveAttribute('aria-pressed', 'false')
-    expect(bureauBtn).toHaveAttribute('aria-pressed', 'false')
-    // Unplaced plants must not create a bogus room pill
-    expect(
-      within(filterGroup).queryByRole('button', { name: /À placer|Emplacement/i }),
-    ).toBeNull()
+    // Filter pills are removed
+    expect(screen.queryByRole('group', { name: 'Filtrer les plantes' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Toutes \(/i })).toBeNull()
 
-    // Tap Salon -> shows only the 2 salon plants
-    fireEvent.click(salonBtn)
-    expect(salonBtn).toHaveAttribute('aria-pressed', 'true')
+    // All active plants are rendered directly
     expect(screen.getByRole('button', { name: /Monstera/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Pothos doré/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Plante ZZ/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Calathea/i })).toBeNull()
-
-    // Tap Bureau -> switches directly to Bureau
-    fireEvent.click(bureauBtn)
-    expect(bureauBtn).toHaveAttribute('aria-pressed', 'true')
-    expect(salonBtn).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: /Plante ZZ/i })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Monstera/i })).toBeNull()
-
-    // Tap active room pill again -> toggles back to Toutes
-    fireEvent.click(bureauBtn)
-    expect(bureauBtn).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('button', { name: /Monstera/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Calathea/i })).toBeInTheDocument()
   })
 

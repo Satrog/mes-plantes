@@ -2,10 +2,13 @@ import {
   BookOpen,
   Bug,
   Droplets,
+  FlaskConical,
   GraduationCap,
+  Layers,
   Scissors,
   ShieldAlert,
   Sparkles,
+  Sun,
   Thermometer,
 } from 'lucide-react'
 import { memo, useState } from 'react'
@@ -23,7 +26,13 @@ import {
 import type { ArtworkKey } from '../types/models'
 import { AMBIENT_TEMP_OPTIONS } from '../utils/seasonalWatering'
 
-export type BotanySchoolTopic = 'boutures' | 'maladies' | 'arrosage'
+export type BotanySchoolTopic =
+  | 'boutures'
+  | 'maladies'
+  | 'arrosage'
+  | 'lumiere'
+  | 'rempotage'
+  | 'engrais'
 
 const TOPICS: {
   key: BotanySchoolTopic
@@ -48,6 +57,24 @@ const TOPICS: {
     label: 'Arrosage & climat',
     titleSuffix: 'Arrosage & climat (Paris)',
     tooltip: 'Adapter l’arrosage aux saisons, radiateurs, canicules et eau calcaire à Paris',
+  },
+  {
+    key: 'lumiere',
+    label: 'Lumière & fenêtres',
+    titleSuffix: 'Lumière & fenêtres',
+    tooltip: 'Orientations (Nord/Est/Sud/Ouest), distance à la vitre et lampes LED',
+  },
+  {
+    key: 'rempotage',
+    label: 'Substrat & rempotage',
+    titleSuffix: 'Substrat & rempotage',
+    tooltip: 'Recettes de mélanges drainants, terre cuite vs plastique et bon moment',
+  },
+  {
+    key: 'engrais',
+    label: 'Engrais & croissance',
+    titleSuffix: 'Engrais & croissance',
+    tooltip: 'Comprendre NPK, fréquence printemps–été et dosage sans brûler les racines',
   },
 ]
 
@@ -112,8 +139,14 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
                   <Scissors size={13} aria-hidden="true" />
                 ) : t.key === 'maladies' ? (
                   <Bug size={13} aria-hidden="true" />
-                ) : (
+                ) : t.key === 'arrosage' ? (
                   <Droplets size={13} aria-hidden="true" />
+                ) : t.key === 'lumiere' ? (
+                  <Sun size={13} aria-hidden="true" />
+                ) : t.key === 'rempotage' ? (
+                  <Layers size={13} aria-hidden="true" />
+                ) : (
+                  <FlaskConical size={13} aria-hidden="true" />
                 )}
                 {t.label}
               </button>
@@ -289,7 +322,7 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
             ))}
           </div>
         </section>
-      ) : (
+      ) : topic === 'arrosage' ? (
         <div className="botany-school-stack">
           <section
             className="card cutting-conditions-card"
@@ -364,6 +397,255 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
                 Calathea, Maranta, Fougères, Dracaena et Orchidées préfèrent une
                 eau filtrée (carafe), de pluie ou reposée 24 h à température
                 ambiante.
+              </li>
+            </ul>
+          </section>
+        </div>
+      ) : topic === 'lumiere' ? (
+        <div className="botany-school-stack">
+          <section
+            className="card cutting-conditions-card"
+            aria-labelledby="school-light-orientations-heading"
+          >
+            <h3
+              id="school-light-orientations-heading"
+              className="cutting-guide-title"
+            >
+              <Sun size={16} aria-hidden="true" /> Lire les 4 orientations de
+              fenêtre
+            </h3>
+            <div className="cutting-conditions-grid">
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">Plein Sud</div>
+                <div className="cutting-condition-val">Soleil direct fort</div>
+                <p className="cutting-condition-detail">
+                  Idéal pour cactus, succulentes, Strelitzia et Ficus. Reculez
+                  les tropicales de 1,5 à 2 m ou filtrez avec un voilage en été.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">Est (matin)</div>
+                <div className="cutting-condition-val">Soleil doux idéal</div>
+                <p className="cutting-condition-detail">
+                  La meilleure exposition polyvalente : soleil doux non brûlant
+                  le matin, parfait pour Monstera, Pilea, Oxalis et Pothos.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">Ouest (après-midi)</div>
+                <div className="cutting-condition-val">Chaud en été</div>
+                <p className="cutting-condition-detail">
+                  Lumière généreuse mais rayons rasants chauds de 15 h à 18 h en
+                  juillet–août : protégez Calathea, Maranta et fougères.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">Nord / Cour</div>
+                <div className="cutting-condition-val">Lumière douce</div>
+                <p className="cutting-condition-detail">
+                  Placez les plantes à moins d’1 m de la vitre : ZZ, Sansevière,
+                  Pothos vert, Aspidistra et Fougère nid d’oiseau s’y adaptent.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            className="card cutting-forgotten-card"
+            aria-labelledby="school-light-rules-heading"
+          >
+            <h3 id="school-light-rules-heading" className="cutting-guide-title">
+              <Sparkles size={16} aria-hidden="true" /> Règles clés &amp; lampes
+              de croissance LED
+            </h3>
+            <ul className="cutting-forgotten-list">
+              <li>
+                <strong>Règle de la distance :</strong> reculer une plante d’1 m
+                de la fenêtre divise déjà la lumière reçue par 2 à 4.
+              </li>
+              <li>
+                <strong>Manque de lumière :</strong> tiges qui s’allongent
+                (étiolement), nouvelles feuilles plus petites, perte des
+                panachures blanches ou jaunes.
+              </li>
+              <li>
+                <strong>Lampe LED horticole :</strong> placez l’ampoule spectre
+                complet (4 000–6 500 K) à 20–40 cm du feuillage pendant 8 à 12 h
+                par jour sur programmateur.
+              </li>
+              <li>
+                <strong>Tourner le pot :</strong> un quart de tour tous les 15
+                jours garde un port droit et équilibré.
+              </li>
+            </ul>
+          </section>
+        </div>
+      ) : topic === 'rempotage' ? (
+        <div className="botany-school-stack">
+          <section
+            className="card cutting-conditions-card"
+            aria-labelledby="school-soil-recipes-heading"
+          >
+            <h3
+              id="school-soil-recipes-heading"
+              className="cutting-guide-title"
+            >
+              <Layers size={16} aria-hidden="true" /> 4 recettes de substrats
+              maison
+            </h3>
+            <div className="cutting-conditions-grid">
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">
+                  Tropicales aérées (Aracées)
+                </div>
+                <div className="cutting-condition-val">
+                  Monstera, Philodendron, Pothos, Alocasia
+                </div>
+                <p className="cutting-condition-detail">
+                  60 % terreau plantes vertes + 20 % perlite + 20 % écorces de
+                  pin fines. Les racines respirent et ne pourrissent pas.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">
+                  Arides &amp; succulentes
+                </div>
+                <div className="cutting-condition-val">
+                  Cactus, Sansevière, ZZ, Crassula, Aloès
+                </div>
+                <p className="cutting-condition-detail">
+                  50 % terreau léger + 50 % minéral (pouzzolane, perlite ou
+                  sable grossier). Séchage rapide garanti.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">
+                  Humidité constante
+                </div>
+                <div className="cutting-condition-val">
+                  Fougères, Calathea, Maranta, Asparagus
+                </div>
+                <p className="cutting-condition-detail">
+                  70 % terreau riche en humus + 20 % fibre de coco + 10 %
+                  perlite pour retenir la fraîcheur sans asphyxier.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">Épiphytes</div>
+                <div className="cutting-condition-val">Orchidées Phalaenopsis</div>
+                <p className="cutting-condition-detail">
+                  100 % écorces de pin calibrées (éventuellement un peu de
+                  sphaigne) dans un pot transparent percé.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            className="card cutting-forgotten-card"
+            aria-labelledby="school-repot-rules-heading"
+          >
+            <h3 id="school-repot-rules-heading" className="cutting-guide-title">
+              <BookOpen size={16} aria-hidden="true" /> Quand et comment bien
+              rempoter
+            </h3>
+            <ul className="cutting-forgotten-list">
+              <li>
+                <strong>Le bon moment :</strong> de mars à septembre, quand les
+                racines sortent par les trous de drainage ou que le terreau
+                sèche en 2 jours.
+              </li>
+              <li>
+                <strong>Règle du +2 à +4 cm :</strong> ne choisissez jamais un
+                pot trop grand, l’excès de terreau sans racines reste détrempé.
+              </li>
+              <li>
+                <strong>Terre cuite vs plastique :</strong> la terre cuite
+                respire et sèche plus vite (idéale cactus, ZZ, Sansevière) ; le
+                plastique garde mieux l’humidité (idéal fougères, Calathea).
+              </li>
+              <li>
+                <strong>Trou de drainage obligatoire :</strong> toujours un pot
+                de culture percé, glissé dans un cache-pot qu’on vide 15 min
+                après l’arrosage.
+              </li>
+            </ul>
+          </section>
+        </div>
+      ) : (
+        <div className="botany-school-stack">
+          <section
+            className="card cutting-conditions-card"
+            aria-labelledby="school-npk-heading"
+          >
+            <h3 id="school-npk-heading" className="cutting-guide-title">
+              <FlaskConical size={16} aria-hidden="true" /> Comprendre les 3
+              lettres NPK
+            </h3>
+            <div className="cutting-conditions-grid">
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">N — Azote</div>
+                <div className="cutting-condition-val">Feuillage &amp; tiges</div>
+                <p className="cutting-condition-detail">
+                  Favorise des feuilles vertes et vigoureuses. Prioritaire pour
+                  toutes vos plantes vertes (Monstera, Pothos, Ficus, Pilea).
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">P — Phosphore</div>
+                <div className="cutting-condition-val">Racines &amp; boutons</div>
+                <p className="cutting-condition-detail">
+                  Soutient l’enracinement après rempotage et l’apparition des
+                  fleurs (Anthurium, Orchidée, Kalanchoé).
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">K — Potassium</div>
+                <div className="cutting-condition-val">Résistance globale</div>
+                <p className="cutting-condition-detail">
+                  Renforce les tiges, la floraison et la tolérance aux variations
+                  de température en appartement.
+                </p>
+              </div>
+              <div className="cutting-condition-box">
+                <div className="cutting-condition-title">Calendrier</div>
+                <div className="cutting-condition-val">Mars → Septembre</div>
+                <p className="cutting-condition-detail">
+                  1 fois toutes les 2 à 4 semaines en saison active. Pause totale
+                  d’octobre à février quand la lumière baisse.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section
+            className="card cutting-forgotten-card"
+            aria-labelledby="school-fertilizer-rules-heading"
+          >
+            <h3
+              id="school-fertilizer-rules-heading"
+              className="cutting-guide-title"
+            >
+              <Sparkles size={16} aria-hidden="true" /> 4 règles d’or pour ne
+              jamais brûler les racines
+            </h3>
+            <ul className="cutting-forgotten-list">
+              <li>
+                <strong>Jamais sur terreau sec :</strong> arrosez légèrement à
+                l’eau claire avant, puis apportez l’engrais dilué.
+              </li>
+              <li>
+                <strong>Mieux vaut demi-dose :</strong> divisez par 2 la dose du
+                flacon pour les espèces sensibles (Calathea, Maranta, Fougères,
+                Orchidées).
+              </li>
+              <li>
+                <strong>Pas d’engrais après rempotage :</strong> attendez 6 à 8
+                semaines, le terreau neuf contient déjà des nutriments.
+              </li>
+              <li>
+                <strong>Plante malade = pause engrais :</strong> ne fertilisez
+                jamais une plante stressée ou infestée, attendez sa reprise.
               </li>
             </ul>
           </section>

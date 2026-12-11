@@ -152,9 +152,7 @@ test.describe('Audit complet iPhone 12 (390×844)', () => {
     await nav.getByRole('button', { name: /Carnet botanique/i }).click()
     await check('4. Carnet botanique (Atlas)')
 
-    await page
-      .getByRole('button', { name: 'Synchro, sauvegarde et aide iPhone' })
-      .click()
+    await page.getByRole('button', { name: 'Paramètres' }).click()
     await check('5. SettingsModal')
   })
 })

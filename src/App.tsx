@@ -4,10 +4,8 @@ import {
   CloudOff,
   Globe2,
   Leaf,
-  Moon,
   SlidersHorizontal,
   Sparkles,
-  Sun,
   WifiOff,
   X,
 } from 'lucide-react'
@@ -117,7 +115,7 @@ export function App() {
     origins: false,
   })
   const [plantsViewMode, setPlantsViewMode] = useState<PlantsSubView>('cards')
-  const { theme, setTheme, toggleTheme } = useTheme()
+  const { theme, setTheme } = useTheme()
   const scrollByTabRef = useRef<Partial<Record<ActiveTab, number>>>({})
 
   const handleSelectTab = useCallback(
@@ -745,33 +743,12 @@ export function App() {
               )}
               <button
                 type="button"
-                className="icon-btn theme-toggle-btn"
-                onClick={toggleTheme}
-                aria-label={
-                  theme === 'dark'
-                    ? 'Passer en mode clair'
-                    : 'Passer en mode sombre'
-                }
-                title={
-                  theme === 'dark'
-                    ? 'Passer en mode clair'
-                    : 'Passer en mode sombre'
-                }
-              >
-                {theme === 'dark' ? (
-                  <Sun size={18} aria-hidden="true" />
-                ) : (
-                  <Moon size={18} aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
                 className="icon-btn"
                 onMouseEnter={() => void loadSettingsModal().catch(() => {})}
                 onFocus={() => void loadSettingsModal().catch(() => {})}
                 onClick={() => setShowSettings(true)}
-                aria-label="Synchro, sauvegarde et aide iPhone"
-                title="Ouvrir les réglages : synchronisation Google, sauvegarde JSON et aide iPhone"
+                aria-label="Paramètres"
+                title="Ouvrir les paramètres : thème et synchronisation cloud"
               >
                 <SlidersHorizontal size={19} aria-hidden="true" />
               </button>

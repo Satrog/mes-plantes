@@ -495,10 +495,7 @@ export const PotsView = memo(function PotsView({
       {subTab === 'repottings' ? (
         <>
           <h2 className="sr-only">Planification des rempotages</h2>
-          <div className="toolbar-row">
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              Préparez vos rempotages et mettez à jour les pots en un geste.
-            </span>
+          <div className="toolbar-row" style={{ justifyContent: 'flex-end' }}>
             <button
               type="button"
               className="btn btn-primary btn-sm"
@@ -515,20 +512,12 @@ export const PotsView = memo(function PotsView({
           {repottings.length === 0 ? (
             <div className="empty-state">
               <h3>Aucun rempotage prévu</h3>
-              <p>
-                Ajoutez un rempotage pour noter le diamètre cible, les pots
-                nécessaires et la date envisagée.
-              </p>
             </div>
           ) : (
             <div className="pots-sections-stack">
               {activeRepottingsCount === 0 ? (
                 <div className="empty-state" style={{ padding: 16 }}>
                   <h3>Aucun rempotage en cours</h3>
-                  <p>
-                    Tous vos rempotages prévus sont terminés. Ajoutez-en un
-                    nouveau pour la prochaine saison.
-                  </p>
                 </div>
               ) : null}
 
@@ -637,7 +626,7 @@ export const PotsView = memo(function PotsView({
             </div>
             {availableItems.length === 0 ? (
               <div className="empty-state" style={{ padding: 14 }}>
-                <p>Aucun article disponible enregistré dans cette catégorie.</p>
+                <p>Aucun article disponible</p>
               </div>
             ) : (
               <div className="cards-grid">
@@ -674,10 +663,7 @@ export const PotsView = memo(function PotsView({
       {subTab === 'shopping' ? (
         <>
           <h2 className="sr-only">Liste d’achats</h2>
-          <div className="toolbar-row">
-            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-              Regroupée par type et diamètre.
-            </span>
+          <div className="toolbar-row" style={{ justifyContent: 'flex-end' }}>
             <div style={{ display: 'flex', gap: 6 }}>
               <button
                 type="button"
@@ -712,10 +698,6 @@ export const PotsView = memo(function PotsView({
                 aria-hidden="true"
               />
               <h3>Liste d’achats vide</h3>
-              <p>
-                Panier léger — tout le nécessaire est déjà là. Ajoutez un pot ou
-                une soucoupe « À acheter » pour préparer vos prochaines courses.
-              </p>
             </div>
           ) : (
             <div className="cards-grid">

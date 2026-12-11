@@ -102,8 +102,6 @@ interface PlantsViewProps {
   onCompleteRepotting?: PotsViewProps['onCompleteRepotting']
 }
 
-type FilterKey = 'active' | 'archived' | `room:${string}`
-
 export const PlantsView = memo(function PlantsView({
   plants,
   today: todayProp,
@@ -142,7 +140,6 @@ export const PlantsView = memo(function PlantsView({
   const [layoutMode, setLayoutMode] = useState<'grid' | 'rooms' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearchQuery = useDeferredValue(searchQuery)
-  const [activeFilter, setActiveFilter] = useState<FilterKey>('active')
   const [roomsOpen, setRoomsOpen] = useState(false)
   const [roomSpots, setRoomSpots] = useState(() => readRoomSpots())
   const [activeCuttingsCount, setActiveCuttingsCount] = useState(
@@ -174,56 +171,12 @@ export const PlantsView = memo(function PlantsView({
         .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     [plants],
   )
-  const archivedPlants = useMemo(
-    () =>
-      plants
-        .filter((p) => p.archived)
-        .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
-    [plants],
-  )
-
-  const roomFilters = useMemo(() => {
-    const map = new Map<string, { normalized: string; label: string; count: number }>()
-    for (const plant of activePlants) {
-      const trimmed = plant.location.trim()
-      if (!trimmed) continue
-      const normalized = trimmed.toLowerCase()
-      const existing = map.get(normalized)
-      if (existing) {
-        existing.count += 1
-      } else {
-        map.set(normalized, { normalized, label: trimmed, count: 1 })
-      }
-    }
-    return Array.from(map.values()).sort((a, b) =>
-      a.label.localeCompare(b.label, 'fr'),
-    )
-  }, [activePlants])
-
-  const effectiveFilter: FilterKey = useMemo(() => {
-    if (activeFilter === 'archived' && archivedPlants.length === 0) {
-      return 'active'
-    }
-    if (activeFilter.startsWith('room:')) {
-      const targetRoom = activeFilter.slice(5)
-      if (!roomFilters.some((r) => r.normalized === targetRoom)) {
-        return 'active'
-      }
-    }
-    return activeFilter
-  }, [activeFilter, archivedPlants.length, roomFilters])
 
   const displayedPlants = useMemo(() => {
-    const base = effectiveFilter === 'archived' ? archivedPlants : activePlants
     const q = deferredSearchQuery.trim().toLowerCase()
+    if (!q) return activePlants
 
-    return base.filter((plant) => {
-      if (effectiveFilter.startsWith('room:')) {
-        const targetRoom = effectiveFilter.slice(5)
-        if (plant.location.trim().toLowerCase() !== targetRoom) return false
-      }
-
-      if (!q) return true
+    return activePlants.filter((plant) => {
       const guide = getCareGuideForPlant(plant)
       const haystack = [
         plant.name,
@@ -238,7 +191,7 @@ export const PlantsView = memo(function PlantsView({
         .toLowerCase()
       return haystack.includes(q)
     })
-  }, [effectiveFilter, activePlants, archivedPlants, deferredSearchQuery])
+  }, [activePlants, deferredSearchQuery])
 
   const groupedByLocation = useMemo(() => {
     const map = new Map<string, Plant[]>()
@@ -298,6 +251,18 @@ export const PlantsView = memo(function PlantsView({
         <button
           type="button"
           role="tab"
+          aria-selected={viewMode === 'sos'}
+          className={`segmented-btn ${viewMode === 'sos' ? 'active' : ''}`}
+          title="Diagnostiquer un symptôme sur une plante en difficulté"
+          onMouseEnter={() => void loadCareAccordions().catch(() => {})}
+          onFocus={() => void loadCareAccordions().catch(() => {})}
+          onClick={() => setViewMode('sos')}
+        >
+          SOS
+        </button>
+        <button
+          type="button"
+          role="tab"
           aria-selected={viewMode === 'cuttings'}
           className={`segmented-btn ${viewMode === 'cuttings' ? 'active' : ''}`}
           title="Suivre vos boutures en cours jusqu’à l’empotage"
@@ -324,18 +289,6 @@ export const PlantsView = memo(function PlantsView({
         <button
           type="button"
           role="tab"
-          aria-selected={viewMode === 'sos'}
-          className={`segmented-btn ${viewMode === 'sos' ? 'active' : ''}`}
-          title="Diagnostiquer un symptôme sur une plante en difficulté"
-          onMouseEnter={() => void loadCareAccordions().catch(() => {})}
-          onFocus={() => void loadCareAccordions().catch(() => {})}
-          onClick={() => setViewMode('sos')}
-        >
-          SOS
-        </button>
-        <button
-          type="button"
-          role="tab"
           aria-selected={viewMode === 'light'}
           className={`segmented-btn ${viewMode === 'light' ? 'active' : ''}`}
           title="Tester l’exposition de vos pièces et placer chaque plante à la bonne lumière"
@@ -350,7 +303,7 @@ export const PlantsView = memo(function PlantsView({
           role="tab"
           aria-selected={viewMode === 'school'}
           className={`segmented-btn ${viewMode === 'school' ? 'active' : ''}`}
-          title="Tous les guides pédagogiques : boutures, maladies & nuisibles, arrosage & climat Paris"
+          title="Tous les guides pédagogiques : boutures, maladies, arrosage, lumière, rempotage et engrais"
           onPointerDown={() => void loadBotanySchoolTab().catch(() => {})}
           onMouseEnter={() => void loadBotanySchoolTab().catch(() => {})}
           onFocus={() => void loadBotanySchoolTab().catch(() => {})}
@@ -364,7 +317,7 @@ export const PlantsView = memo(function PlantsView({
         <>
           <h2 className="sr-only">Fiches des plantes</h2>
 
-          {/* Compact unified herbarium toolbar: search + density toggle + Add + 1-tap room/tag filters */}
+          {/* Compact unified herbarium toolbar: search + density toggle + Add + rooms/copy actions */}
           <div className="herbier-controls">
             <div className="search-pill-wrap herbier-search">
               <Search
@@ -445,53 +398,8 @@ export const PlantsView = memo(function PlantsView({
             <div
               className="filter-row herbier-filters"
               role="group"
-              aria-label="Filtrer les plantes"
+              aria-label="Actions herbier"
             >
-              <button
-                type="button"
-                className={`filter-pill ${effectiveFilter === 'active' ? 'active' : ''}`}
-                aria-pressed={effectiveFilter === 'active'}
-                title="Afficher toutes les plantes actives de votre herbier"
-                onClick={() => setActiveFilter('active')}
-              >
-                Toutes ({activePlants.length})
-              </button>
-
-              {roomFilters.map((room) => {
-                const roomKey: FilterKey = `room:${room.normalized}`
-                const isSelected = effectiveFilter === roomKey
-                return (
-                  <button
-                    key={roomKey}
-                    type="button"
-                    className={`filter-pill filter-pill-room ${isSelected ? 'active' : ''}`}
-                    aria-pressed={isSelected}
-                    title={`Afficher uniquement les plantes dans ${room.label}`}
-                    onClick={() =>
-                      setActiveFilter((prev) =>
-                        prev === roomKey ? 'active' : roomKey,
-                      )
-                    }
-                  >
-                    <MapPin size={13} aria-hidden="true" />
-                    <span>{room.label}</span>
-                    <span className="filter-pill-count">{room.count}</span>
-                  </button>
-                )
-              })}
-
-              {archivedPlants.length > 0 ? (
-                <button
-                  type="button"
-                  className={`filter-pill ${effectiveFilter === 'archived' ? 'active' : ''}`}
-                  aria-pressed={effectiveFilter === 'archived'}
-                  title="Afficher les plantes archivées"
-                  onClick={() => setActiveFilter('archived')}
-                >
-                  Archivées ({archivedPlants.length})
-                </button>
-              ) : null}
-
               <button
                 type="button"
                 className="filter-pill filter-pill-room"
@@ -532,11 +440,6 @@ export const PlantsView = memo(function PlantsView({
           {displayedPlants.length === 0 ? (
             <div className="empty-state">
               <h3>Aucune plante trouvée</h3>
-              <p>
-                {searchQuery || effectiveFilter !== 'active'
-                  ? 'Essayez un autre filtre ou effacez la recherche.'
-                  : 'Ajoutez une plante pour suivre ses vérifications et son pot.'}
-              </p>
             </div>
           ) : layoutMode === 'grid' ? (
             /* Airy 2→4 column botanical gallery with 3 scannable watering states */

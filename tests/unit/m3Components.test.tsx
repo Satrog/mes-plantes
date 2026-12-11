@@ -258,12 +258,9 @@ describe('PlantsView', () => {
     // Heading hierarchy: h2 exists
     expect(container.querySelector('h2')).not.toBeNull()
 
-    // aria-pressed on filter pills & density toggle
-    const allFilter = screen.getByRole('button', { name: /Toutes \(1\)/i })
-    expect(allFilter).toHaveAttribute('aria-pressed', 'true')
-    const filterGroup = screen.getByRole('group', { name: /Filtrer les plantes/i })
-    const roomFilter = within(filterGroup).getByRole('button', { name: /Salon/i })
-    expect(roomFilter).toHaveAttribute('aria-pressed', 'false')
+    // Filter pills are removed; density toggle keeps aria-pressed
+    expect(screen.queryByRole('group', { name: /Filtrer les plantes/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Toutes \(/i })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Débutant' })).toBeNull()
 
     const herbiBtn = screen.getByRole('button', {
@@ -577,17 +574,20 @@ describe('Modals validation bounds & 2-step delete confirmation', () => {
 })
 
 describe('SettingsModal', () => {
-  it('displays À propos commit info, resolves cloud conflicts, and triggers JSON import via native button', () => {
+  it('displays À propos commit info, resolves cloud conflicts, and hides removed local backup and iPhone install sections', () => {
     const onResolve = vi.fn().mockResolvedValue(undefined)
+    const onSetTheme = vi.fn()
     const mockUser = {
       uid: 'user-1',
       email: 'jardinier@example.com',
       displayName: 'Jardinier',
     } as unknown as User
 
-    const { container } = render(
+    render(
       <SettingsModal
         open
+        theme="dark"
+        onSetTheme={onSetTheme}
         isOffline={false}
         cloudUser={mockUser}
         syncState="syncing"
@@ -600,24 +600,19 @@ describe('SettingsModal', () => {
           cloudPlantNames: ['Ficus', 'Aloe'],
         }}
         resolvingConflict={false}
-        counts={{
-          plants: 2,
-          events: 1,
-          photos: 0,
-          potItems: 1,
-          repottings: 0,
-        }}
         onClose={vi.fn()}
         onSyncNow={vi.fn().mockResolvedValue(undefined)}
         onResolveCloudConflict={onResolve}
-        onExport={vi.fn().mockResolvedValue(undefined)}
-        onConfirmImport={vi.fn().mockResolvedValue(undefined)}
       />,
     )
 
     // À propos section present
     expect(screen.getByText('À propos')).toBeInTheDocument()
     expect(screen.getByText(/Mes plantes — Herbier personnel/i)).toBeInTheDocument()
+
+    // Theme switch works inside Settings
+    fireEvent.click(screen.getByRole('button', { name: /Herbier clair/i }))
+    expect(onSetTheme).toHaveBeenCalledWith('light')
 
     // Conflict status & 3 resolution buttons
     expect(screen.getByText('Conflit à résoudre')).toBeInTheDocument()
@@ -634,17 +629,8 @@ describe('SettingsModal', () => {
     )
     expect(onResolve).toHaveBeenCalledWith('use_local')
 
-    // Native button triggers hidden file input
-    const importBtn = screen.getByRole('button', {
-      name: /Importer une sauvegarde \(\.json\)/i,
-    })
-    expect(importBtn.tagName).toBe('BUTTON')
-    const fileInput = container.querySelector(
-      'input[type="file"]',
-    ) as HTMLInputElement
-    expect(fileInput).not.toBeNull()
-    const clickSpy = vi.spyOn(fileInput, 'click')
-    fireEvent.click(importBtn)
-    expect(clickSpy).toHaveBeenCalledTimes(1)
+    // Removed sections are not rendered
+    expect(screen.queryByText(/Stockage local & sauvegarde/i)).toBeNull()
+    expect(screen.queryByText(/Installer « Mes plantes » sur iPhone/i)).toBeNull()
   })
 })

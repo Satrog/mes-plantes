@@ -2,18 +2,13 @@ import type { User } from 'firebase/auth'
 import {
   Cloud,
   CloudOff,
-  Download,
   Info,
   LogOut,
   Moon,
   RefreshCw,
-  Smartphone,
   Sun,
-  Upload,
-  Wifi,
-  WifiOff,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   formatFirebaseAuthError,
   signInWithEmail,
@@ -26,10 +21,7 @@ import {
   type SyncState,
 } from '../firebase/cloudSync'
 import type { ThemeMode } from '../hooks/useTheme'
-import {
-  parseAndValidateBackup,
-  type ValidatedBackup,
-} from '../utils/backup'
+import type { ValidatedBackup } from '../utils/backup'
 import { formatCommitShortDateTime } from '../utils/dates'
 import { BottomSheet } from './BottomSheet'
 
@@ -44,7 +36,7 @@ interface SettingsModalProps {
   cloudInitStatus?: CloudInitStatus | null
   conflictSummary?: CloudConflictSummary | null
   resolvingConflict?: boolean
-  counts: {
+  counts?: {
     plants: number
     events: number
     photos: number
@@ -54,8 +46,8 @@ interface SettingsModalProps {
   onClose: () => void
   onSyncNow: () => Promise<void>
   onResolveCloudConflict?: (strategy: CloudConflictStrategy) => Promise<void>
-  onExport: () => Promise<void>
-  onConfirmImport: (backup: ValidatedBackup) => Promise<void>
+  onExport?: () => Promise<void>
+  onConfirmImport?: (backup: ValidatedBackup) => Promise<void>
 }
 
 export function SettingsModal({
@@ -69,21 +61,10 @@ export function SettingsModal({
   cloudInitStatus = null,
   conflictSummary = null,
   resolvingConflict = false,
-  counts,
   onClose,
   onSyncNow,
   onResolveCloudConflict,
-  onExport,
-  onConfirmImport,
 }: SettingsModalProps) {
-  const fileInputRef = useRef<HTMLInputElement | null>(null)
-  const [exporting, setExporting] = useState(false)
-  const [importing, setImporting] = useState(false)
-  const [importError, setImportError] = useState<string | null>(null)
-  const [pendingBackup, setPendingBackup] = useState<ValidatedBackup | null>(
-    null,
-  )
-
   // Cloud auth UI state
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
@@ -149,56 +130,6 @@ export function SettingsModal({
     }
   }
 
-  const handleExportClick = async () => {
-    setExporting(true)
-    try {
-      await onExport()
-    } finally {
-      setExporting(false)
-    }
-  }
-
-  const handleFileSelected = async (file: File | undefined) => {
-    if (!file) return
-    setImportError(null)
-    setPendingBackup(null)
-    try {
-      if (file.size > 15 * 1024 * 1024) {
-        throw new Error(
-          'Ce fichier dépasse 15 Mo et ne peut pas être importé sur cet appareil.',
-        )
-      }
-      const text = await file.text()
-      const validated = parseAndValidateBackup(text)
-      setPendingBackup(validated)
-    } catch (err) {
-      setImportError(
-        err instanceof Error
-          ? err.message
-          : 'Impossible de valider ce fichier de sauvegarde.',
-      )
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = ''
-    }
-  }
-
-  const handleConfirmRestore = async () => {
-    if (!pendingBackup) return
-    setImporting(true)
-    setImportError(null)
-    try {
-      await onConfirmImport(pendingBackup)
-      setPendingBackup(null)
-      onClose()
-    } catch (err) {
-      setImportError(
-        err instanceof Error ? err.message : 'Erreur lors de la restauration.',
-      )
-    } finally {
-      setImporting(false)
-    }
-  }
-
   const isConflict = cloudInitStatus === 'conflict'
   const syncChipLabel = !cloudUser
     ? 'Local uniquement'
@@ -223,10 +154,8 @@ export function SettingsModal({
   return (
     <BottomSheet
       open={open}
-      title="Synchro, sauvegarde & iPhone"
+      title="Paramètres"
       onClose={() => {
-        setPendingBackup(null)
-        setImportError(null)
         setAuthError(null)
         onClose()
       }}
@@ -491,152 +420,6 @@ export function SettingsModal({
             </form>
           </div>
         )}
-      </div>
-
-      {/* Local Backup & Restore Card */}
-      <div className="card">
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            marginBottom: 8,
-          }}
-        >
-          <strong style={{ fontSize: 15 }}>Stockage local & sauvegarde</strong>
-          <span className={`chip ${isOffline ? 'chip-due' : 'chip-green'}`}>
-            {isOffline ? (
-              <WifiOff size={12} aria-hidden="true" />
-            ) : (
-              <Wifi size={12} aria-hidden="true" />
-            )}
-            {isOffline ? 'Hors ligne' : 'Prêt hors ligne'}
-          </span>
-        </div>
-        <p
-          style={{
-            margin: '0 0 12px',
-            fontSize: 13.5,
-            color: 'var(--text-secondary)',
-          }}
-        >
-          Copie locale hors ligne sur cet appareil ({counts.plants} plante
-          {counts.plants > 1 ? 's' : ''}, {counts.events} événement
-          {counts.events > 1 ? 's' : ''}, {counts.photos} photo
-          {counts.photos > 1 ? 's' : ''}, {counts.potItems} article
-          {counts.potItems > 1 ? 's' : ''}, {counts.repottings} rempotage
-          {counts.repottings > 1 ? 's' : ''}).
-        </p>
-
-        <div className="form-stack" style={{ gap: 10 }}>
-          <button
-            type="button"
-            className="btn btn-secondary btn-block"
-            disabled={exporting}
-            onClick={() => void handleExportClick()}
-          >
-            <Download size={16} aria-hidden="true" />
-            {exporting
-              ? 'Préparation de la sauvegarde…'
-              : 'Exporter toutes les données (.json)'}
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden="true"
-            onChange={(e) => void handleFileSelected(e.target.files?.[0])}
-          />
-          <button
-            type="button"
-            className="btn btn-secondary btn-block"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Upload size={16} aria-hidden="true" />
-            Importer une sauvegarde (.json)
-          </button>
-        </div>
-
-        {importError ? (
-          <div className="alert-error" style={{ marginTop: 12 }}>
-            {importError}
-          </div>
-        ) : null}
-
-        {pendingBackup ? (
-          <div className="alert-warning" style={{ marginTop: 12 }}>
-            <strong>Confirmer la restauration ?</strong>
-            <p style={{ margin: '6px 0 8px' }}>
-              La sauvegarde est valide et contient :{' '}
-              <strong>{pendingBackup.plants.length}</strong> plantes,{' '}
-              <strong>{pendingBackup.events.length}</strong> événements,{' '}
-              <strong>{pendingBackup.photos.length}</strong> photos,{' '}
-              <strong>{pendingBackup.potItems.length}</strong> articles et{' '}
-              <strong>{pendingBackup.repottings.length}</strong> rempotages.
-              <br />
-              <strong>Attention :</strong> cette action remplacera toutes les
-              données actuellement enregistrées
-              {cloudUser ? ' (sur cet appareil et dans le cloud)' : ''}.
-            </p>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setPendingBackup(null)}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                style={{ flex: 1 }}
-                disabled={importing}
-                onClick={() => void handleConfirmRestore()}
-              >
-                {importing ? 'Restauration…' : 'Remplacer et restaurer'}
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {/* iPhone Safari Install Guide */}
-      <div className="card">
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            marginBottom: 8,
-          }}
-        >
-          <Smartphone size={18} color="var(--green)" aria-hidden="true" />
-          <strong style={{ fontSize: 15 }}>
-            Installer « Mes plantes » sur iPhone
-          </strong>
-        </div>
-        <ol className="guide-steps">
-          <li>
-            Ouvrez l’adresse HTTPS de l’application dans <strong>Safari</strong>{' '}
-            sur votre iPhone.
-          </li>
-          <li>
-            Touchez le bouton <strong>Partager</strong> (carré avec une flèche
-            vers le haut en bas de l’écran).
-          </li>
-          <li>
-            Faites défiler puis touchez{' '}
-            <strong>Sur l’écran d’accueil</strong>.
-          </li>
-          <li>
-            Validez avec <strong>Ajouter</strong>. L’app s’ouvrira en plein
-            écran et fonctionnera hors ligne après le premier chargement.
-          </li>
-        </ol>
       </div>
 
       {/* About / Build Metadata */}

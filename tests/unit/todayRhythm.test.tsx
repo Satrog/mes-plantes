@@ -86,7 +86,7 @@ describe('TodayView — Pulse, rythmes 3 horizons et report express', () => {
       />,
     )
 
-    expect(screen.getByText('1 terreau à sentir')).toBeInTheDocument()
+    expect(screen.getByText('1 à vérifier')).toBeInTheDocument()
     expect(screen.getByText('2/3')).toBeInTheDocument()
 
     // Cette semaine visible directement, Plus tard replié par défaut quand Cette semaine est non vide
