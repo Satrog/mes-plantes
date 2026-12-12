@@ -205,7 +205,7 @@ export const PlantsView = memo(function PlantsView({
           onClick={() => setViewMode('sos')}
         >
           <span className="btn-emoji" aria-hidden="true">
-            🩺
+            🆘
           </span>
           SOS
         </button>
@@ -221,7 +221,7 @@ export const PlantsView = memo(function PlantsView({
           onClick={() => setViewMode('pots')}
         >
           <span className="btn-emoji" aria-hidden="true">
-            🪴
+            🏺
           </span>
           Fournitures{potsAttentionCount > 0 ? ` (${potsAttentionCount})` : ''}
         </button>

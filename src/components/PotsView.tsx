@@ -471,7 +471,7 @@ export const PotsView = memo(function PotsView({
           onClick={() => setSubTab('repottings')}
         >
           <span className="btn-emoji" aria-hidden="true">
-            🪴
+            🏺
           </span>
           Rempotages ({activeRepottingsCount})
         </button>

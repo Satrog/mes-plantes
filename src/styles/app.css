@@ -7139,6 +7139,20 @@ summary {
 /* =========================================================
    V4.8 — Cohesive Button Emojis & Light Audit Panel
    ========================================================= */
+.btn-emoji,
+.nav-emoji,
+.placement-light-icon {
+  font-family:
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Segoe UI Symbol',
+    'Noto Color Emoji',
+    sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-variant-emoji: emoji;
+}
+
 .btn-emoji {
   display: inline-flex;
   align-items: center;
