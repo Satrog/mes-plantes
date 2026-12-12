@@ -60,9 +60,7 @@ describe('PlantQuickGauges', () => {
     expect(screen.getByText('En 10 secondes')).toBeInTheDocument()
     expect(screen.getByText('Surface sèche (1 cm)')).toBeInTheDocument()
     expect(screen.getByText('Pet-friendly')).toBeInTheDocument()
-    expect(screen.getByText('Quotidien')).toBeInTheDocument()
-    expect(screen.getByText('Hebdo')).toBeInTheDocument()
-    expect(screen.getByText('Saisonnier')).toBeInTheDocument()
+    expect(screen.getByText('Points de vigilance')).toBeInTheDocument()
 
     const cactus = makePlant({
       id: 'p-cactus',

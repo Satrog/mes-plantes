@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  CalendarClock,
   Droplets,
   PawPrint,
   Sparkles,
@@ -47,27 +46,27 @@ function getSafetyMeta(
   if (safetyBadge === 'safe') {
     return {
       label: 'Pet-friendly',
-      sub: 'Non toxique animaux',
+      sub: 'Non toxique',
       tone: 'safe',
     }
   }
   if (safetyBadge === 'spines') {
     return {
       label: 'Épines',
-      sub: 'Manipulation prudente',
+      sub: 'Prudence',
       tone: 'warn',
     }
   }
   if (isGeneric) {
     return {
       label: 'À vérifier',
-      sub: 'Selon l’espèce',
+      sub: 'Selon espèce',
       tone: 'warn',
     }
   }
   return {
     label: 'Toxique',
-    sub: 'Hors portée animaux',
+    sub: 'Hors portée',
     tone: 'warn',
   }
 }
@@ -205,7 +204,9 @@ export const PlantQuickGauges = memo(function PlantQuickGauges({
             />
           </div>
           <strong className="quick-gauge-value">{humidityLabel}</strong>
-          <span className="quick-gauge-sub">{guide.temperature}</span>
+          <span className="quick-gauge-sub">
+            {guide.temperature.replace(/\s*\([^)]*\)/g, '')}
+          </span>
         </div>
 
         <div
@@ -237,29 +238,6 @@ export const PlantQuickGauges = memo(function PlantQuickGauges({
           </div>
         </div>
       ) : null}
-
-      <div className="quick-rhythm-strip" aria-label="Rythmes clés">
-        <div className="quick-rhythm-head">
-          <CalendarClock size={13} aria-hidden="true" />
-          <span>Rythme d’entretien</span>
-        </div>
-        <div className="quick-rhythm-rows">
-          <div className="quick-rhythm-row">
-            <span className="quick-rhythm-tag">Quotidien</span>
-            <span className="quick-rhythm-text">{guide.quickRhythm.daily}</span>
-          </div>
-          <div className="quick-rhythm-row">
-            <span className="quick-rhythm-tag">Hebdo</span>
-            <span className="quick-rhythm-text">{guide.quickRhythm.weekly}</span>
-          </div>
-          <div className="quick-rhythm-row">
-            <span className="quick-rhythm-tag">Saisonnier</span>
-            <span className="quick-rhythm-text">
-              {guide.quickRhythm.seasonal}
-            </span>
-          </div>
-        </div>
-      </div>
     </section>
   )
 })

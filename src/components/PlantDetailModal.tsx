@@ -9,7 +9,6 @@ import {
   PawPrint,
   Pencil,
   Plus,
-  Sparkles,
   Sprout,
   Thermometer,
 } from 'lucide-react'
@@ -44,6 +43,13 @@ import {
 import { BottomSheet } from './BottomSheet'
 import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
+
+function firstSentence(text: string): string {
+  const trimmed = text.trim()
+  const idx = trimmed.search(/[.!?](?:\s|$)/)
+  if (idx === -1) return trimmed
+  return trimmed.slice(0, idx + 1)
+}
 
 interface PlantDetailModalProps {
   plant: Plant | null
@@ -601,8 +607,8 @@ function PlantDetailContent({
           </div>
         </>
       ) : (
-        /* Interactive 10-second Quick Gauges + Collapsible Editorial Details */
-        <div className="form-stack" style={{ gap: 14 }}>
+        /* Interactive 10-second Quick Gauges + Compact Details */
+        <div className="form-stack" style={{ gap: 12 }}>
           <PlantQuickGauges plant={plant} variant="full" />
 
           {(() => {
@@ -621,10 +627,7 @@ function PlantDetailContent({
                 <div className="care-highlight-row">
                   <span className="care-highlight-label">Engrais</span>
                   <span className="care-highlight-value">
-                    {highlights.fertilizerWindow} ·{' '}
-                    <span className="care-highlight-muted">
-                      {highlights.winterNote}
-                    </span>
+                    {highlights.fertilizerWindow}
                   </span>
                 </div>
               </div>
@@ -635,14 +638,10 @@ function PlantDetailContent({
             type="button"
             className="detail-expand-toggle"
             aria-expanded={showGuideDetails}
-            title="Afficher les réglages saisonniers Paris, exposition, arrosage et identité botanique"
+            title="Afficher les réglages saisonniers, conseils et identité botanique"
             onClick={() => setShowGuideDetails((prev) => !prev)}
           >
-            <span>
-              {showGuideDetails
-                ? 'Masquer les détails'
-                : 'Voir les détails (saison Paris, exposition, arrosage, identité)'}
-            </span>
+            <span>{showGuideDetails ? 'Masquer' : 'Voir les détails'}</span>
             <ChevronDown
               size={17}
               aria-hidden="true"
@@ -651,7 +650,7 @@ function PlantDetailContent({
           </button>
 
           {showGuideDetails ? (
-            <div className="form-stack" style={{ gap: 12 }}>
+            <div className="form-stack" style={{ gap: 10 }}>
               <div
                 className="seasonal-watering-card"
                 aria-label="Arrosage adapté à la saison et à la température à Paris"
@@ -660,13 +659,13 @@ function PlantDetailContent({
                   <div>
                     <span className="care-highlight-label">
                       <Thermometer size={12} aria-hidden="true" />{' '}
-                      {seasonalAdvice.season.label} ({seasonalAdvice.season.monthsLabel})
+                      {seasonalAdvice.season.label}
                     </span>
                     <p className="seasonal-watering-rythm">
-                      Rythme conseillé :{' '}
-                      <strong>tous les ~{seasonalAdvice.recommendedDays} j</strong>
+                      Conseillé :{' '}
+                      <strong>~{seasonalAdvice.recommendedDays} j</strong>
                       {plant.checkIntervalDays != null
-                        ? ` (réglage actuel : ${plant.checkIntervalDays} j)`
+                        ? ` (actuel : ${plant.checkIntervalDays} j)`
                         : ''}
                     </p>
                   </div>
@@ -709,35 +708,20 @@ function PlantDetailContent({
                   })}
                 </div>
 
-                <p className="seasonal-watering-tip">{seasonalAdvice.parisTip}</p>
-                <p className="seasonal-watering-water">
-                  <Droplets size={13} aria-hidden="true" />
-                  <span>{seasonalAdvice.waterQualityTip}</span>
+                <p className="seasonal-watering-tip">
+                  {firstSentence(seasonalAdvice.parisTip)}
                 </p>
               </div>
 
-              <div className="botanist-story-card">
-                <div className="botanist-story-badge">
-                  <Sparkles size={13} aria-hidden="true" />
-                  Repères botaniques
-                </div>
-                <p className="botanist-story-text">{guide.story}</p>
-                <div className="meta-row" style={{ marginTop: 8 }}>
-                  <span className="chip chip-green">{guide.wateringPace}</span>
-                  <span className="chip">
-                    <Thermometer size={11} aria-hidden="true" />
-                    {guide.temperature}
-                  </span>
-                </div>
-              </div>
-
-              {/* The 4 signature illustrated care blocks */}
+              {/* 3 concise care blocks */}
               <div className="care-blocks-stack">
                 <article className="care-block-card">
                   <CareSpotIllustration kind="exposition" />
                   <div className="care-block-body">
                     <h3 className="care-block-heading">EXPOSITION</h3>
-                    <p className="care-block-text">{guide.exposition}</p>
+                    <p className="care-block-text">
+                      {firstSentence(guide.exposition)}
+                    </p>
                   </div>
                 </article>
 
@@ -745,9 +729,8 @@ function PlantDetailContent({
                   <CareSpotIllustration kind="arrosage" />
                   <div className="care-block-body">
                     <h3 className="care-block-heading">ARROSAGE</h3>
-                    <p className="care-block-text">{guide.arrosage}</p>
-                    <p className="care-block-tip">
-                      <strong>Conseil :</strong> {guide.arrosageTip}
+                    <p className="care-block-text">
+                      {firstSentence(guide.arrosage)}
                     </p>
                   </div>
                 </article>
@@ -756,29 +739,19 @@ function PlantDetailContent({
                   <CareSpotIllustration kind="rempotage" />
                   <div className="care-block-body">
                     <h3 className="care-block-heading">REMPOTAGE</h3>
-                    <p className="care-block-text">{guide.rempotage}</p>
-                  </div>
-                </article>
-
-                <article className="care-block-card">
-                  <CareSpotIllustration kind="engrais" />
-                  <div className="care-block-body">
-                    <h3 className="care-block-heading">ENGRAIS</h3>
-                    <p className="care-block-text">{guide.engrais}</p>
+                    <p className="care-block-text">
+                      {firstSentence(guide.rempotage)}
+                    </p>
                   </div>
                 </article>
               </div>
 
-              {/* Botanical Identity Spec Sheet */}
+              {/* Compact Botanical Identity */}
               <div className="card">
-                <h3 className="care-block-heading" style={{ marginBottom: 10 }}>
+                <h3 className="care-block-heading" style={{ marginBottom: 8 }}>
                   IDENTITÉ BOTANIQUE
                 </h3>
                 <dl className="botanical-spec-list">
-                  <div className="spec-row">
-                    <dt>Nom scientifique</dt>
-                    <dd>{plant.botanicalName || 'Non renseigné'}</dd>
-                  </div>
                   <div className="spec-row">
                     <dt>Famille</dt>
                     <dd>{guide.family}</dd>
@@ -788,31 +761,14 @@ function PlantDetailContent({
                     <dd>{guide.origin}</dd>
                   </div>
                   <div className="spec-row">
-                    <dt>Biotope naturel</dt>
-                    <dd>{getOriginForArtwork(artwork).naturalHabitat}</dd>
-                  </div>
-                  <div className="spec-row">
-                    <dt>Croissance & taille</dt>
-                    <dd>
-                      {getOriginForArtwork(artwork).growthPace} ·{' '}
-                      {getOriginForArtwork(artwork).matureSize}
-                    </dd>
+                    <dt>Taille adulte</dt>
+                    <dd>{getOriginForArtwork(artwork).matureSize}</dd>
                   </div>
                   <div className="spec-row">
                     <dt>Bouturage</dt>
-                    <dd>{getOriginForArtwork(artwork).propagationTip}</dd>
-                  </div>
-                  <div className="spec-row">
-                    <dt>Hygrométrie</dt>
-                    <dd>{guide.humidity}</dd>
-                  </div>
-                  <div className="spec-row">
-                    <dt>Substrat conseillé</dt>
-                    <dd>{guide.substrate}</dd>
-                  </div>
-                  <div className="spec-row">
-                    <dt>Animaux</dt>
-                    <dd>{guide.toxicityLabel}</dd>
+                    <dd>
+                      {firstSentence(getOriginForArtwork(artwork).propagationTip)}
+                    </dd>
                   </div>
                 </dl>
               </div>
