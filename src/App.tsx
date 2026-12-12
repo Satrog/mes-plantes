@@ -777,9 +777,7 @@ export function App() {
                 <div className="local-sync-banner-copy">
                   <CloudOff size={15} aria-hidden="true" />
                   <span>
-                    <strong>Mode local :</strong> connectez Google (1 clic) pour
-                    retrouver plantes, pièces, boutures et envies sur téléphone
-                    et ordinateurs.
+                    <strong>Mode local :</strong> connectez Google
                   </span>
                 </div>
                 <div className="local-sync-banner-actions">

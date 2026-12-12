@@ -139,12 +139,6 @@ export function RoomsManagerModal({
       onClose={onClose}
     >
       <div className="rooms-modal-shell">
-        <p className="rooms-modal-intro">
-          Créez les pièces ou coins de votre appartement en précisant s’ils sont
-          près d’une fenêtre ou sous une lampe de croissance. Ils seront ensuite
-          proposés en 1 tap dans chaque fiche plante.
-        </p>
-
         <form className="rooms-form-card" onSubmit={handleSave}>
           <div className="field">
             <label className="label" htmlFor="room-name-input">
@@ -234,10 +228,7 @@ export function RoomsManagerModal({
 
           {spots.length === 0 ? (
             <div className="empty-state">
-              <p>
-                Aucune pièce configurée pour l’instant. Ajoutez votre premier
-                emplacement ci-dessus.
-              </p>
+              <p>Aucune pièce</p>
             </div>
           ) : (
             <div className="rooms-list">
@@ -303,12 +294,7 @@ export function RoomsManagerModal({
                           )
                         })}
                       </div>
-                    ) : (
-                      <p className="room-spot-empty-hint">
-                        Aucune plante placée ici — sélectionnez cette pièce dans
-                        une fiche plante.
-                      </p>
-                    )}
+                    ) : null}
                   </article>
                 )
               })}

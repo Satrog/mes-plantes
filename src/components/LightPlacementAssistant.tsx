@@ -171,10 +171,6 @@ export function LightPlacementAssistant({
             <h3 id="placement-assistant-heading" className="placement-title">
               Où placer mes plantes ?
             </h3>
-            <p className="placement-sub">
-              Testez un niveau de lumière ou l’une de vos pièces (fenêtre /
-              lampe) pour savoir quelles plantes s’y plairont.
-            </p>
           </div>
         </div>
         <button

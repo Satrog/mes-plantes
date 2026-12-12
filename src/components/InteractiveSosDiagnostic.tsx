@@ -107,11 +107,11 @@ export function InteractiveSosDiagnostic({
           </span>
           <div>
             <h3 className="sos-interactive-title">Quel signe voyez-vous ?</h3>
-            <p className="sos-interactive-sub">
-              {lockedPlant
-                ? `Diagnostic rapide pour ${lockedPlant.name}`
-                : '1 à 2 taps · diagnostic immédiat hors ligne'}
-            </p>
+            {lockedPlant ? (
+              <p className="sos-interactive-sub">
+                Diagnostic rapide pour {lockedPlant.name}
+              </p>
+            ) : null}
           </div>
         </div>
         {selectedSymptom ? (

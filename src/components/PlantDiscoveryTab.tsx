@@ -200,18 +200,11 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
         <div className="empty-state">
           <h3>
             {filter === 'wishlist'
-              ? 'Votre liste d’envies est vide'
+              ? 'Liste d’envies vide'
               : searchQuery.trim()
-                ? 'Aucune plante d’intérieur ne correspond'
-                : 'Vous avez déjà toutes ces espèces !'}
+                ? 'Aucune plante trouvée'
+                : 'Tout est déjà dans votre herbier'}
           </h3>
-          <p>
-            {filter === 'wishlist'
-              ? 'Touchez le cœur sur une plante qui vous tente pour la garder de côté jusqu’à votre prochaine visite en jardinerie.'
-              : searchQuery.trim()
-                ? 'Essayez un autre mot-clé ou activez « Inclure mes espèces ».'
-                : 'Activez « Inclure mes espèces » pour ajouter un nouvel exemplaire ou essayez un autre filtre.'}
-          </p>
         </div>
       ) : (
         <div className="discovery-grid">

@@ -84,7 +84,6 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     expect(
       (screen.getByLabelText('Rappel vérif. (jours)') as HTMLInputElement).value,
     ).toBe('7')
-    expect(screen.getByText(/Fiche pré-remplie pour/i)).toBeTruthy()
   })
 
   it('affiche les actions épurées avec tooltips et l’encart Substrat/Engrais/Vigilances dans PlantDetailModal', () => {

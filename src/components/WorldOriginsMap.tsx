@@ -69,9 +69,6 @@ export const WorldOriginsMap = memo(function WorldOriginsMap({
     <div className="origins-map-card">
       <div className="origins-map-head">
         <span className="origins-map-title">Atlas botanique du monde</span>
-        <span className="origins-map-hint">
-          Cliquez sur une région pour explorer son climat et son histoire
-        </span>
       </div>
 
       <div className="origins-map-stage">

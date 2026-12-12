@@ -584,10 +584,6 @@ function RepottingFormContent({
               Prêt
             </button>
           </div>
-          <span className="field-hint">
-            Utilisez « Marquer comme fait » sur la carte pour finaliser et
-            mettre à jour la fiche de la plante.
-          </span>
         </div>
 
         <label className="field">

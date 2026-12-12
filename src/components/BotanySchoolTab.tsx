@@ -112,9 +112,6 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
             <h2 id="botany-school-heading" className="cuttings-hero-title">
               École de Botanique — {activeTopic.titleSuffix}
             </h2>
-            <p className="cuttings-hero-sub">
-              Toutes les fiches pédagogiques regroupées par thème.
-            </p>
           </div>
         </div>
 
@@ -169,10 +166,6 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
                 >
                   Comment bien bouturer selon l’espèce
                 </h3>
-                <p className="cutting-guide-sub">
-                  Sélectionnez une espèce pour voir où couper, la meilleure méthode
-                  et le temps d’enracinement.
-                </p>
               </div>
               <select
                 className="select cutting-guide-select"
@@ -259,10 +252,6 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
                 <Bug size={17} aria-hidden="true" />
                 Les 8 maladies &amp; nuisibles d’intérieur (protocoles naturels)
               </h3>
-              <p className="pests-library-sub">
-                Reconnaître les signes, évaluer la contagion et traiter sans
-                chimie agressive.
-              </p>
             </div>
             <div
               className="filter-pills pests-filter-pills"

@@ -5,7 +5,6 @@ import {
   MapPin,
   Sparkles,
   Sprout,
-  X,
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
@@ -33,8 +32,8 @@ interface TodayViewProps {
   photoUrls: Record<string, string>
   repottings?: RepottingPlan[]
   potItems?: PotItem[]
-  showStarterBanner: boolean
-  onDismissStarterBanner: () => void
+  showStarterBanner?: boolean
+  onDismissStarterBanner?: () => void
   onSelectPlant: (plant: Plant) => void
   onWatered: (plant: Plant) => void
   onQuickHumid?: (plant: Plant) => void
@@ -50,8 +49,6 @@ export const TodayView = memo(function TodayView({
   events = [],
   today: todayProp,
   photoUrls,
-  showStarterBanner,
-  onDismissStarterBanner,
   onSelectPlant,
   onWatered,
   onSoilHumid,
@@ -385,25 +382,6 @@ export const TodayView = memo(function TodayView({
       ) : null}
 
       <CareRhythmChecklist plants={activePlants} variant="compact" />
-
-      {showStarterBanner ? (
-        <div className="info-banner" role="note">
-          <p>
-            <strong>Points de départ :</strong> ajustez ces 5 fiches à votre
-            lumière et votre appartement. Ici, on touche le terreau avant
-            d’arroser.
-          </p>
-          <button
-            type="button"
-            className="info-banner-close"
-            onClick={onDismissStarterBanner}
-            aria-label="Masquer le conseil"
-            title="Masquer ce conseil de démarrage"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      ) : null}
 
       <section className="section-block" aria-labelledby="due-heading">
         <div className="section-header">

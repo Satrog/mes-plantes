@@ -491,10 +491,7 @@ function PlantDetailContent({
 
                 {plantEvents.length === 0 ? (
                   <div className="empty-state" style={{ padding: 16 }}>
-                    <p>
-                      Aucun arrosage, contrôle ou rempotage enregistré pour
-                      l’instant.
-                    </p>
+                    <p>Aucun événement</p>
                   </div>
                 ) : (
                   <div className="history-list">

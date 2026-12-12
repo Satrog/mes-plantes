@@ -352,14 +352,6 @@ function PlantFormContent({
               )
             })}
           </div>
-
-          {autoFilledFrom ? (
-            <p className="form-autofill-hint" role="status">
-              <Sparkles size={13} aria-hidden="true" />
-              Fiche pré-remplie pour <strong>{autoFilledFrom.name}</strong> (tout
-              reste modifiable).
-            </p>
-          ) : null}
         </div>
 
         <label className="field">
@@ -515,10 +507,6 @@ function PlantFormContent({
                 onChange={(e) => setWateringCriteria(e.target.value)}
                 placeholder="Ex. Arroser quand les 2 à 3 premiers cm sont secs"
               />
-              <span className="field-hint">
-                Ajustez cette consigne selon la température et l’humidité de votre
-                appartement.
-              </span>
             </label>
 
             <div className="field">
