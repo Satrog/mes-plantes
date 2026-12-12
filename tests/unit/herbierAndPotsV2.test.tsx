@@ -123,8 +123,8 @@ describe('UI-2 — Mon herbier (PlantsView)', () => {
     expect(tabs.map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
       '🌿Herbier (4)',
       '✂️Boutures',
-      '🆘SOS',
-      '🏺Fournitures',
+      '🩺SOS',
+      '🪴Fournitures',
       '☀️Lumière',
       '🎓Guides',
     ])

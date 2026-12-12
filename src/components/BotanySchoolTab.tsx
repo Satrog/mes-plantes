@@ -130,8 +130,8 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
                     : t.key === 'lumiere'
                       ? '☀️'
                       : t.key === 'rempotage'
-                        ? '🏺'
-                        : '🌾'
+                        ? '🪴'
+                        : '🧪'
             return (
               <button
                 key={t.key}
