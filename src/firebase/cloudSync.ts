@@ -474,6 +474,7 @@ export function subscribeToCloudData(
       cuttingsJson?: string
       wishlistJson?: string
       nicknamesJson?: string
+      weeklyJson?: string
     }) => void
     onError: (err: Error) => void
   },
@@ -600,17 +601,20 @@ export function subscribeToCloudData(
         const cuttingsJson = parseChunkedMetaJson(metaMap, 'cuttings')
         const wishlistJson = parseChunkedMetaJson(metaMap, 'wishlist')
         const nicknamesJson = parseChunkedMetaJson(metaMap, 'nicknames')
+        const weeklyJson = parseChunkedMetaJson(metaMap, 'weekly')
         if (
           roomsJson !== undefined ||
           cuttingsJson !== undefined ||
           wishlistJson !== undefined ||
-          nicknamesJson !== undefined
+          nicknamesJson !== undefined ||
+          weeklyJson !== undefined
         ) {
           handlers.onAuxiliaryState?.({
             roomsJson,
             cuttingsJson,
             wishlistJson,
             nicknamesJson,
+            weeklyJson,
           })
         }
       },

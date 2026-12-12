@@ -5,7 +5,7 @@ import {
   Snowflake,
   Sun,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   getDailyRoutineItems,
   getIsoWeekKey,
@@ -13,6 +13,7 @@ import {
   getSeasonMode,
   getWeeklyRoutineItems,
   loadWeeklyCompletedIds,
+  subscribeWeeklyChecklist,
   toggleWeeklyTaskId,
 } from '../data/careRoutines'
 import type { Plant } from '../types/models'
@@ -43,6 +44,15 @@ export function CareRhythmChecklist({
     ids: loadWeeklyCompletedIds(effectiveToday),
   }))
 
+  useEffect(() => {
+    return subscribeWeeklyChecklist(() => {
+      setWeeklyState({
+        weekKey: getIsoWeekKey(effectiveToday),
+        ids: loadWeeklyCompletedIds(effectiveToday),
+      })
+    })
+  }, [effectiveToday])
+
   const completedIds =
     weeklyState.weekKey === currentWeekKey
       ? weeklyState.ids
@@ -60,6 +70,8 @@ export function CareRhythmChecklist({
     () => weeklyItems.filter((item) => completedIds.includes(item.id)).length,
     [weeklyItems, completedIds],
   )
+  const weeklyAllDone =
+    weeklyItems.length > 0 && completedCount === weeklyItems.length
 
   const handleToggleWeekly = (taskId: string) => {
     const nextIds = toggleWeeklyTaskId(taskId, completedIds, effectiveToday)
@@ -183,6 +195,14 @@ export function CareRhythmChecklist({
               Tour hebdo · {completedCount}/{weeklyItems.length} ·{' '}
               {season.shortLabel}
             </span>
+            {weeklyAllDone ? (
+              <span className="chip chip-green" style={{ marginLeft: 4 }}>
+                <span className="btn-emoji" aria-hidden="true">
+                  🎉
+                </span>
+                Complet
+              </span>
+            ) : null}
           </span>
           <ChevronDown
             size={16}

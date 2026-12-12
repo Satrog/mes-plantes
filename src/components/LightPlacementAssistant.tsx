@@ -52,7 +52,9 @@ export function LightPlacementAssistant({
   const [roomSpots, setRoomSpots] = useState<RoomSpot[]>(() => readRoomSpots())
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null)
   const [roomsOpen, setRoomsOpen] = useState(false)
-  const [showAudit, setShowAudit] = useState(false)
+  const [auditOpenOverride, setAuditOpenOverride] = useState<boolean | null>(
+    null,
+  )
   const [showIgnored, setShowIgnored] = useState(false)
   const [ignoredIds, setIgnoredIds] = useState<string[]>(() =>
     readIgnoredLightPlantIds(),
@@ -94,8 +96,10 @@ export function LightPlacementAssistant({
     () => allMismatches.filter((m) => ignoredSet.has(m.plant.id)),
     [allMismatches, ignoredSet],
   )
+  const showAudit = auditOpenOverride ?? visibleMismatches.length > 0
 
   const handleIgnorePlant = (plantId: string) => {
+    setAuditOpenOverride(true)
     const next = Array.from(new Set([...ignoredIds, plantId]))
     setIgnoredIds(next)
     writeIgnoredLightPlantIds(next)
@@ -216,7 +220,7 @@ export function LightPlacementAssistant({
             }`}
             aria-expanded={showAudit}
             title="Vérifier quelles plantes n’ont pas un éclairage adapté"
-            onClick={() => setShowAudit((prev) => !prev)}
+            onClick={() => setAuditOpenOverride(!showAudit)}
           >
             <span className="btn-emoji" aria-hidden="true">
               {visibleMismatches.length > 0 ? '⚠️' : '✅'}

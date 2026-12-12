@@ -27,7 +27,14 @@ interface InteractiveSosDiagnosticProps {
   initialPlantId?: string | null
   plants?: Plant[]
   onSoilHumid?: (plant: Plant) => void
+  onOpenGuidesTopic?: (topic: 'maladies') => void
 }
+
+const PEST_SYMPTOM_IDS = new Set<SosSymptomId>([
+  'pests-webs',
+  'gnats-mold',
+  'spots-burns',
+])
 
 function renderSymptomIcon(id: SosSymptomId) {
   switch (id) {
@@ -53,6 +60,7 @@ export function InteractiveSosDiagnostic({
   initialPlantId = null,
   plants = [],
   onSoilHumid,
+  onOpenGuidesTopic,
 }: InteractiveSosDiagnosticProps) {
   const [selectedSymptomId, setSelectedSymptomId] =
     useState<SosSymptomId | null>(null)
@@ -250,6 +258,20 @@ export function InteractiveSosDiagnostic({
             >
               <Sprout size={16} aria-hidden="true" />
               Enregistrer terreau humide
+            </button>
+          ) : null}
+
+          {onOpenGuidesTopic && PEST_SYMPTOM_IDS.has(selectedSymptom.id) ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm sos-guide-link"
+              title="Consulter les recettes naturelles dans les Guides"
+              onClick={() => onOpenGuidesTopic('maladies')}
+            >
+              <span className="btn-emoji" aria-hidden="true">
+                🎓
+              </span>
+              Voir le protocole naturel →
             </button>
           ) : null}
         </div>

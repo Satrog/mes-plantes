@@ -19,6 +19,7 @@ import { getTodayParis } from '../utils/dates'
 import { getPlantNickname } from '../utils/nicknamesStorage'
 import { getHerbierTileStatus } from '../utils/viewHelpers'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
+import type { BotanySchoolTopic } from './BotanySchoolTab'
 import type { PromoteCuttingPayload } from './CuttingsTab'
 import { PlantQuickGauges } from './PlantQuickGauges'
 
@@ -55,6 +56,7 @@ interface PlantsViewProps {
   photoUrls: Record<string, string>
   onSelectPlant: (plant: Plant) => void
   onAddPlant: () => void
+  onSoilHumid?: (plant: Plant) => void
   onNotify: (message: string) => void
   viewMode?: PlantsSubView
   onViewModeChange?: (mode: PlantsSubView) => void
@@ -82,6 +84,7 @@ export const PlantsView = memo(function PlantsView({
   photoUrls,
   onSelectPlant,
   onAddPlant,
+  onSoilHumid,
   onNotify,
   viewMode: controlledViewMode,
   onViewModeChange,
@@ -102,6 +105,7 @@ export const PlantsView = memo(function PlantsView({
 }: PlantsViewProps) {
   const [internalViewMode, setInternalViewMode] =
     useState<PlantsSubView>('cards')
+  const [guidesTopic, setGuidesTopic] = useState<BotanySchoolTopic>('boutures')
   const viewMode = controlledViewMode ?? internalViewMode
   const setViewMode = (mode: PlantsSubView) => {
     if (onViewModeChange) {
@@ -133,6 +137,14 @@ export const PlantsView = memo(function PlantsView({
     () =>
       plants
         .filter((p) => !p.archived)
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    [plants],
+  )
+
+  const archivedPlants = useMemo(
+    () =>
+      plants
+        .filter((p) => p.archived)
         .sort((a, b) => a.name.localeCompare(b.name, 'fr')),
     [plants],
   )
@@ -405,6 +417,39 @@ export const PlantsView = memo(function PlantsView({
               })}
             </div>
           )}
+
+          {archivedPlants.length > 0 ? (
+            <details className="herbier-archived-details">
+              <summary className="herbier-archived-summary">
+                <span>
+                  <span className="btn-emoji" aria-hidden="true">
+                    📦
+                  </span>{' '}
+                  Archivées ({archivedPlants.length})
+                </span>
+              </summary>
+              <div className="herbier-archived-list">
+                {archivedPlants.map((plant) => (
+                  <button
+                    key={plant.id}
+                    type="button"
+                    className="herbier-archived-item"
+                    onClick={() => onSelectPlant(plant)}
+                  >
+                    <span className="herbier-archived-name">
+                      {plant.name}
+                      {getPlantNickname(plant)
+                        ? ` · « ${getPlantNickname(plant)} »`
+                        : ''}
+                    </span>
+                    <span className="herbier-archived-action">
+                      Ouvrir / restaurer →
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </details>
+          ) : null}
         </>
       ) : viewMode === 'cuttings' ? (
         <Suspense
@@ -461,6 +506,11 @@ export const PlantsView = memo(function PlantsView({
               photoUrls={photoUrls}
               initialDiagnosticPlantId={initialDiagnosticPlantId}
               onSelectPlant={onSelectPlant}
+              onSoilHumid={onSoilHumid}
+              onOpenGuidesTopic={(topic) => {
+                setGuidesTopic(topic)
+                setViewMode('school')
+              }}
             />
           </Suspense>
         </>
@@ -490,7 +540,7 @@ export const PlantsView = memo(function PlantsView({
             </div>
           }
         >
-          <BotanySchoolTab />
+          <BotanySchoolTab initialTopic={guidesTopic} />
         </Suspense>
       )}
     </>

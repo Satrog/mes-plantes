@@ -22,6 +22,7 @@ import { getSpeciesCareHighlights } from '../data/pestsAndDiseases'
 import { getOriginForArtwork } from '../data/plantOrigins'
 import type { Plant, PlantEvent, RepottingPlan } from '../types/models'
 import {
+  diffDays,
   formatFullDate,
   formatNextCheckLabel,
   formatRelativePast,
@@ -96,6 +97,8 @@ interface PlantDetailContentProps {
   ) => void
   onOpenCareGuide?: () => void
   onOpenPots?: () => void
+  onStartCutting?: (plant: Plant) => void
+  onDiagnosePlant?: (plant: Plant) => void
   onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
 }
 
@@ -110,6 +113,8 @@ function PlantDetailContent({
   onAddManualEvent,
   onOpenCareGuide,
   onOpenPots,
+  onStartCutting,
+  onDiagnosePlant,
   onAdjustInterval,
 }: PlantDetailContentProps) {
   const [detailTab, setDetailTab] = useState<'tracking' | 'guide'>('tracking')
@@ -263,6 +268,35 @@ function PlantDetailContent({
 
       {detailTab === 'tracking' ? (
         <>
+          {(() => {
+            const createdDate = plant.createdAt
+              ? plant.createdAt.slice(0, 10)
+              : today
+            const daysWithUs = Math.max(0, diffDays(createdDate, today))
+            const wateredCount = plantEvents.filter(
+              (e) => e.type === 'watered',
+            ).length
+            const tenureText =
+              daysWithUs >= 30
+                ? `depuis ${Math.floor(daysWithUs / 30)} mois`
+                : daysWithUs > 0
+                  ? `depuis ${daysWithUs} j`
+                  : 'ajoutée aujourd’hui'
+            return (
+              <div className="detail-tenure-pill">
+                <span className="btn-emoji" aria-hidden="true">
+                  🌿
+                </span>
+                <span>
+                  Avec vous {tenureText}
+                  {wateredCount > 0
+                    ? ` · ${wateredCount} arrosage${wateredCount > 1 ? 's' : ''}`
+                    : ''}
+                </span>
+              </div>
+            )
+          })()}
+
           {activeRepotting ? (
             <div
               className={`detail-repotting-banner ${
@@ -288,10 +322,10 @@ function PlantDetailContent({
                 <button
                   type="button"
                   className="detail-repotting-link"
-                  title="Ouvrir l’onglet Atelier pour gérer ce rempotage"
+                  title="Ouvrir l’onglet Fournitures pour gérer ce rempotage"
                   onClick={onOpenPots}
                 >
-                  Atelier
+                  Fournitures
                   <ArrowRight size={13} aria-hidden="true" />
                 </button>
               ) : null}
@@ -299,26 +333,58 @@ function PlantDetailContent({
           ) : null}
 
           {!plant.archived ? (
-            <div className="card-actions" style={{ marginTop: 0 }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                title="Enregistrer un arrosage aujourd’hui et programmer la prochaine vérification"
-                onClick={() => onWatered(plant)}
-              >
-                <Droplets size={16} aria-hidden="true" />
-                Arrosée
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                title="Le terreau est encore frais : reporter la vérification sans arroser"
-                onClick={() => onSoilHumid(plant)}
-              >
-                <Sprout size={16} aria-hidden="true" />
-                Terreau encore humide
-              </button>
-            </div>
+            <>
+              <div className="card-actions" style={{ marginTop: 0 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  title="Enregistrer un arrosage aujourd’hui et programmer la prochaine vérification"
+                  onClick={() => onWatered(plant)}
+                >
+                  <Droplets size={16} aria-hidden="true" />
+                  Arrosée
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  title="Le terreau est encore frais : reporter la vérification sans arroser"
+                  onClick={() => onSoilHumid(plant)}
+                >
+                  <Sprout size={16} aria-hidden="true" />
+                  Terreau encore humide
+                </button>
+              </div>
+              {onStartCutting || onDiagnosePlant ? (
+                <div className="detail-quick-links">
+                  {onStartCutting ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      title="Lancer une bouture à partir de cette plante"
+                      onClick={() => onStartCutting(plant)}
+                    >
+                      <span className="btn-emoji" aria-hidden="true">
+                        ✂️
+                      </span>
+                      Bouturer
+                    </button>
+                  ) : null}
+                  {onDiagnosePlant ? (
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      title="Diagnostiquer un symptôme sur cette plante"
+                      onClick={() => onDiagnosePlant(plant)}
+                    >
+                      <span className="btn-emoji" aria-hidden="true">
+                        🩺
+                      </span>
+                      SOS
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
           ) : null}
 
           <div className="detail-grid">
@@ -753,12 +819,14 @@ function PlantDetailContent({
             </div>
           ) : null}
 
-          {onOpenCareGuide ? (
+          {onDiagnosePlant || onOpenCareGuide ? (
             <button
               type="button"
               className="btn btn-secondary btn-block"
-              title="Ouvrir l’outil de diagnostic SOS dans Mon herbier"
-              onClick={() => onOpenCareGuide()}
+              title="Ouvrir l’outil de diagnostic SOS pour cette plante"
+              onClick={() =>
+                onDiagnosePlant ? onDiagnosePlant(plant) : onOpenCareGuide?.()
+              }
             >
               <BookOpen size={16} aria-hidden="true" />
               Ouvrir SOS →
@@ -784,6 +852,8 @@ export function PlantDetailModal({
   onAddManualEvent,
   onOpenCareGuide,
   onOpenPots,
+  onStartCutting,
+  onDiagnosePlant,
   onAdjustInterval,
 }: PlantDetailModalProps) {
   return (
@@ -843,6 +913,8 @@ export function PlantDetailModal({
           onAddManualEvent={onAddManualEvent}
           onOpenCareGuide={onOpenCareGuide}
           onOpenPots={onOpenPots}
+          onStartCutting={onStartCutting}
+          onDiagnosePlant={onDiagnosePlant}
           onAdjustInterval={onAdjustInterval}
         />
       ) : null}

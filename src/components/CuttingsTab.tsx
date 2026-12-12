@@ -223,8 +223,48 @@ export const CuttingsTab = memo(function CuttingsTab({
         stage: 'potted',
         promotedToHerbier: true,
       })
+      onNotify?.(
+        `🌱 Nouvelle plante issue de « ${cutting.motherPlantName} » ajoutée à votre herbier !`,
+      )
     } finally {
       setPromotingId((prev) => (prev === cutting.id ? null : prev))
+    }
+  }
+
+  const handleGiftCutting = async (cutting: CuttingRecord) => {
+    const preset = SPECIES_PRESETS.find((p) => p.key === cutting.speciesKey)
+    const guide = getCareGuideForPlant({
+      id: '',
+      name: cutting.motherPlantName,
+      botanicalName: preset?.botanicalHint ?? '',
+      illustrationKey: cutting.speciesKey,
+    })
+    const propGuide = getPropagationGuide(cutting.speciesKey)
+    const lines = [
+      `🎁 Passeport bouture — ${cutting.label}`,
+      `🌿 Espèce : ${cutting.motherPlantName}${preset?.botanicalHint ? ` (${preset.botanicalHint})` : ''}`,
+      `📅 Prélevée le ${formatShortDate(cutting.startedAt)} (${CUTTING_METHOD_LABELS[cutting.method].shortLabel})`,
+      `☀️ Lumière : ${guide.lightBadge}`,
+      `💧 Arrosage : ${guide.wateringPace} (${guide.soilDryCue})`,
+      `✨ Conseil : ${propGuide.keyTip}`,
+    ]
+    const text = lines.join('\n')
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: `Bouture ${cutting.motherPlantName}`,
+          text,
+        })
+        return
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return
+    }
+    try {
+      await navigator.clipboard?.writeText(text)
+      onNotify?.('Passeport bouture copié, prêt à envoyer !')
+    } catch {
+      onNotify?.('Impossible de copier automatiquement.')
     }
   }
 
@@ -346,6 +386,18 @@ export const CuttingsTab = memo(function CuttingsTab({
               Ajoutée à votre herbier
             </span>
           ) : null}
+
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            title="Envoyer la fiche d’entretien de cette bouture (WhatsApp, SMS…)"
+            onClick={() => void handleGiftCutting(cutting)}
+          >
+            <span className="btn-emoji" aria-hidden="true">
+              🎁
+            </span>
+            Offrir
+          </button>
         </div>
       </article>
     )

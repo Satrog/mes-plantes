@@ -40,6 +40,12 @@ import {
   type RoomSpot,
 } from '../utils/roomsStorage'
 import {
+  applyRemoteWeeklySyncPayload,
+  readWeeklySyncPayload,
+  subscribeWeeklyChecklist,
+  type WeeklySyncPayload,
+} from '../data/careRoutines'
+import {
   readWishlist,
   subscribeWishlist,
   writeWishlist,
@@ -120,7 +126,14 @@ export function useCloudSync({
     cuttings: boolean
     wishlist: boolean
     nicknames: boolean
-  }>({ rooms: false, cuttings: false, wishlist: false, nicknames: false })
+    weekly: boolean
+  }>({
+    rooms: false,
+    cuttings: false,
+    wishlist: false,
+    nicknames: false,
+    weekly: false,
+  })
 
   const callbacksRef = useRef({
     onApplyCloudPlants,
@@ -297,6 +310,7 @@ export function useCloudSync({
             cuttingsJson,
             wishlistJson,
             nicknamesJson,
+            weeklyJson,
           }) => {
             if (cancelled) return
             applyingRemoteAuxRef.current = true
@@ -335,6 +349,21 @@ export function useCloudSync({
                   }
                 }
               }
+              if (weeklyJson !== undefined) {
+                receivedRemoteAuxRef.current.weekly = true
+                const current = JSON.stringify(readWeeklySyncPayload())
+                if (weeklyJson !== current) {
+                  const parsed = JSON.parse(weeklyJson) as WeeklySyncPayload
+                  if (
+                    parsed &&
+                    typeof parsed === 'object' &&
+                    typeof parsed.weekKey === 'string' &&
+                    Array.isArray(parsed.ids)
+                  ) {
+                    applyRemoteWeeklySyncPayload(parsed)
+                  }
+                }
+              }
             } catch {
               // Ignore malformed remote JSON
             } finally {
@@ -364,7 +393,7 @@ export function useCloudSync({
     }
   }, [loading, cloudUser, cloudInitStatus])
 
-  // Mirror local rooms, cuttings, wishlist & nicknames edits to Firestore when signed in
+  // Mirror local rooms, cuttings, wishlist, nicknames & weekly checklist edits to Firestore when signed in
   useEffect(() => {
     if (
       loading ||
@@ -380,10 +409,11 @@ export function useCloudSync({
       cuttings: false,
       wishlist: false,
       nicknames: false,
+      weekly: false,
     }
 
     const pushAux = (
-      prefix: 'rooms' | 'cuttings' | 'wishlist' | 'nicknames',
+      prefix: 'rooms' | 'cuttings' | 'wishlist' | 'nicknames' | 'weekly',
       json: string,
     ) => {
       if (applyingRemoteAuxRef.current) return
@@ -404,8 +434,11 @@ export function useCloudSync({
     const unsubNicknames = subscribeNicknames(() => {
       pushAux('nicknames', JSON.stringify(readNicknames()))
     })
+    const unsubWeekly = subscribeWeeklyChecklist(() => {
+      pushAux('weekly', JSON.stringify(readWeeklySyncPayload()))
+    })
 
-    // Upload existing local rooms/cuttings/wishlist/nicknames once if cloud had none yet
+    // Upload existing local auxiliary data once if cloud had none yet
     const seedTimer = window.setTimeout(() => {
       if (!receivedRemoteAuxRef.current.rooms) {
         const localRooms = readRoomSpots()
@@ -431,6 +464,12 @@ export function useCloudSync({
           pushAux('nicknames', JSON.stringify(localNicknames))
         }
       }
+      if (!receivedRemoteAuxRef.current.weekly) {
+        const localWeekly = readWeeklySyncPayload()
+        if (localWeekly.ids.length > 0) {
+          pushAux('weekly', JSON.stringify(localWeekly))
+        }
+      }
     }, 900)
 
     return () => {
@@ -439,6 +478,7 @@ export function useCloudSync({
       unsubCuttings()
       unsubWishlist()
       unsubNicknames()
+      unsubWeekly()
     }
   }, [loading, cloudUser, cloudInitStatus])
 

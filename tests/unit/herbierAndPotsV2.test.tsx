@@ -427,7 +427,7 @@ describe('UI-2 — Lien rempotage dans PlantDetailModal', () => {
     expect(screen.getByText(/Ø 22 cm/i)).toBeInTheDocument()
     expect(screen.getByText('Prêt')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: /Atelier/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Fournitures/i }))
     expect(onOpenPots).toHaveBeenCalledTimes(1)
   })
 

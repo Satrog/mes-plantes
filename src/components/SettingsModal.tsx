@@ -217,7 +217,9 @@ export function SettingsModal({
             marginBottom: 8,
           }}
         >
-          <strong style={{ fontSize: 15 }}>Synchro cloud (PC ↔ iPhone)</strong>
+          <strong style={{ fontSize: 15 }}>
+            Synchro cloud (ordinateur &amp; mobile)
+          </strong>
           <span
             className={`chip ${
               !cloudUser
@@ -338,9 +340,9 @@ export function SettingsModal({
                 color: 'var(--text-secondary)',
               }}
             >
-              Connectez votre compte personnel Firebase pour synchroniser
-              automatiquement vos plantes entre votre PC et votre iPhone. Vos
-              données locales existantes sont conservées.
+              Connectez votre compte pour synchroniser automatiquement vos
+              plantes entre ordinateur et mobile. Vos données locales existantes
+              sont conservées.
             </p>
 
             {authError ? <div className="alert-error">{authError}</div> : null}

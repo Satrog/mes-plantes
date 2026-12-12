@@ -9,7 +9,7 @@ import {
   Sun,
   Thermometer,
 } from 'lucide-react'
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { SPECIES_PRESETS } from '../data/careGuides'
 import {
   PESTS_AND_DISEASES,
@@ -85,10 +85,24 @@ const PEST_FILTERS: { key: PestFilter; label: string }[] = [
   { key: 'stress', label: 'Stress' },
 ]
 
-export const BotanySchoolTab = memo(function BotanySchoolTab() {
-  const [topic, setTopic] = useState<BotanySchoolTopic>('boutures')
+interface BotanySchoolTabProps {
+  initialTopic?: BotanySchoolTopic
+}
+
+export const BotanySchoolTab = memo(function BotanySchoolTab({
+  initialTopic,
+}: BotanySchoolTabProps) {
+  const [topic, setTopic] = useState<BotanySchoolTopic>(
+    initialTopic ?? 'boutures',
+  )
   const [guideSpecies, setGuideSpecies] = useState<ArtworkKey>('pilea')
   const [pestFilter, setPestFilter] = useState<PestFilter>('all')
+
+  useEffect(() => {
+    if (initialTopic) {
+      setTopic(initialTopic)
+    }
+  }, [initialTopic])
 
   const activeTopic = TOPICS.find((t) => t.key === topic) ?? TOPICS[0]
   const currentPropGuide = getPropagationGuide(guideSpecies)

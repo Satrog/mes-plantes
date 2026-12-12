@@ -157,6 +157,9 @@ export function App() {
   const [editingEvent, setEditingEvent] = useState<PlantEvent | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [diagnosticPlantId, setDiagnosticPlantId] = useState<string | null>(null)
+  const [discoverySearchQuery, setDiscoverySearchQuery] = useState<
+    string | undefined
+  >(undefined)
   const [localSyncBannerDismissed, setLocalSyncBannerDismissed] = useState(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -554,6 +557,19 @@ export function App() {
     [handleSelectTab],
   )
 
+  const handleOpenCuttingsTab = useCallback(() => {
+    setPlantsViewMode('cuttings')
+    handleSelectTab('plants')
+  }, [handleSelectTab])
+
+  const handleExploreSpecies = useCallback(
+    (speciesName: string) => {
+      setDiscoverySearchQuery(speciesName)
+      handleSelectTab('discover')
+    },
+    [handleSelectTab],
+  )
+
   const dismissLocalSyncBanner = useCallback(() => {
     setLocalSyncBannerDismissed(true)
     try {
@@ -772,7 +788,8 @@ export function App() {
           <>
             {!cloud.isOffline &&
             !cloud.cloudUser &&
-            !localSyncBannerDismissed ? (
+            !localSyncBannerDismissed &&
+            (app.events.length > 0 || app.plants.length > 5) ? (
               <div
                 className="local-sync-banner"
                 role="note"
@@ -875,6 +892,8 @@ export function App() {
                   onReservoirFilled={handleReservoirFilled}
                   onAdjustInterval={handleAdjustInterval}
                   onOpenPots={handleOpenPotsTab}
+                  onOpenCuttings={handleOpenCuttingsTab}
+                  onAddPlant={handleOpenAddPlant}
                   onNotify={showToast}
                 />
               </KeepAliveTabPanel>
@@ -891,6 +910,7 @@ export function App() {
                     onViewModeChange={setPlantsViewMode}
                     onSelectPlant={handleSelectPlant}
                     onAddPlant={handleOpenAddPlant}
+                    onSoilHumid={handleOpenPostponePlant}
                     onNotify={showToast}
                     initialCuttingMotherId={cuttingMotherPlantId}
                     onClearInitialCuttingMother={
@@ -918,7 +938,9 @@ export function App() {
                 <Suspense fallback={VIEW_FALLBACK}>
                   <PlantDiscoveryTab
                     plants={activePlantsList}
+                    initialSearchQuery={discoverySearchQuery}
                     onQuickAddSuggestion={handleQuickAddSuggestion}
+                    onNotify={showToast}
                   />
                 </Suspense>
               </KeepAliveTabPanel>
@@ -931,6 +953,7 @@ export function App() {
                     plants={activePlantsList}
                     photoUrls={cloud.photoUrls}
                     onSelectPlant={handleSelectPlant}
+                    onExploreSpecies={handleExploreSpecies}
                   />
                 </Suspense>
               </KeepAliveTabPanel>

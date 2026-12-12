@@ -18,6 +18,11 @@ import {
   getHumidIntervalSuggestion,
   summarizeRecentCare,
 } from '../utils/editorial'
+import {
+  readCuttings,
+  subscribeCuttings,
+  type CuttingRecord,
+} from '../utils/cuttingsStorage'
 import { getPlantNickname } from '../utils/nicknamesStorage'
 import { CareRhythmChecklist } from './CareRhythmChecklist'
 import { PlantAvatar } from './PlantAvatar'
@@ -39,6 +44,8 @@ interface TodayViewProps {
   onReservoirFilled: (plant: Plant) => void
   onAdjustInterval?: (plant: Plant, suggestedDays: number) => void
   onOpenPots?: () => void
+  onOpenCuttings?: () => void
+  onAddPlant?: () => void
   onNotify?: (message: string) => void
 }
 
@@ -47,14 +54,27 @@ export const TodayView = memo(function TodayView({
   events = [],
   today: todayProp,
   photoUrls,
+  repottings = [],
   onSelectPlant,
   onWatered,
   onSoilHumid,
   onAdjustInterval,
+  onOpenPots,
+  onOpenCuttings,
+  onAddPlant,
 }: TodayViewProps) {
   const [justWateredId, setJustWateredId] = useState<string | null>(null)
   const [showLater, setShowLater] = useState(false)
+  const [cuttings, setCuttings] = useState<CuttingRecord[]>(() =>
+    readCuttings(),
+  )
   const pulseTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    return subscribeCuttings(() => {
+      setCuttings(readCuttings())
+    })
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -318,6 +338,23 @@ export const TodayView = memo(function TodayView({
   const ringCircumference = 2 * Math.PI * ringRadius
   const ringOffset = ringCircumference * (1 - calmRatio)
 
+  const waterDueCuttingsCount = useMemo(
+    () =>
+      cuttings.filter(
+        (c) =>
+          c.method === 'water' &&
+          c.stage !== 'potted' &&
+          c.lastWaterChangeAt !== null &&
+          diffDays(c.lastWaterChangeAt, today) >= 4,
+      ).length,
+    [cuttings, today],
+  )
+
+  const readyRepottingsCount = useMemo(
+    () => repottings.filter((r) => r.status === 'ready').length,
+    [repottings],
+  )
+
   const nextUpcomingPlant = upcomingPlants[0] ?? null
   const nextUpcomingDays =
     nextUpcomingPlant?.nextCheckDate
@@ -383,6 +420,46 @@ export const TodayView = memo(function TodayView({
         </section>
       ) : null}
 
+      {waterDueCuttingsCount > 0 || readyRepottingsCount > 0 ? (
+        <div
+          className="today-attention-pills"
+          aria-label="Autres tâches à prévoir"
+        >
+          {waterDueCuttingsCount > 0 ? (
+            <button
+              type="button"
+              className="today-attention-pill is-water"
+              title="Ouvrir vos boutures pour changer l’eau"
+              onClick={() => onOpenCuttings?.()}
+            >
+              <span className="btn-emoji" aria-hidden="true">
+                ✂️
+              </span>
+              <span>
+                {waterDueCuttingsCount} eau de bouture à changer
+              </span>
+            </button>
+          ) : null}
+          {readyRepottingsCount > 0 ? (
+            <button
+              type="button"
+              className="today-attention-pill is-repot"
+              title="Ouvrir vos fournitures et rempotages prêts"
+              onClick={() => onOpenPots?.()}
+            >
+              <span className="btn-emoji" aria-hidden="true">
+                🪴
+              </span>
+              <span>
+                {readyRepottingsCount} rempotage
+                {readyRepottingsCount > 1 ? 's' : ''} prêt
+                {readyRepottingsCount > 1 ? 's' : ''}
+              </span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <CareRhythmChecklist plants={activePlants} variant="compact" />
 
       <section className="section-block" aria-labelledby="due-heading">
@@ -402,8 +479,34 @@ export const TodayView = memo(function TodayView({
             <div className="empty-state-badge" aria-hidden="true">
               <CheckCircle2 size={26} />
             </div>
-            <h3>Tout est vérifié</h3>
-            {activePlants.length === 0 ? <p>Ajoutez une plante</p> : null}
+            <h3>
+              {allClear ? (
+                <>
+                  <span className="btn-emoji" aria-hidden="true">
+                    🎉
+                  </span>{' '}
+                  Tout est vérifié
+                </>
+              ) : (
+                'Tout est vérifié'
+              )}
+            </h3>
+            {activePlants.length === 0 ? (
+              onAddPlant ? (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={onAddPlant}
+                >
+                  <span className="btn-emoji" aria-hidden="true">
+                    ➕
+                  </span>
+                  Ajouter une plante
+                </button>
+              ) : (
+                <p>Ajoutez une plante</p>
+              )
+            ) : null}
             {activePlants.length > 0 && recentCare.todayCount > 0 ? (
               <div className="empty-state-stats">
                 <span className="chip chip-green">

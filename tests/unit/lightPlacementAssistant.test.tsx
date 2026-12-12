@@ -116,11 +116,11 @@ describe('LightPlacementAssistant — Où placer mes plantes ?', () => {
 
     render(<LightPlacementAssistant plants={[kalanchoe]} />)
 
-    // Bouton Vérifier l'éclairage indique 1 plante à vérifier
+    // L'audit s'ouvre proactivement quand 1 plante a un éclairage inadapté
     const auditBtn = screen.getByRole('button', {
       name: /Vérifier l’éclairage \(1\)/i,
     })
-    fireEvent.click(auditBtn)
+    expect(auditBtn).toHaveAttribute('aria-expanded', 'true')
 
     expect(screen.getByText('Trop sombre')).toBeInTheDocument()
     expect(screen.getByText(/Manque de soleil/i)).toBeInTheDocument()

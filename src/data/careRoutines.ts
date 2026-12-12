@@ -80,6 +80,15 @@ export function loadWeeklyCompletedIds(todayIso = getTodayParis()): string[] {
   }
 }
 
+const WEEKLY_EVENT = 'mes-plantes:weekly-changed'
+
+export function subscribeWeeklyChecklist(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  const handler = () => listener()
+  window.addEventListener(WEEKLY_EVENT, handler)
+  return () => window.removeEventListener(WEEKLY_EVENT, handler)
+}
+
 export function saveWeeklyCompletedIds(
   ids: string[],
   todayIso = getTodayParis(),
@@ -91,9 +100,36 @@ export function saveWeeklyCompletedIds(
       getWeeklyStorageKey(todayIso),
       JSON.stringify(unique),
     )
+    window.dispatchEvent(new Event(WEEKLY_EVENT))
   } catch {
     // Ignore storage quota or private-mode errors gracefully
   }
+}
+
+export interface WeeklySyncPayload {
+  weekKey: string
+  ids: string[]
+}
+
+export function readWeeklySyncPayload(
+  todayIso = getTodayParis(),
+): WeeklySyncPayload {
+  return {
+    weekKey: getIsoWeekKey(todayIso),
+    ids: loadWeeklyCompletedIds(todayIso),
+  }
+}
+
+export function applyRemoteWeeklySyncPayload(
+  payload: WeeklySyncPayload,
+  todayIso = getTodayParis(),
+): void {
+  if (!payload || typeof payload.weekKey !== 'string' || !Array.isArray(payload.ids)) {
+    return
+  }
+  if (payload.weekKey !== getIsoWeekKey(todayIso)) return
+  const cleanIds = payload.ids.filter((id): id is string => typeof id === 'string')
+  saveWeeklyCompletedIds(cleanIds, todayIso)
 }
 
 export function toggleWeeklyTaskId(

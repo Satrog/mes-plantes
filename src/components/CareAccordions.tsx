@@ -9,6 +9,7 @@ interface CareAccordionsProps {
   initialDiagnosticPlantId?: string | null
   onSelectPlant?: (plant: Plant) => void
   onSoilHumid?: (plant: Plant) => void
+  onOpenGuidesTopic?: (topic: 'maladies') => void
 }
 
 export function CareAccordions({
@@ -18,6 +19,7 @@ export function CareAccordions({
   initialDiagnosticPlantId = null,
   onSelectPlant,
   onSoilHumid,
+  onOpenGuidesTopic,
 }: CareAccordionsProps) {
   if (mode === 'sos') {
     return (
@@ -27,6 +29,7 @@ export function CareAccordions({
           initialPlantId={initialDiagnosticPlantId}
           plants={plants}
           onSoilHumid={onSoilHumid}
+          onOpenGuidesTopic={onOpenGuidesTopic}
         />
       </div>
     )
@@ -52,6 +55,7 @@ export function CareAccordions({
           initialPlantId={initialDiagnosticPlantId}
           plants={plants}
           onSoilHumid={onSoilHumid}
+          onOpenGuidesTopic={onOpenGuidesTopic}
         />
         <LightPlacementAssistant
           plants={plants}

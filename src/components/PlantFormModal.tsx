@@ -1,5 +1,5 @@
 import { ChevronDown, Sparkles, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import {
   SPECIES_PRESETS,
   getArtworkKeyForPlant,
@@ -8,10 +8,19 @@ import {
 } from '../data/careGuides'
 import type { Plant, WateringMode } from '../types/models'
 import { getPlantNickname } from '../utils/nicknamesStorage'
-import { getLightSourceMeta, readRoomSpots } from '../utils/roomsStorage'
+import {
+  getLightSourceMeta,
+  readRoomSpots,
+  subscribeRoomSpots,
+} from '../utils/roomsStorage'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import { BottomSheet } from './BottomSheet'
 import { PlantAvatar } from './PlantAvatar'
+
+const loadRoomsManagerModal = () => import('./RoomsManagerModal')
+const RoomsManagerModal = lazy(() =>
+  loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
+)
 
 export interface PlantFormValues {
   name: string
@@ -51,7 +60,13 @@ function PlantFormContent({
   onClose,
   onSubmit,
 }: Omit<PlantFormModalProps, 'open'>) {
-  const [roomSpots] = useState(() => readRoomSpots())
+  const [roomSpots, setRoomSpots] = useState(() => readRoomSpots())
+  const [roomsOpen, setRoomsOpen] = useState(false)
+  useEffect(() => {
+    return subscribeRoomSpots(() => {
+      setRoomSpots(readRoomSpots())
+    })
+  }, [])
   const [name, setName] = useState(plant?.name ?? '')
   const [nickname, setNickname] = useState(
     plant ? getPlantNickname(plant) : '',
@@ -431,6 +446,29 @@ function PlantFormContent({
                 )
               })}
             </div>
+          ) : null}
+          <div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              title="Créer ou modifier vos pièces (fenêtre, exposition, lampe)"
+              onPointerDown={() => void loadRoomsManagerModal().catch(() => {})}
+              onClick={() => setRoomsOpen(true)}
+            >
+              <span className="btn-emoji" aria-hidden="true">
+                🏠
+              </span>
+              Gérer mes pièces
+            </button>
+          </div>
+          {roomsOpen ? (
+            <Suspense fallback={null}>
+              <RoomsManagerModal
+                open={roomsOpen}
+                plants={plant ? [plant] : []}
+                onClose={() => setRoomsOpen(false)}
+              />
+            </Suspense>
           ) : null}
         </div>
 

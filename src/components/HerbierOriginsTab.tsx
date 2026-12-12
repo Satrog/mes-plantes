@@ -25,6 +25,7 @@ interface HerbierOriginsTabProps {
   plants: Plant[]
   photoUrls?: Record<string, string>
   onSelectPlant: (plant: Plant) => void
+  onExploreSpecies?: (speciesName: string) => void
 }
 
 function getAtlasRegionForPlant(plant: Plant): AtlasRegionKey | null {
@@ -40,6 +41,7 @@ function getAtlasRegionForPlant(plant: Plant): AtlasRegionKey | null {
 export const HerbierOriginsTab = memo(function HerbierOriginsTab({
   plants,
   onSelectPlant,
+  onExploreSpecies,
 }: HerbierOriginsTabProps) {
   const activePlants = useMemo(
     () => plants.filter((p) => !p.archived),
@@ -203,11 +205,23 @@ export const HerbierOriginsTab = memo(function HerbierOriginsTab({
             Espèces emblématiques
           </h4>
           <div className="atlas-species-pills">
-            {activeRegion.emblematicSpecies.map((sp) => (
-              <span key={sp} className="chip">
-                {sp}
-              </span>
-            ))}
+            {activeRegion.emblematicSpecies.map((sp) =>
+              onExploreSpecies ? (
+                <button
+                  key={sp}
+                  type="button"
+                  className="chip atlas-species-btn"
+                  title={`Voir ${sp} dans Découvrir`}
+                  onClick={() => onExploreSpecies(sp)}
+                >
+                  {sp} →
+                </button>
+              ) : (
+                <span key={sp} className="chip">
+                  {sp}
+                </span>
+              ),
+            )}
           </div>
         </div>
 

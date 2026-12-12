@@ -23,7 +23,9 @@ import { BotanicalLeafArtwork } from './BotanicalArtwork'
 
 interface PlantDiscoveryTabProps {
   plants: Plant[]
+  initialSearchQuery?: string
   onQuickAddSuggestion?: (suggestion: PlantSuggestion) => void | Promise<void>
+  onNotify?: (message: string) => void
 }
 
 type DiscoveryTabFilter = DiscoveryFilter | 'wishlist'
@@ -48,16 +50,28 @@ function normalizeSearch(value: string): string {
 
 export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
   plants,
+  initialSearchQuery,
   onQuickAddSuggestion,
+  onNotify,
 }: PlantDiscoveryTabProps) {
   const [filter, setFilter] = useState<DiscoveryTabFilter>('all')
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery, setSearchQuery] = useState(initialSearchQuery ?? '')
   const deferredSearch = useDeferredValue(searchQuery)
   const [includeOwned, setIncludeOwned] = useState(false)
   const [addingKey, setAddingKey] = useState<string | null>(null)
   const [wishlist, setWishlist] = useState<WishlistSpeciesKey[]>(() =>
     readWishlist(),
   )
+
+  useEffect(() => {
+    if (initialSearchQuery !== undefined) {
+      setSearchQuery(initialSearchQuery)
+      if (initialSearchQuery.trim()) {
+        setFilter('all')
+        setIncludeOwned(true)
+      }
+    }
+  }, [initialSearchQuery])
 
   useEffect(() => {
     return subscribeWishlist(() => {
@@ -72,15 +86,16 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
 
   const wishlistSet = useMemo(() => new Set(wishlist), [wishlist])
 
-  const wishedCount = useMemo(
-    () => allSuggestions.filter((item) => wishlistSet.has(item.key)).length,
+  const wishedItems = useMemo(
+    () => allSuggestions.filter((item) => wishlistSet.has(item.key)),
     [allSuggestions, wishlistSet],
   )
+  const wishedCount = wishedItems.length
 
   const suggestions = useMemo(() => {
     const base =
       filter === 'wishlist'
-        ? allSuggestions.filter((item) => wishlistSet.has(item.key))
+        ? wishedItems
         : getRecommendedSpecies(plants, filter, includeOwned)
 
     const q = normalizeSearch(deferredSearch)
@@ -91,7 +106,7 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
       )
       return haystack.includes(q)
     })
-  }, [allSuggestions, plants, filter, wishlistSet, includeOwned, deferredSearch])
+  }, [wishedItems, plants, filter, includeOwned, deferredSearch])
 
   const toggleWishlist = (key: WishlistSpeciesKey) => {
     setWishlist((prev) => {
@@ -101,6 +116,35 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
       writeWishlist(next)
       return next
     })
+  }
+
+  const handleShareWishlist = async () => {
+    if (wishedItems.length === 0) return
+    const lines = [
+      '🌿 Ma liste d’envies de plantes d’intérieur :',
+      ...wishedItems.map(
+        (item) =>
+          `• ${item.label} (${item.botanicalName}) — ${item.guide.lightBadge}`,
+      ),
+    ]
+    const text = lines.join('\n')
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({
+          title: 'Ma liste d’envies — Mes plantes',
+          text,
+        })
+        return
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') return
+    }
+    try {
+      await navigator.clipboard?.writeText(text)
+      onNotify?.('Liste d’envies copiée, prête à partager !')
+    } catch {
+      onNotify?.('Impossible de copier automatiquement.')
+    }
   }
 
   const handleQuickAdd = async (item: PlantSuggestion) => {
@@ -194,6 +238,19 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           </span>
           Inclure mes espèces
         </button>
+        {filter === 'wishlist' && wishedCount > 0 ? (
+          <button
+            type="button"
+            className="filter-pill filter-pill-share"
+            title="Partager ou copier votre liste d’envies (WhatsApp, SMS…)"
+            onClick={() => void handleShareWishlist()}
+          >
+            <span className="btn-emoji" aria-hidden="true">
+              📤
+            </span>
+            Partager ma liste d’envies
+          </button>
+        ) : null}
       </div>
 
       {suggestions.length === 0 ? (
