@@ -2,7 +2,6 @@ import {
   Droplets,
   Heart,
   PawPrint,
-  Plus,
   Search,
   Sun,
   X,
@@ -178,11 +177,9 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           title="Afficher uniquement les plantes que vous avez mises en favori"
           onClick={() => setFilter('wishlist')}
         >
-          <Heart
-            size={13}
-            aria-hidden="true"
-            fill={filter === 'wishlist' || wishedCount > 0 ? 'currentColor' : 'none'}
-          />
+          <span className="btn-emoji" aria-hidden="true">
+            ❤️
+          </span>
           Mes envies{wishedCount > 0 ? ` (${wishedCount})` : ''}
         </button>
         <button
@@ -192,6 +189,9 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
           title="Afficher aussi les espèces déjà présentes dans votre herbier pour ajouter un autre exemplaire"
           onClick={() => setIncludeOwned((prev) => !prev)}
         >
+          <span className="btn-emoji" aria-hidden="true">
+            🌿
+          </span>
           Inclure mes espèces
         </button>
       </div>
@@ -285,7 +285,9 @@ export const PlantDiscoveryTab = memo(function PlantDiscoveryTab({
                       title={`Créer directement une fiche ${item.label} pré-remplie dans votre herbier`}
                       onClick={() => void handleQuickAdd(item)}
                     >
-                      <Plus size={15} aria-hidden="true" />
+                      <span className="btn-emoji" aria-hidden="true">
+                        ➕
+                      </span>
                       {isAdding ? 'Ajout en cours…' : 'Ajouter à mon herbier'}
                     </button>
                   ) : null}

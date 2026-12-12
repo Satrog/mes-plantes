@@ -1,15 +1,4 @@
-import {
-  Copy,
-  Home,
-  LayoutGrid,
-  List,
-  MapPin,
-  PawPrint,
-  Plus,
-  Search,
-  Sun,
-  X,
-} from 'lucide-react'
+import { MapPin, PawPrint, Search, X } from 'lucide-react'
 import {
   Suspense,
   lazy,
@@ -18,31 +7,20 @@ import {
   useEffect,
   useMemo,
   useState,
+  type ComponentProps,
 } from 'react'
 import {
   getArtworkKeyForPlant,
   getCareGuideForPlant,
 } from '../data/careGuides'
 import type { Plant, PotItem, RepottingPlan } from '../types/models'
-import { copyToClipboard } from '../utils/clipboard'
 import { readCuttings, subscribeCuttings } from '../utils/cuttingsStorage'
-import {
-  formatNextCheckLabel,
-  formatRecapNextCheck,
-  getTodayParis,
-} from '../utils/dates'
+import { getTodayParis } from '../utils/dates'
 import { getPlantNickname } from '../utils/nicknamesStorage'
-import {
-  getLightSourceMeta,
-  readRoomSpots,
-  subscribeRoomSpots,
-} from '../utils/roomsStorage'
 import { getHerbierTileStatus } from '../utils/viewHelpers'
 import { BotanicalLeafArtwork } from './BotanicalArtwork'
 import type { PromoteCuttingPayload } from './CuttingsTab'
-import { PlantAvatar } from './PlantAvatar'
 import { PlantQuickGauges } from './PlantQuickGauges'
-import type { ComponentProps } from 'react'
 
 type PotsViewProps = ComponentProps<typeof import('./PotsView').PotsView>
 
@@ -61,10 +39,6 @@ const BotanySchoolTab = lazy(() =>
 const loadPotsView = () => import('./PotsView')
 const PotsView = lazy(() =>
   loadPotsView().then((m) => ({ default: m.PotsView })),
-)
-const loadRoomsManagerModal = () => import('./RoomsManagerModal')
-const RoomsManagerModal = lazy(() =>
-  loadRoomsManagerModal().then((m) => ({ default: m.RoomsManagerModal })),
 )
 
 export type PlantsSubView =
@@ -137,14 +111,14 @@ export const PlantsView = memo(function PlantsView({
     }
   }
 
-  const [layoutMode, setLayoutMode] = useState<'grid' | 'rooms' | 'list'>('grid')
   const [searchQuery, setSearchQuery] = useState('')
   const deferredSearchQuery = useDeferredValue(searchQuery)
-  const [roomsOpen, setRoomsOpen] = useState(false)
-  const [roomSpots, setRoomSpots] = useState(() => readRoomSpots())
   const [activeCuttingsCount, setActiveCuttingsCount] = useState(
     () => readCuttings().filter((c) => c.stage !== 'potted').length,
   )
+  const [failedPhotoUrls, setFailedPhotoUrls] = useState<
+    Record<string, boolean>
+  >({})
 
   useEffect(() => {
     return subscribeCuttings(() => {
@@ -153,15 +127,6 @@ export const PlantsView = memo(function PlantsView({
       )
     })
   }, [])
-
-  useEffect(() => {
-    return subscribeRoomSpots(() => {
-      setRoomSpots(readRoomSpots())
-    })
-  }, [])
-  const [failedPhotoUrls, setFailedPhotoUrls] = useState<Record<string, boolean>>(
-    {},
-  )
 
   const today = todayProp ?? getTodayParis()
   const activePlants = useMemo(
@@ -193,44 +158,6 @@ export const PlantsView = memo(function PlantsView({
     })
   }, [activePlants, deferredSearchQuery])
 
-  const groupedByLocation = useMemo(() => {
-    const map = new Map<string, Plant[]>()
-    for (const plant of activePlants) {
-      const key = plant.location.trim() || 'Emplacement à définir'
-      const list = map.get(key) ?? []
-      list.push(plant)
-      map.set(key, list)
-    }
-    return Array.from(map.entries()).sort(([locA], [locB]) => {
-      if (locA === 'Emplacement à définir') return 1
-      if (locB === 'Emplacement à définir') return -1
-      return locA.localeCompare(locB, 'fr')
-    })
-  }, [activePlants])
-
-  const handleCopyRecap = async () => {
-    const lines: string[] = ['MES PLANTES — RÉCAP POUR LE TABLEAU', '']
-    for (const [location, group] of groupedByLocation) {
-      lines.push(`📍 ${location}`)
-      for (const plant of group) {
-        const nextCheck = formatRecapNextCheck(plant.nextCheckDate, today)
-        const light = plant.lightNeeds || 'Lumière non renseignée'
-        const criteria = plant.wateringCriteria || 'Critère non renseigné'
-        lines.push(
-          `- ${plant.name} | Lumière : ${light} | Arrosage : ${criteria} | Prochaine vérif. : ${nextCheck}`,
-        )
-      }
-      lines.push('')
-    }
-
-    const ok = await copyToClipboard(lines.join('\n').trim())
-    onNotify(
-      ok
-        ? 'Récap copié dans le presse-papiers.'
-        : 'Impossible de copier automatiquement.',
-    )
-  }
-
   return (
     <>
       <div
@@ -246,19 +173,10 @@ export const PlantsView = memo(function PlantsView({
           title="Afficher la collection de toutes vos plantes"
           onClick={() => setViewMode('cards')}
         >
+          <span className="btn-emoji" aria-hidden="true">
+            🌿
+          </span>
           Herbier ({activePlants.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={viewMode === 'sos'}
-          className={`segmented-btn ${viewMode === 'sos' ? 'active' : ''}`}
-          title="Diagnostiquer un symptôme sur une plante en difficulté"
-          onMouseEnter={() => void loadCareAccordions().catch(() => {})}
-          onFocus={() => void loadCareAccordions().catch(() => {})}
-          onClick={() => setViewMode('sos')}
-        >
-          SOS
         </button>
         <button
           type="button"
@@ -271,7 +189,25 @@ export const PlantsView = memo(function PlantsView({
           onFocus={() => void loadCuttingsTab().catch(() => {})}
           onClick={() => setViewMode('cuttings')}
         >
+          <span className="btn-emoji" aria-hidden="true">
+            ✂️
+          </span>
           Boutures{activeCuttingsCount > 0 ? ` (${activeCuttingsCount})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={viewMode === 'sos'}
+          className={`segmented-btn ${viewMode === 'sos' ? 'active' : ''}`}
+          title="Diagnostiquer un symptôme sur une plante en difficulté"
+          onMouseEnter={() => void loadCareAccordions().catch(() => {})}
+          onFocus={() => void loadCareAccordions().catch(() => {})}
+          onClick={() => setViewMode('sos')}
+        >
+          <span className="btn-emoji" aria-hidden="true">
+            🩺
+          </span>
+          SOS
         </button>
         <button
           type="button"
@@ -284,19 +220,25 @@ export const PlantsView = memo(function PlantsView({
           onFocus={() => void loadPotsView().catch(() => {})}
           onClick={() => setViewMode('pots')}
         >
-          Atelier{potsAttentionCount > 0 ? ` (${potsAttentionCount})` : ''}
+          <span className="btn-emoji" aria-hidden="true">
+            🪴
+          </span>
+          Fournitures{potsAttentionCount > 0 ? ` (${potsAttentionCount})` : ''}
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={viewMode === 'light'}
           className={`segmented-btn ${viewMode === 'light' ? 'active' : ''}`}
-          title="Tester l’exposition de vos pièces et placer chaque plante à la bonne lumière"
+          title="Tester l’exposition de vos pièces et vérifier l’éclairage de chaque plante"
           onMouseEnter={() => void loadCareAccordions().catch(() => {})}
           onFocus={() => void loadCareAccordions().catch(() => {})}
           onClick={() => setViewMode('light')}
         >
-          Placement & Lumière
+          <span className="btn-emoji" aria-hidden="true">
+            ☀️
+          </span>
+          Lumière
         </button>
         <button
           type="button"
@@ -309,7 +251,10 @@ export const PlantsView = memo(function PlantsView({
           onFocus={() => void loadBotanySchoolTab().catch(() => {})}
           onClick={() => setViewMode('school')}
         >
-          École de Botanique
+          <span className="btn-emoji" aria-hidden="true">
+            🎓
+          </span>
+          Guides
         </button>
       </div>
 
@@ -317,8 +262,7 @@ export const PlantsView = memo(function PlantsView({
         <>
           <h2 className="sr-only">Fiches des plantes</h2>
 
-          {/* Compact unified herbarium toolbar: search + density toggle + Add + rooms/copy actions */}
-          <div className="herbier-controls">
+          <div className="herbier-controls herbier-controls-simple">
             <div className="search-pill-wrap herbier-search">
               <Search
                 size={17}
@@ -345,104 +289,24 @@ export const PlantsView = memo(function PlantsView({
               ) : null}
             </div>
 
-            <div
-              className="density-toggle herbier-density"
-              role="group"
-              aria-label="Disposition"
-            >
-              <button
-                type="button"
-                className={`density-btn ${layoutMode === 'grid' ? 'active' : ''}`}
-                aria-pressed={layoutMode === 'grid'}
-                onClick={() => setLayoutMode('grid')}
-                aria-label="Affichage grille botanique"
-                title="Grille herbier"
-              >
-                <LayoutGrid size={16} aria-hidden="true" />
-                <span className="density-label">Herbier</span>
-              </button>
-              <button
-                type="button"
-                className={`density-btn ${layoutMode === 'rooms' ? 'active' : ''}`}
-                aria-pressed={layoutMode === 'rooms'}
-                onClick={() => setLayoutMode('rooms')}
-                aria-label="Affichage par pièce"
-                title="Regrouper par pièce"
-              >
-                <Home size={16} aria-hidden="true" />
-                <span className="density-label">Par pièce</span>
-              </button>
-              <button
-                type="button"
-                className={`density-btn ${layoutMode === 'list' ? 'active' : ''}`}
-                aria-pressed={layoutMode === 'list'}
-                onClick={() => setLayoutMode('list')}
-                aria-label="Affichage liste détaillée"
-                title="Liste détaillée"
-              >
-                <List size={16} aria-hidden="true" />
-                <span className="density-label">Liste</span>
-              </button>
-            </div>
-
             <button
               type="button"
               className="btn btn-primary btn-sm herbier-add-btn"
               title="Ajouter une nouvelle plante à votre herbier"
               onClick={onAddPlant}
             >
-              <Plus size={15} aria-hidden="true" />
+              <span className="btn-emoji" aria-hidden="true">
+                ➕
+              </span>
               Ajouter
             </button>
-
-            <div
-              className="filter-row herbier-filters"
-              role="group"
-              aria-label="Actions herbier"
-            >
-              <button
-                type="button"
-                className="filter-pill filter-pill-room"
-                onPointerDown={() => void loadRoomsManagerModal().catch(() => {})}
-                onClick={() => setRoomsOpen(true)}
-                aria-label="Gérer les pièces de mon appartement et leur lumière"
-                title="Créer les pièces de votre appartement et indiquer leur exposition (fenêtre ou lampe LED)"
-              >
-                <Home size={13} aria-hidden="true" />
-                Mes pièces
-              </button>
-
-              {activePlants.length > 0 ? (
-                <button
-                  type="button"
-                  className="filter-pill"
-                  title="Copier un résumé texte de toutes vos plantes dans le presse-papiers"
-                  onClick={() => void handleCopyRecap()}
-                >
-                  <Copy size={13} aria-hidden="true" />
-                  Copier le mémo
-                </button>
-              ) : null}
-            </div>
           </div>
-
-          {roomsOpen ? (
-            <Suspense fallback={null}>
-              <RoomsManagerModal
-                open
-                plants={plants}
-                onClose={() => setRoomsOpen(false)}
-                onNotify={onNotify}
-              />
-            </Suspense>
-          ) : null}
 
           {displayedPlants.length === 0 ? (
             <div className="empty-state">
               <h3>Aucune plante trouvée</h3>
             </div>
-          ) : layoutMode === 'grid' ? (
-            /* Airy 2→4 column botanical gallery with 3 scannable watering states */
+          ) : (
             <div className="botanical-grid">
               {displayedPlants.map((plant) => {
                 const tileStatus = getHerbierTileStatus(
@@ -450,9 +314,11 @@ export const PlantsView = memo(function PlantsView({
                   today,
                 )
                 const photoUrl = plant.photoId
-                  ? photoUrls[plant.photoId] ?? null
+                  ? (photoUrls[plant.photoId] ?? null)
                   : null
-                const showPhoto = Boolean(photoUrl && !failedPhotoUrls[photoUrl])
+                const showPhoto = Boolean(
+                  photoUrl && !failedPhotoUrls[photoUrl],
+                )
                 const artwork = getArtworkKeyForPlant(plant)
                 const guide = getCareGuideForPlant(plant)
 
@@ -538,262 +404,13 @@ export const PlantsView = memo(function PlantsView({
                 )
               })}
             </div>
-          ) : layoutMode === 'rooms' ? (
-            <div className="herbier-rooms-stack">
-              {(() => {
-                const roomSpotMap = new Map(
-                  roomSpots.map((s) => [s.name.trim().toLowerCase(), s]),
-                )
-                const groups = new Map<
-                  string,
-                  { label: string; plants: Plant[] }
-                >()
-                for (const plant of displayedPlants) {
-                  const rawLoc = plant.location.trim()
-                  const key = rawLoc ? rawLoc.toLowerCase() : '__unassigned__'
-                  const existing = groups.get(key)
-                  if (existing) {
-                    existing.plants.push(plant)
-                  } else {
-                    groups.set(key, {
-                      label: rawLoc || 'Sans pièce attribuée',
-                      plants: [plant],
-                    })
-                  }
-                }
-                const ordered = Array.from(groups.entries()).sort(([aK, a], [bK, b]) => {
-                  if (aK === '__unassigned__') return 1
-                  if (bK === '__unassigned__') return -1
-                  return a.label.localeCompare(b.label, 'fr')
-                })
-
-                return ordered.map(([key, group]) => {
-                  const matchedSpot = roomSpotMap.get(key)
-                  const lightMeta = matchedSpot
-                    ? getLightSourceMeta(matchedSpot.lightSource)
-                    : null
-
-                  return (
-                    <section
-                      key={key}
-                      className="herbier-room-group"
-                      aria-label={`Pièce ${group.label}`}
-                    >
-                      <div className="herbier-room-header">
-                        <div className="herbier-room-title-row">
-                          <MapPin size={15} aria-hidden="true" />
-                          <h3 className="herbier-room-title">{group.label}</h3>
-                          <span className="count-pill">
-                            {group.plants.length}
-                          </span>
-                        </div>
-                        {lightMeta ? (
-                          <span className="chip chip-teal">
-                            <Sun size={11} aria-hidden="true" />
-                            {lightMeta.shortLabel}
-                            {matchedSpot?.distanceNote
-                              ? ` · ${matchedSpot.distanceNote}`
-                              : ''}
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="botanical-grid">
-                        {group.plants.map((plant) => {
-                          const tileStatus = getHerbierTileStatus(
-                            plant.nextCheckDate,
-                            today,
-                          )
-                          const photoUrl = plant.photoId
-                            ? photoUrls[plant.photoId] ?? null
-                            : null
-                          const showPhoto = Boolean(
-                            photoUrl && !failedPhotoUrls[photoUrl],
-                          )
-                          const artwork = getArtworkKeyForPlant(plant)
-                          const guide = getCareGuideForPlant(plant)
-
-                          return (
-                            <button
-                              key={plant.id}
-                              type="button"
-                              data-tile-state={tileStatus.state}
-                              className={`botanical-tile state-${tileStatus.state} ${tileStatus.state === 'due' ? 'due' : ''}`}
-                              onClick={() => onSelectPlant(plant)}
-                            >
-                              <div
-                                className={`botanical-tile-stage state-${tileStatus.state}`}
-                              >
-                                {showPhoto && photoUrl ? (
-                                  <img
-                                    src={photoUrl}
-                                    alt={plant.name}
-                                    className="botanical-tile-photo"
-                                    loading="lazy"
-                                    onError={() =>
-                                      setFailedPhotoUrls((prev) => ({
-                                        ...prev,
-                                        [photoUrl]: true,
-                                      }))
-                                    }
-                                  />
-                                ) : (
-                                  <BotanicalLeafArtwork
-                                    kind={artwork}
-                                    size={88}
-                                  />
-                                )}
-                                <span
-                                  className={`tile-status-dot ${
-                                    tileStatus.state === 'due'
-                                      ? 'due'
-                                      : tileStatus.state === 'week'
-                                        ? 'week'
-                                        : 'ok'
-                                  }`}
-                                  aria-hidden="true"
-                                />
-                              </div>
-                              <div className="botanical-tile-name">
-                                {plant.name}
-                              </div>
-                              {plant.botanicalName ? (
-                                <div className="botanical-tile-latin">
-                                  {plant.botanicalName}
-                                </div>
-                              ) : null}
-                              <div className="botanical-tile-meta">
-                                <span className="botanical-tile-room">
-                                  <MapPin size={11} aria-hidden="true" />
-                                  <span className="botanical-tile-room-text">
-                                    {plant.location || 'À placer'}
-                                  </span>
-                                </span>
-                                {guide.petFriendly ? (
-                                  <span
-                                    className="tile-pet-icon"
-                                    title="Pet-friendly"
-                                    aria-label="Pet-friendly"
-                                  >
-                                    <PawPrint size={11} aria-hidden="true" />
-                                  </span>
-                                ) : null}
-                              </div>
-                              <PlantQuickGauges plant={plant} variant="micro" />
-                              <div
-                                className={`botanical-tile-pill ${
-                                  tileStatus.state === 'due'
-                                    ? 'due'
-                                    : tileStatus.state === 'week'
-                                      ? 'week'
-                                      : 'calm'
-                                }`}
-                              >
-                                {tileStatus.pillLabel}
-                              </div>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    </section>
-                  )
-                })
-              })()}
-            </div>
-          ) : (
-            <div className="cards-grid">
-              {displayedPlants.map((plant) => {
-                const status = formatNextCheckLabel(plant.nextCheckDate, today)
-                const tileStatus = getHerbierTileStatus(
-                  plant.nextCheckDate,
-                  today,
-                )
-                const photoUrl = plant.photoId
-                  ? photoUrls[plant.photoId] ?? null
-                  : null
-                const artwork = getArtworkKeyForPlant(plant)
-                const guide = getCareGuideForPlant(plant)
-
-                return (
-                  <article key={plant.id} className="card">
-                    <button
-                      type="button"
-                      className="plant-card-trigger"
-                      onClick={() => onSelectPlant(plant)}
-                    >
-                      <PlantAvatar
-                        photoUrl={photoUrl}
-                        name={plant.name}
-                        artwork={artwork}
-                        size={60}
-                      />
-                      <div className="plant-info">
-                        <h3 className="plant-name">{plant.name}</h3>
-                        {plant.botanicalName ? (
-                          <p className="plant-botanical">
-                            {plant.botanicalName}
-                          </p>
-                        ) : null}
-                        <div className="meta-row">
-                          <span
-                            className={`chip ${plant.location ? '' : 'chip-muted'}`}
-                          >
-                            <MapPin size={12} aria-hidden="true" />
-                            {plant.location || 'Emplacement à définir'}
-                          </span>
-                          <span
-                            className={`chip ${
-                              tileStatus.state === 'due'
-                                ? 'chip-due'
-                                : tileStatus.state === 'week'
-                                  ? 'chip-week'
-                                  : 'chip-green'
-                            }`}
-                          >
-                            {status.label}
-                          </span>
-                          {guide.petFriendly ? (
-                            <span className="chip chip-green">
-                              <PawPrint size={11} aria-hidden="true" />
-                              Pet-friendly
-                            </span>
-                          ) : null}
-                          {plant.wateringMode === 'reservoir' ? (
-                            <span className="chip chip-teal">Pot à réserve</span>
-                          ) : null}
-                          <span className="chip">
-                            {plant.potDiameterCm != null
-                              ? `Ø ${plant.potDiameterCm} cm`
-                              : 'Pot à mesurer'}
-                          </span>
-                        </div>
-                        {plant.lightNeeds ? (
-                          <p className="last-watered-line">
-                            <span
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 5,
-                              }}
-                            >
-                              <Sun size={13} aria-hidden="true" />
-                              {plant.lightNeeds}
-                            </span>
-                          </p>
-                        ) : null}
-                      </div>
-                    </button>
-                  </article>
-                )
-              })}
-            </div>
           )}
         </>
       ) : viewMode === 'cuttings' ? (
         <Suspense
           fallback={
             <div className="empty-state" role="status" aria-live="polite">
-              <p>Ouverture de l’atelier boutures…</p>
+              <p>Ouverture des boutures…</p>
             </div>
           }
         >
@@ -810,7 +427,7 @@ export const PlantsView = memo(function PlantsView({
         <Suspense
           fallback={
             <div className="empty-state" role="status" aria-live="polite">
-              <p>Ouverture de l’atelier pots &amp; rempotages…</p>
+              <p>Ouverture des fournitures…</p>
             </div>
           }
         >
@@ -849,7 +466,7 @@ export const PlantsView = memo(function PlantsView({
         </>
       ) : viewMode === 'light' ? (
         <>
-          <h2 className="sr-only">Placement et lumière</h2>
+          <h2 className="sr-only">Lumière</h2>
           <Suspense
             fallback={
               <div className="empty-state" role="status" aria-live="polite">
@@ -869,7 +486,7 @@ export const PlantsView = memo(function PlantsView({
         <Suspense
           fallback={
             <div className="empty-state" role="status" aria-live="polite">
-              <p>Ouverture de l’École de Botanique…</p>
+              <p>Ouverture des guides…</p>
             </div>
           }
         >

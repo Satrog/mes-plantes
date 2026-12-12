@@ -462,7 +462,7 @@ export const PotsView = memo(function PotsView({
 
   return (
     <>
-      <div className="segmented" role="tablist" aria-label="Sections pots">
+      <div className="segmented" role="tablist" aria-label="Sections fournitures">
         <button
           type="button"
           role="tab"
@@ -470,6 +470,9 @@ export const PotsView = memo(function PotsView({
           className={`segmented-btn ${subTab === 'repottings' ? 'active' : ''}`}
           onClick={() => setSubTab('repottings')}
         >
+          <span className="btn-emoji" aria-hidden="true">
+            🪴
+          </span>
           Rempotages ({activeRepottingsCount})
         </button>
         <button
@@ -479,6 +482,9 @@ export const PotsView = memo(function PotsView({
           className={`segmented-btn ${subTab === 'inventory' ? 'active' : ''}`}
           onClick={() => setSubTab('inventory')}
         >
+          <span className="btn-emoji" aria-hidden="true">
+            📦
+          </span>
           Inventaire
         </button>
         <button
@@ -488,6 +494,9 @@ export const PotsView = memo(function PotsView({
           className={`segmented-btn ${subTab === 'shopping' ? 'active' : ''}`}
           onClick={() => setSubTab('shopping')}
         >
+          <span className="btn-emoji" aria-hidden="true">
+            🛒
+          </span>
           Achats ({totalToBuyCount})
         </button>
       </div>
@@ -504,7 +513,9 @@ export const PotsView = memo(function PotsView({
                 setShowPlanModal(true)
               }}
             >
-              <Plus size={15} aria-hidden="true" />
+              <span className="btn-emoji" aria-hidden="true">
+                ➕
+              </span>
               Nouveau rempotage
             </button>
           </div>

@@ -1,11 +1,7 @@
 import {
-  CalendarCheck2,
   Cloud,
   CloudOff,
-  Globe2,
-  Leaf,
   SlidersHorizontal,
-  Sparkles,
   WifiOff,
   X,
 } from 'lucide-react'
@@ -648,7 +644,9 @@ export function App() {
                 title="Voir les plantes à vérifier aujourd’hui et le planning de la semaine"
                 onClick={() => handleSelectTab('today')}
               >
-                <CalendarCheck2 size={17} aria-hidden="true" />
+                <span className="btn-emoji" aria-hidden="true">
+                  📅
+                </span>
                 <span>Aujourd’hui</span>
                 {app.dueCount > 0 ? (
                   <span className="desktop-nav-badge">
@@ -662,13 +660,15 @@ export function App() {
                 type="button"
                 className={`desktop-nav-item ${activeTab === 'plants' ? 'active' : ''}`}
                 aria-current={activeTab === 'plants' ? 'page' : undefined}
-                title="Gérer votre herbier, vos boutures, votre atelier pots, SOS, lumière et École de Botanique"
+                title="Gérer votre herbier, vos boutures, SOS, fournitures, lumière et guides"
                 onPointerDown={() => prefetchTabChunk('plants')}
                 onMouseEnter={() => prefetchTabChunk('plants')}
                 onFocus={() => prefetchTabChunk('plants')}
                 onClick={() => handleSelectTab('plants')}
               >
-                <Leaf size={17} aria-hidden="true" />
+                <span className="btn-emoji" aria-hidden="true">
+                  🌿
+                </span>
                 <span>Mon herbier</span>
                 {potsAttentionCount > 0 ? (
                   <span className="desktop-nav-badge desktop-nav-badge-teal">
@@ -688,7 +688,9 @@ export function App() {
                 onFocus={() => prefetchTabChunk('discover')}
                 onClick={() => handleSelectTab('discover')}
               >
-                <Sparkles size={17} aria-hidden="true" />
+                <span className="btn-emoji" aria-hidden="true">
+                  ✨
+                </span>
                 <span>Découvrir</span>
               </button>
 
@@ -702,7 +704,9 @@ export function App() {
                 onFocus={() => prefetchTabChunk('origins')}
                 onClick={() => handleSelectTab('origins')}
               >
-                <Globe2 size={17} aria-hidden="true" />
+                <span className="btn-emoji" aria-hidden="true">
+                  🌍
+                </span>
                 <span>Carnet botanique</span>
               </button>
             </nav>
@@ -945,7 +949,9 @@ export function App() {
           onClick={() => handleSelectTab('today')}
         >
           <span className="nav-icon-wrap">
-            <CalendarCheck2 size={20} aria-hidden="true" />
+            <span className="nav-emoji" aria-hidden="true">
+              📅
+            </span>
             {app.dueCount > 0 ? (
               <span className="nav-badge">
                 {app.dueCount}
@@ -960,12 +966,14 @@ export function App() {
           type="button"
           className={`nav-item ${activeTab === 'plants' ? 'active' : ''}`}
           aria-current={activeTab === 'plants' ? 'page' : undefined}
-          title="Gérer votre herbier, vos boutures, votre atelier pots, SOS, lumière et École de Botanique"
+          title="Gérer votre herbier, vos boutures, SOS, fournitures, lumière et guides"
           onPointerDown={() => prefetchTabChunk('plants')}
           onClick={() => handleSelectTab('plants')}
         >
           <span className="nav-icon-wrap">
-            <Leaf size={20} aria-hidden="true" />
+            <span className="nav-emoji" aria-hidden="true">
+              🌿
+            </span>
             {potsAttentionCount > 0 ? (
               <span className="nav-badge nav-badge-teal">
                 {potsAttentionCount}
@@ -985,7 +993,9 @@ export function App() {
           onClick={() => handleSelectTab('discover')}
         >
           <span className="nav-icon-wrap">
-            <Sparkles size={20} aria-hidden="true" />
+            <span className="nav-emoji" aria-hidden="true">
+              ✨
+            </span>
           </span>
           <span>Découvrir</span>
         </button>
@@ -999,7 +1009,9 @@ export function App() {
           onClick={() => handleSelectTab('origins')}
         >
           <span className="nav-icon-wrap">
-            <Globe2 size={20} aria-hidden="true" />
+            <span className="nav-emoji" aria-hidden="true">
+              🌍
+            </span>
           </span>
           <span>Carnet botanique</span>
         </button>

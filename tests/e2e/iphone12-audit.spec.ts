@@ -120,31 +120,32 @@ test.describe('Audit complet iPhone 12 (390×844)', () => {
     await nav.getByRole('button', { name: /Mon herbier/i }).click()
     await check('2a. Mon herbier — Herbier')
 
-    // Audit PlantFormModal & RoomsManagerModal on iPhone 12
-    await page.getByRole('button', { name: 'Ajouter' }).click()
+    // Audit PlantFormModal on iPhone 12
+    await page.getByRole('button', { name: /Ajouter/i }).click()
     await check('2a-modal. PlantFormModal')
-    await page.getByRole('button', { name: 'Fermer' }).click()
-
-    await page
-      .getByRole('button', { name: /Gérer les pièces de mon appartement/i })
-      .click()
-    await check('2a-modal. RoomsManagerModal')
     await page.getByRole('button', { name: 'Fermer' }).click()
 
     await page.getByRole('tab', { name: /Boutures/i }).click()
     await check('2b. Mon herbier — Boutures')
 
-    await page.getByRole('tab', { name: /Atelier/i }).click()
-    await check('2c. Mon herbier — Atelier')
+    await page.getByRole('tab', { name: /SOS/i }).click()
+    await check('2c. Mon herbier — SOS')
 
-    await page.getByRole('tab', { name: 'SOS' }).click()
-    await check('2d. Mon herbier — SOS')
+    await page.getByRole('tab', { name: /Fournitures/i }).click()
+    await check('2d. Mon herbier — Fournitures')
 
-    await page.getByRole('tab', { name: 'Placement & Lumière' }).click()
-    await check('2e. Mon herbier — Placement & Lumière')
+    await page.getByRole('tab', { name: /Lumière/i }).click()
+    await check('2e. Mon herbier — Lumière')
 
-    await page.getByRole('tab', { name: 'École de Botanique' }).click()
-    await check('2f. Mon herbier — École de Botanique')
+    await page.getByRole('button', { name: /Vérifier l’éclairage/i }).click()
+    await check('2e-audit. Mon herbier — Audit éclairage')
+
+    await page.getByRole('button', { name: /Mes pièces/i }).click()
+    await check('2e-modal. RoomsManagerModal')
+    await page.getByRole('button', { name: 'Fermer' }).click()
+
+    await page.getByRole('tab', { name: /Guides/i }).click()
+    await check('2f. Mon herbier — Guides')
 
     await nav.getByRole('button', { name: /Découvrir/i }).click()
     await check('3. Découvrir')

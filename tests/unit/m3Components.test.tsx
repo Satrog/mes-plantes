@@ -258,27 +258,18 @@ describe('PlantsView', () => {
     // Heading hierarchy: h2 exists
     expect(container.querySelector('h2')).not.toBeNull()
 
-    // Filter pills are removed; density toggle keeps aria-pressed
+    // Filter pills & extra layout buttons are removed in V4.8
     expect(screen.queryByRole('group', { name: /Filtrer les plantes/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: /Toutes \(/i })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Débutant' })).toBeNull()
-
-    const herbiBtn = screen.getByRole('button', {
-      name: /Affichage grille botanique/i,
-    })
-    expect(herbiBtn).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: /Mes pièces/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Copier le mémo/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Par pièce/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Liste/i })).toBeNull()
 
     // Tile image error falls back to SVG
     const tileImg = screen.getByRole('img', { name: 'Ficus lyrata' })
     fireEvent.error(tileImg)
     expect(screen.queryByRole('img', { name: 'Ficus lyrata' })).toBeNull()
     expect(container.querySelector('.botanical-tile-stage svg')).not.toBeNull()
-
-    // Direct 1-tap memo copy replaces old Récap tableau sub-tab
-    expect(
-      screen.getByRole('button', { name: /Copier le mémo/i }),
-    ).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: /Récap tableau/i })).toBeNull()
   })
 })
 

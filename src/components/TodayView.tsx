@@ -1,10 +1,8 @@
 import {
   CheckCircle2,
   ChevronDown,
-  Droplets,
   MapPin,
   Sparkles,
-  Sprout,
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { getArtworkKeyForPlant } from '../data/careGuides'
@@ -233,7 +231,9 @@ export const TodayView = memo(function TodayView({
               onWatered(plant)
             }}
           >
-            <Droplets size={16} aria-hidden="true" />
+            <span className="btn-emoji" aria-hidden="true">
+              💧
+            </span>
             Arrosée
           </button>
 
@@ -243,7 +243,9 @@ export const TodayView = memo(function TodayView({
             title="Le terreau est encore frais : reporter la vérification sans arroser"
             onClick={() => onSoilHumid(plant)}
           >
-            <Sprout size={16} aria-hidden="true" />
+            <span className="btn-emoji" aria-hidden="true">
+              🌱
+            </span>
             Terreau encore humide
           </button>
         </div>

@@ -12,7 +12,6 @@ import {
   toCloudPlantPayload,
 } from '../../src/firebase/cloudSync'
 import type { Plant } from '../../src/types/models'
-import { writeRoomSpots } from '../../src/utils/roomsStorage'
 
 function makePlant(overrides: Partial<Plant> = {}): Plant {
   return {
@@ -125,7 +124,7 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     render(<BotanySchoolTab />)
 
     expect(
-      screen.getByRole('heading', { name: /École de Botanique — Boutures/i }),
+      screen.getByRole('heading', { name: /Guides — Boutures/i }),
     ).toBeTruthy()
     expect(screen.getByText(/5 points qu’on oublie souvent/i)).toBeTruthy()
 
@@ -133,7 +132,7 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     fireEvent.click(screen.getByRole('tab', { name: /Maladies & nuisibles/i }))
     expect(
       screen.getByRole('heading', {
-        name: /École de Botanique — Maladies & nuisibles/i,
+        name: /Guides — Maladies & nuisibles/i,
       }),
     ).toBeTruthy()
     expect(screen.getByText(/Cochenilles farineuses/i)).toBeTruthy()
@@ -144,21 +143,17 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
     expect(screen.queryByText(/Cochenilles farineuses/i)).toBeNull()
   })
 
-  it('regroupe les plantes par pièce avec badge lumière dans PlantsView (mode Par pièce)', () => {
-    writeRoomSpots([
-      {
-        id: 'spot-1',
-        name: 'Salon',
-        lightSource: 'grow_lamp',
-        distanceNote: 'Lampe LED 10 h/j',
-      },
-    ])
-
+  it('affiche un herbier épuré sans boutons Par pièce, Liste, Mes pièces ni Copier le mémo', () => {
     render(
       <PlantsView
         plants={[
           makePlant({ id: 'p-1', name: 'Pilea', location: 'Salon' }),
-          makePlant({ id: 'p-2', name: 'Plante ZZ', location: 'Chambre' }),
+          makePlant({
+            id: 'p-2',
+            name: 'Plante ZZ',
+            botanicalName: 'Zamioculcas zamiifolia',
+            location: 'Chambre',
+          }),
         ]}
         today="2026-06-05"
         photoUrls={{}}
@@ -168,10 +163,12 @@ describe('V3.7 — Synchro auxiliaire, ajout express, maladies & Herbier par pi�
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /Affichage par pièce/i }))
-    expect(screen.getByRole('heading', { name: 'Salon' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Chambre' })).toBeTruthy()
-    expect(screen.getByText(/Lampe LED · Lampe LED 10 h\/j/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Pilea/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Plante ZZ/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Par pièce/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Liste/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Mes pièces/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Copier le mémo/i })).toBeNull()
   })
 
   it('permet de saisir et afficher le surnom et le nom botanique tout en protégeant la synchro Firestore', async () => {

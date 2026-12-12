@@ -1,10 +1,7 @@
 import {
   CheckCircle2,
-  Droplets,
-  Plus,
   Scissors,
   Sparkles,
-  Sprout,
   Trash2,
 } from 'lucide-react'
 import { memo, useEffect, useMemo, useState } from 'react'
@@ -319,7 +316,9 @@ export const CuttingsTab = memo(function CuttingsTab({
                 onNotify?.(`Eau changée pour « ${cutting.label} ».`)
               }}
             >
-              <Droplets size={14} aria-hidden="true" />
+              <span className="btn-emoji" aria-hidden="true">
+                💧
+              </span>
               {waterDue
                 ? `Changer l’eau (J+${waterDays})`
                 : 'Eau changée ✓'}
@@ -334,7 +333,9 @@ export const CuttingsTab = memo(function CuttingsTab({
               title="Créer une nouvelle plante dans votre herbier à partir de cette bouture"
               onClick={() => void handlePromote(cutting)}
             >
-              <Sprout size={14} aria-hidden="true" />
+              <span className="btn-emoji" aria-hidden="true">
+                🌱
+              </span>
               {promotingId === cutting.id
                 ? 'Ajout…'
                 : 'Passer dans mon herbier'}
@@ -369,7 +370,9 @@ export const CuttingsTab = memo(function CuttingsTab({
           title="Enregistrer une nouvelle bouture à suivre"
           onClick={() => setShowForm((prev) => !prev)}
         >
-          <Plus size={15} aria-hidden="true" />
+          <span className="btn-emoji" aria-hidden="true">
+            {showForm ? '✖️' : '✂️'}
+          </span>
           {showForm ? 'Fermer' : 'Nouvelle bouture'}
         </button>
       </div>

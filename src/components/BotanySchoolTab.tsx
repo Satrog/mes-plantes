@@ -1,11 +1,9 @@
 import {
   BookOpen,
   Bug,
-  Droplets,
   FlaskConical,
   GraduationCap,
   Layers,
-  Scissors,
   ShieldAlert,
   Sparkles,
   Sun,
@@ -110,7 +108,7 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
           </span>
           <div>
             <h2 id="botany-school-heading" className="cuttings-hero-title">
-              École de Botanique — {activeTopic.titleSuffix}
+              Guides — {activeTopic.titleSuffix}
             </h2>
           </div>
         </div>
@@ -118,10 +116,22 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
         <div
           className="filter-row"
           role="tablist"
-          aria-label="Sujets de l’École de Botanique"
+          aria-label="Sujets des Guides"
         >
           {TOPICS.map((t) => {
             const active = t.key === topic
+            const emoji =
+              t.key === 'boutures'
+                ? '✂️'
+                : t.key === 'maladies'
+                  ? '🐛'
+                  : t.key === 'arrosage'
+                    ? '💧'
+                    : t.key === 'lumiere'
+                      ? '☀️'
+                      : t.key === 'rempotage'
+                        ? '🪴'
+                        : '🧪'
             return (
               <button
                 key={t.key}
@@ -132,19 +142,9 @@ export const BotanySchoolTab = memo(function BotanySchoolTab() {
                 title={t.tooltip}
                 onClick={() => setTopic(t.key)}
               >
-                {t.key === 'boutures' ? (
-                  <Scissors size={13} aria-hidden="true" />
-                ) : t.key === 'maladies' ? (
-                  <Bug size={13} aria-hidden="true" />
-                ) : t.key === 'arrosage' ? (
-                  <Droplets size={13} aria-hidden="true" />
-                ) : t.key === 'lumiere' ? (
-                  <Sun size={13} aria-hidden="true" />
-                ) : t.key === 'rempotage' ? (
-                  <Layers size={13} aria-hidden="true" />
-                ) : (
-                  <FlaskConical size={13} aria-hidden="true" />
-                )}
+                <span className="btn-emoji" aria-hidden="true">
+                  {emoji}
+                </span>
                 {t.label}
               </button>
             )

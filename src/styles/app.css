@@ -7135,3 +7135,168 @@ summary {
 .detail-cell-latin {
   font-style: italic;
 }
+
+/* =========================================================
+   V4.8 — Cohesive Button Emojis & Light Audit Panel
+   ========================================================= */
+.btn-emoji {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05em;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.nav-emoji {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.herbier-controls-simple {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.herbier-controls-simple .herbier-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.placement-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.light-audit-panel {
+  margin-bottom: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.light-audit-ok {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--green);
+}
+
+.light-audit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.light-audit-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.light-audit-card.severity-avoid {
+  border-color: rgba(240, 113, 68, 0.45);
+}
+
+.light-audit-card.severity-caution {
+  border-color: rgba(245, 185, 66, 0.45);
+}
+
+.light-audit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.light-audit-plant-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.light-audit-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.light-audit-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.light-audit-name {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.light-audit-meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.light-audit-ignore-btn {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.light-audit-reco {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.light-audit-ignored-wrap {
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.light-audit-ignored-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.light-audit-ignored-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}

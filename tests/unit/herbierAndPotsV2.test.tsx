@@ -120,13 +120,13 @@ describe('UI-2 — Mon herbier (PlantsView)', () => {
     const tabs = within(
       screen.getByRole('tablist', { name: /Mode d’affichage/i }),
     ).getAllByRole('tab')
-    expect(tabs.map((t) => t.textContent?.trim())).toEqual([
-      'Herbier (4)',
-      'SOS',
-      'Boutures',
-      'Atelier',
-      'Placement & Lumière',
-      'École de Botanique',
+    expect(tabs.map((t) => t.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      '🌿Herbier (4)',
+      '✂️Boutures',
+      '🩺SOS',
+      '🪴Fournitures',
+      '☀️Lumière',
+      '🎓Guides',
     ])
 
     // Filter pills are removed
@@ -201,16 +201,10 @@ describe('UI-2 — Mon herbier (PlantsView)', () => {
     expect(calmTile).toHaveAttribute('data-tile-state', 'calm')
     expect(within(calmTile).getByText('Bureau')).toBeInTheDocument()
 
-    // Compact controls expose search, layout toggle, and Ajouter button
+    // Compact controls expose search and Ajouter button
     expect(
       screen.getByRole('searchbox', { name: 'Rechercher une plante' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('button', { name: 'Affichage grille botanique' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    expect(
-      screen.getByRole('button', { name: 'Affichage liste détaillée' }),
-    ).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('button', { name: 'Ajouter' })).toBeInTheDocument()
   })
 })

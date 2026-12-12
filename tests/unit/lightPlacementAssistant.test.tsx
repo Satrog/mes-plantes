@@ -103,4 +103,37 @@ describe('LightPlacementAssistant — Où placer mes plantes ?', () => {
     fireEvent.click(screen.getByRole('button', { name: /Plante ZZ/ }))
     expect(onSelectPlant).toHaveBeenCalledWith(zz)
   })
+
+  it('détecte les plantes mal éclairées, affiche une recommandation et permet d’ignorer / rétablir', () => {
+    window.localStorage.clear()
+    const kalanchoe = makePlant({
+      id: 'kal-1',
+      name: 'Kalanchoé blanc',
+      botanicalName: 'Kalanchoe blossfeldiana',
+      location: 'Couloir',
+      lightNeeds: 'Couloir sombre',
+    })
+
+    render(<LightPlacementAssistant plants={[kalanchoe]} />)
+
+    // Bouton Vérifier l'éclairage indique 1 plante à vérifier
+    const auditBtn = screen.getByRole('button', {
+      name: /Vérifier l’éclairage \(1\)/i,
+    })
+    fireEvent.click(auditBtn)
+
+    expect(screen.getByText('Trop sombre')).toBeInTheDocument()
+    expect(screen.getByText(/Manque de soleil/i)).toBeInTheDocument()
+
+    // Cliquer sur Ignorer masque l'alerte
+    fireEvent.click(screen.getByRole('button', { name: /Ignorer/i }))
+    expect(
+      screen.getByText(/Toutes vos plantes sont bien placées/i),
+    ).toBeInTheDocument()
+
+    // Possibilité de rétablir la plante ignorée
+    fireEvent.click(screen.getByRole('button', { name: /Ignorées \(1\)/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Rétablir/i }))
+    expect(screen.getByText('Trop sombre')).toBeInTheDocument()
+  })
 })

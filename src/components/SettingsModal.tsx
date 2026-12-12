@@ -4,9 +4,7 @@ import {
   CloudOff,
   Info,
   LogOut,
-  Moon,
   RefreshCw,
-  Sun,
 } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -188,7 +186,9 @@ export function SettingsModal({
               aria-pressed={theme === 'dark'}
               onClick={() => onSetTheme('dark')}
             >
-              <Moon size={16} aria-hidden="true" />
+              <span className="btn-emoji" aria-hidden="true">
+                🌙
+              </span>
               Serre de nuit
             </button>
             <button
@@ -197,7 +197,9 @@ export function SettingsModal({
               aria-pressed={theme === 'light'}
               onClick={() => onSetTheme('light')}
             >
-              <Sun size={16} aria-hidden="true" />
+              <span className="btn-emoji" aria-hidden="true">
+                ☀️
+              </span>
               Herbier clair
             </button>
           </div>
