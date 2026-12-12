@@ -1252,7 +1252,8 @@ function computeArtworkKeyForPlant(plant: PlantArtworkLookup): ArtworkKey {
     haystack.includes('lyrata') ||
     haystack.includes('elastica') ||
     haystack.includes('benjamina') ||
-    haystack.includes('microcarpa')
+    haystack.includes('microcarpa') ||
+    haystack.includes('ginseng')
   ) {
     return 'ficus'
   }
