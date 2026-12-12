@@ -608,7 +608,7 @@ describe('SettingsModal', () => {
 
     // À propos section present
     expect(screen.getByText('À propos')).toBeInTheDocument()
-    expect(screen.getByText(/Mes plantes — Herbier personnel/i)).toBeInTheDocument()
+    expect(screen.queryByText(/Mes plantes — Herbier personnel/i)).toBeNull()
 
     // Theme switch works inside Settings
     fireEvent.click(screen.getByRole('button', { name: /Herbier clair/i }))

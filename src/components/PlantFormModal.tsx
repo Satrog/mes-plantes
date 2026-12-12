@@ -97,7 +97,6 @@ function PlantFormContent({
     botanicalName,
     illustrationKey,
   })
-  const activePreset = SPECIES_PRESETS.find((p) => p.key === resolvedArtwork)
   const hasLegacyPhoto =
     Boolean(photoPreview) ||
     (Boolean(plant?.photoId) && photoChange.kind !== 'remove')
@@ -296,11 +295,6 @@ function PlantFormContent({
                   {plant
                     ? 'Illustration botanique'
                     : 'Espèce & illustration (pré-remplit la fiche)'}
-                </span>
-                <span className="field-hint">
-                  {illustrationKey === null
-                    ? `Détection automatique : ${activePreset?.label ?? 'Autre plante'}`
-                    : `Sélectionnée : ${activePreset?.label ?? 'Autre plante'}`}
                 </span>
               </div>
             </div>

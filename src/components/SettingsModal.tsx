@@ -435,24 +435,19 @@ export function SettingsModal({
           <Info size={17} color="var(--green)" aria-hidden="true" />
           <strong style={{ fontSize: 15 }}>À propos</strong>
         </div>
-        <p
-          style={{
-            margin: 0,
-            fontSize: 13,
-            color: 'var(--text-secondary)',
-            lineHeight: 1.5,
-          }}
-        >
-          Mes plantes — Herbier personnel hors ligne &amp; suivi d’arrosage.
-          {commitDateLabel || commitSha ? (
-            <>
-              <br />
-              Dernier commit :{' '}
-              {commitDateLabel || 'Build locale'}
-              {commitSha ? ` (${commitSha})` : ''}
-            </>
-          ) : null}
-        </p>
+        {commitDateLabel || commitSha ? (
+          <p
+            style={{
+              margin: 0,
+              fontSize: 13,
+              color: 'var(--text-secondary)',
+              lineHeight: 1.5,
+            }}
+          >
+            Dernier commit : {commitDateLabel || 'Build locale'}
+            {commitSha ? ` (${commitSha})` : ''}
+          </p>
+        ) : null}
       </div>
     </BottomSheet>
   )

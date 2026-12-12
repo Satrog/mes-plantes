@@ -88,11 +88,6 @@ function FirstCheckDateContent({
     >
       {error ? <div className="alert-error">{error}</div> : null}
 
-      <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
-        Choisissez quand vérifier à nouveau le terreau. Ce rappel sert uniquement
-        à contrôler l’humidité, jamais à arroser automatiquement.
-      </p>
-
       <div className="field">
         <span className="field-label">Prochaine vérification rapide</span>
         <div className="quick-choices">
@@ -176,7 +171,6 @@ function PostponeCheckContent({
   onConfirm,
 }: Omit<PostponeModalProps, 'plant'> & { plant: Plant }) {
   const today = getTodayParis()
-  const [days, setDays] = useState<number>(2)
   const [customDate, setCustomDate] = useState<string>(addDays(today, 2))
   const [error, setError] = useState<string | null>(null)
 
@@ -219,11 +213,6 @@ function PostponeCheckContent({
     >
       {error ? <div className="alert-error">{error}</div> : null}
 
-      <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
-        Le contrôle d’aujourd’hui sera enregistré sans modifier la date du
-        dernier arrosage.
-      </p>
-
       <div className="field">
         <span className="field-label">Reporter la vérification de</span>
         <div className="quick-choices">
@@ -234,7 +223,6 @@ function PostponeCheckContent({
               className={`choice-chip ${customDate === addDays(today, d) ? 'active' : ''}`}
               onClick={() => {
                 setError(null)
-                setDays(d)
                 setCustomDate(addDays(today, d))
               }}
             >
@@ -253,18 +241,10 @@ function PostponeCheckContent({
           max={addDays(today, 365)}
           value={customDate}
           onChange={(e) => {
-            const val = e.target.value
-            setCustomDate(val)
+            setCustomDate(e.target.value)
             setError(null)
-            if (val) {
-              const delta = diffDays(today, val)
-              setDays(Math.max(1, delta))
-            }
           }}
         />
-        <span className="field-hint">
-          Report de {days} jour{days > 1 ? 's' : ''} (max 365 jours).
-        </span>
       </label>
     </BottomSheet>
   )

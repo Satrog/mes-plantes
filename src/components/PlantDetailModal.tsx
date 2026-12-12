@@ -406,10 +406,10 @@ function PlantDetailContent({
 
             {showHistory ? (
               <div className="detail-history-body">
-                <div className="section-header" style={{ marginBottom: 8 }}>
-                  <span className="detail-cell-label">
-                    Journal des gestes enregistrés
-                  </span>
+                <div
+                  className="section-header"
+                  style={{ marginBottom: 8, justifyContent: 'flex-end' }}
+                >
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -653,7 +653,7 @@ function PlantDetailContent({
               <div className="botanist-story-card">
                 <div className="botanist-story-badge">
                   <Sparkles size={13} aria-hidden="true" />
-                  Repères botaniques (à adapter à votre appartement)
+                  Repères botaniques
                 </div>
                 <p className="botanist-story-text">{guide.story}</p>
                 <div className="meta-row" style={{ marginTop: 8 }}>

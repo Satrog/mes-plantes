@@ -139,13 +139,14 @@ describe('PlantFormModal illustration picker & legacy photo compatibility', () =
     const nameInput = screen.getByPlaceholderText(/Philodendron ‘Brasil’/i)
     fireEvent.change(nameInput, { target: { value: 'Monstera' } })
 
-    expect(screen.getByText(/Détection automatique : Monstera/i)).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /Automatique/i }),
+    ).toHaveAttribute('aria-pressed', 'true')
 
     // Click a specific preset -> pins illustrationKey
     const ficusBtn = screen.getByRole('button', { name: 'Ficus' })
     fireEvent.click(ficusBtn)
     expect(ficusBtn).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText(/Sélectionnée : Ficus/i)).toBeInTheDocument()
 
     // Submit with pinned preset
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
